@@ -6706,13 +6706,18 @@ export function App() {
     })
     .sort((first, second) => second.daysLate - first.daysLate);
   const firstDeliveryTimelineItem = deliveryTimelineItems[0] || null;
+  // Bottles on their way, each delivery counted once in the nearest horizon only
+  // (30 days, then 31-90 days, then 3-12 months, then later), so the horizons add up to the total.
+  const deliveryBottles = (items: typeof deliveryTimelineItems) => items.reduce((sum, item) => sum + Math.max(0, item.wine.quantity), 0);
   const deliveryHorizonStats = {
-    next30: deliveryTimelineItems.filter((item) => item.days <= 30).length,
-    next90: deliveryTimelineItems.filter((item) => item.days <= 90).length,
-    next365: deliveryTimelineItems.filter((item) => item.days <= 365).length,
-    beyond365: deliveryTimelineItems.filter((item) => item.days > 365).length,
-    total: deliveryTimelineItems.length,
+    next30: deliveryBottles(deliveryTimelineItems.filter((item) => item.days <= 30)),
+    next90: deliveryBottles(deliveryTimelineItems.filter((item) => item.days > 30 && item.days <= 90)),
+    next365: deliveryBottles(deliveryTimelineItems.filter((item) => item.days > 90 && item.days <= 365)),
+    beyond365: deliveryBottles(deliveryTimelineItems.filter((item) => item.days > 365)),
+    total: deliveryBottles(deliveryTimelineItems),
   };
+  // The reminder counts deliveries (wines), as the server notification does.
+  const deliveriesWithin30Days = deliveryTimelineItems.filter((item) => item.days <= 30).length;
   const incompleteWines = cellarWines
     .filter((wine) => !wine.current_value || !wine.drink_from || !wine.drink_to || (wine.scores.length === 0 && !wine.scores_not_applicable) || (wine.grapes.length === 0 && !wine.grapes_not_applicable) || !(wine.strategy_purposes || []).length)
     .sort((first, second) => {
@@ -7239,13 +7244,13 @@ export function App() {
       onOpen: () => openOperationalCellarFilter("drink_now"),
     } : null,
     // Only deliveries due within 30 days are worth a reminder, as for the server notification.
-    deliveryHorizonStats.next30 ? {
+    deliveriesWithin30Days ? {
       id: "future-deliveries",
       kind: "smart_future_deliveries",
       title: t("futureDeliveries"),
       detail: upcomingDeliveries[0] ? `${upcomingDeliveries[0].wine.name} - ${upcomingDeliveries[0].days} ${locale === "it" ? "g" : "d"}` : t("deliveryTimeline"),
-      count: deliveryHorizonStats.next30,
-      signature: `${deliveryHorizonStats.next30}:${upcomingDeliveries[0]?.wine.id || upcomingDeliveries[0]?.wine.name || ""}:${upcomingDeliveries[0]?.wine.expected_delivery || ""}`,
+      count: deliveriesWithin30Days,
+      signature: `${deliveriesWithin30Days}:${upcomingDeliveries[0]?.wine.id || upcomingDeliveries[0]?.wine.name || ""}:${upcomingDeliveries[0]?.wine.expected_delivery || ""}`,
       onOpen: () => openOperationalCellarFilter("future_deliveries"),
     } : null,
     cellarStats.toCollect ? {
@@ -8509,14 +8514,14 @@ export function App() {
                         <span>{t("upcomingDeliveries")}</span>
                         <h2>{t("deliveryTimeline")}</h2>
                       </div>
-                      <strong>{cellarStats.futureDeliveries}</strong>
+                      <strong>{formatBottleCount(deliveryHorizonStats.total, locale)}</strong>
                     </div>
-                    <div className="timeline-kpis">
+                    <div className="timeline-kpis" aria-label={locale === "it" ? "Bottiglie in arrivo per periodo" : "Bottles arriving by period"}>
                       <div><span>{t("next30Days")}</span><strong>{deliveryHorizonStats.next30}</strong></div>
                       <div><span>{t("next90Days")}</span><strong>{deliveryHorizonStats.next90}</strong></div>
                       <div><span>{t("next12Months")}</span><strong>{deliveryHorizonStats.next365}</strong></div>
                       <div><span>{t("beyond12Months")}</span><strong>{deliveryHorizonStats.beyond365}</strong></div>
-                      <div><span>{t("totalValue")}</span><strong>{deliveryHorizonStats.total}</strong></div>
+                      <div><span>{locale === "it" ? "Bottiglie in totale" : "Bottles in total"}</span><strong>{deliveryHorizonStats.total}</strong></div>
                       {missedDeliveryItems.length ? <div className="timeline-kpi-missed"><span>{t("missedDeliveries")}</span><strong>{missedDeliveryItems.length}</strong></div> : null}
                     </div>
                   </article>);

@@ -36,3 +36,28 @@ test("the delivery timeline flags past deliveries that never arrived", async ({ 
     if (width === 390 || width === 1440) await page.locator(".timeline-card").screenshot({ path: testInfo.outputPath(`missed-deliveries-${width}.png`) });
   }
 });
+
+// Each delivery counts once, in the nearest period: six bottles due in ten days are not also
+// "in 90 days" and "in 12 months", and the periods add up to the bottles on their way.
+test("delivery periods count each bottle once, in the nearest period", async ({ page }, testInfo) => {
+  const wines = [
+    { ...wine, id: "soon", name: "Arriva presto", status: "ordered", quantity: 6, expected_delivery: isoDaysFromToday(10) },
+    { ...wine, id: "quarter", name: "Arriva in due mesi", status: "ordered", quantity: 2, expected_delivery: isoDaysFromToday(60) },
+    { ...wine, id: "year", name: "Arriva in autunno", status: "ordered", quantity: 3, expected_delivery: isoDaysFromToday(200) },
+    { ...wine, id: "later", name: "En primeur lontano", status: "ordered", quantity: 1, expected_delivery: isoDaysFromToday(500) },
+  ];
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await mockApi(page, [], false, memberships, wines, session);
+  await page.goto("/");
+  await page.locator(".dashboard-analysis-switcher > summary").click();
+  await page.getByRole("tab", { name: "Timeline", exact: true }).click();
+  const kpis = page.getByLabel("Bottiglie in arrivo per periodo");
+  const value = (label: string) => kpis.locator("div").filter({ hasText: label }).locator("strong");
+  await expect(value("Entro 30 giorni")).toHaveText("6");
+  await expect(value("Tra 31 e 90 giorni")).toHaveText("2");
+  await expect(value("Tra 3 e 12 mesi")).toHaveText("3");
+  await expect(value("Oltre 12 mesi")).toHaveText("1");
+  await expect(value("Bottiglie in totale")).toHaveText("12");
+  await kpis.scrollIntoViewIfNeeded();
+  await page.locator(".dashboard-card.priority-card").filter({ has: kpis }).screenshot({ path: testInfo.outputPath("delivery-periods-1440.png") });
+});
