@@ -367,6 +367,10 @@ def test_admin_moderates_any_offer_and_sees_what_the_catalog_still_lacks(monkeyp
 def test_admin_reads_a_merchant_list_and_keeps_only_links_from_the_text(monkeypatch):
     admin, _ = _user("admin@example.com")
     _make_admin("admin@example.com")
+    # Reading a merchant list is paid by the application, whatever the admin's own key.
+    from app.api.routes import ai as ai_routes
+
+    monkeypatch.setattr(ai_routes.settings, "openai_api_key", "application-test-key")
     text = "Enoteca Centrale - offerte\nSassicaia 2020 CHF 189\nhttps://merchant.example/sassicaia"
     row = {
         "name": "Sassicaia",

@@ -359,7 +359,7 @@ def market_offers(db: Session, context: CurrentContext, *, limit: int = 80) -> l
             select(SharedWineIdentity.id, SharedWineIdentity.identity_key).where(
                 SharedWineIdentity.id.in_({key[0] for key in groups})
             )
-        ).tuples()
+        ).all()
     }
     cellar = cellar_snapshot(db, context.household.id)
     result: list[dict] = []
