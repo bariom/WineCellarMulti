@@ -10,7 +10,7 @@ import { ButtonBusyContent, DetailField, LoadingState, RATING_HALF_STEPS, Rating
 import { clipUiText, consumeDraftFromTastingEntry, emptyConsumeWineDraft, formatAiBudget, formatDisplayDate, formatGrape, formatMoney, formatUsd, grapesSvgIcon, readableLegacyAiText, wineTone } from "./panelSupport";
 import { displayValue, reasoningEffortTranslationKey } from "../i18n";
 import type { TranslationKey } from "../i18n";
-import type { AiAuditLog, AiUsageBucket, ConsumeWineDraft, ContactSupportDraft, Locale, MarketViewContext, Session, TasteMatch, TasteMatchBatchResponse, TastingArchiveApiItem, TastingArchiveEntry, UserAdminStats, Wine, WineAiFeature, WineCompareAiResult, WineDraft, WinePhotoSuggestion, WineSalesHistory, WishlistDraft, WishlistItem, WishlistPortfolioStrategy } from "../types";
+import type { AiAuditLog, AiUsageBucket, ConsumeWineDraft, ContactSupportDraft, Locale, MarketViewContext, Session, TasteMatch, TasteMatchBatchResponse, TastingArchiveApiItem, TastingArchiveEntry, UserAdminStats, Wine, WineAiFeature, WineCompareAiResult, WineDraft, WinePhotoSuggestion, WineSalesHistory, WishlistDraft, WishlistItem, WishlistOpportunity, WishlistPortfolioStrategy } from "../types";
 import type { WineSaleDraft } from "../types";
 import { currentUserSharePct, formatBottleCount, formatPercentage, numberLocale, wineQuantityLabel } from "../domain/cellar";
 import { rawNullableString, rawNumber, rawString } from "../services/offlineBackup";
@@ -19,6 +19,7 @@ import { tasteTraitLabel } from "../domain/tasteStrength";
 import type { WineStockLot } from "../types";
 import { WineLocationPicker, WineStorageSection, WineStrategySection } from "./StoragePanels";
 import LocalizedDateInput from "./LocalizedDateInput";
+import WishlistOffers from "./WishlistOffers";
 import { TastingMemoryPhoto, TastingMemoryPhotoInput } from "./TastingMemoryPhoto";
 import { WineSensorySignaturePanel } from "./WineSensorySignaturePanel";
 import OtherExitPanel from "./OtherExitPanel";
@@ -1959,10 +1960,16 @@ export function WishlistDetail({
   onRecordTasting,
   marketAuditEntry,
   onOpenMarketView,
+  opportunity = null,
+  marketCountry = "",
+  onOffersChanged = () => undefined,
   t,
   locale,
 }: {
   item: WishlistItem;
+  opportunity?: WishlistOpportunity | null;
+  marketCountry?: string;
+  onOffersChanged?: () => void;
   auditEntries: AiAuditLog[];
   canGenerate: boolean;
   generating: string;
@@ -2051,6 +2058,7 @@ export function WishlistDetail({
         </div>
         <button type="button" className="secondary compact" disabled={tasteMatchLoading} onClick={() => void checkTasteCompatibility()}>{locale === "it" ? "Aggiorna" : "Refresh"}</button>
       </section> : null}
+      <WishlistOffers item={item} opportunity={opportunity} canWrite={canWrite} canUseAi={canGenerate} marketCountry={marketCountry} locale={locale} onChanged={onOffersChanged} />
       <section className="external-tasting-card">
         <div>
           <span>{locale === "it" ? "ESPERIENZA PERSONALE" : "PERSONAL EXPERIENCE"}</span>

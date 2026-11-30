@@ -143,6 +143,7 @@ EXCLUDED_TABLES: dict[str, str] = {
     "redeem_codes": "App administration.",
     "sensory_profile_baselines": "Shared catalog, not a cellar's data.",
     "wine_sensory_profiles": "Shared catalog, not a cellar's data.",
+    "shared_wine_offers": "Community price reports with an expiry date, not a cellar's data.",
     "wine_photo_library_entries": "Shared photo library, not a cellar's data.",
     "demo_wine_selections": "Demo configuration.",
 }

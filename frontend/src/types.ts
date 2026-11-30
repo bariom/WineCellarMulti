@@ -689,6 +689,58 @@ export type WishlistItem = {
   ai_purpose_generated_at: string | null;
 };
 
+/** A price seen at a merchant. Shared offers never say who reported them. */
+export type WineOffer = {
+  id: string;
+  price: string;
+  currency: string;
+  market_country: string;
+  merchant_name: string;
+  url: string;
+  valid_until: string;
+  shared: boolean;
+  mine: boolean;
+  /** Published by a Vinaris admin for any wine on the market. */
+  curated?: boolean;
+  reported_at: string;
+};
+
+/** One wine on the viewer's market: offers cheapest first, and its affinity to the viewer's taste. */
+export type MarketOfferGroup = {
+  wine: { identity_id: string; name: string; producer: string; vintage: string; format: string; type: string; region: string; appellation: string; country: string };
+  offers: WineOffer[];
+  taste: { score: number | null; confidence: number; matching_traits: string[] };
+  in_wishlist: boolean;
+  cellar_bottles: number;
+};
+
+/** A pasted offer read by the AI: values to review in the form, nothing saved. */
+export type WineOfferExtraction = {
+  price: string | null;
+  currency: string;
+  merchant_name: string;
+  url: string;
+  valid_until: string | null;
+  same_wine: "yes" | "no" | "unsure";
+  warnings: string[];
+  estimated_cost_usd: string | null;
+};
+
+export type OpportunityReasonCode = "below_target" | "above_target" | "below_market" | "above_market" | "taste_match" | "taste_conflict" | "already_owned" | "new_region";
+
+export type WishlistOpportunity = {
+  wishlist_item_id: string;
+  price: string;
+  currency: string;
+  merchant_name: string;
+  valid_until: string | null;
+  offer_id: string | null;
+  offer_count: number;
+  score: number | null;
+  is_opportunity: boolean;
+  reasons: Array<{ code: OpportunityReasonCode; pct: number | null; value: string | null }>;
+};
+
 export type WishlistList = {
   id: string;
   household_id: string;
@@ -1268,7 +1320,7 @@ export type ExportSelection = {
 
 export type ImportSelection = ExportSelection;
 
-export type SortMode = "name" | "vintage" | "value" | "drink_window" | "priority";
+export type SortMode = "name" | "vintage" | "value" | "drink_window" | "priority" | "opportunity";
 
 export type Locale = "en" | "it";
 
@@ -1301,7 +1353,7 @@ export type DashboardFocus =
   | "data"
   | "taste";
 
-export type SettingsTab = "profile" | "ai" | "restaurant" | "storage" | "tags" | "sharing" | "users" | "photos" | "operations" | "announcements" | "data";
+export type SettingsTab = "profile" | "ai" | "restaurant" | "storage" | "tags" | "sharing" | "users" | "photos" | "offers" | "operations" | "announcements" | "data";
 
 export type AnnouncementDestination = "/home" | "/cellar" | "/pulse" | null;
 export type AdminAnnouncement = {
@@ -1583,7 +1635,7 @@ export type CellarCommandResult = {
   estimated_cost_usd: number | string;
 };
 
-export type ViewName = "home" | "cellar" | "history" | "wishlist" | "intelligence" | "assistant" | "pairing" | "pulse" | "buying" | "sommelier" | "help" | "settings" | "event";
+export type ViewName = "home" | "cellar" | "history" | "wishlist" | "offers" | "intelligence" | "assistant" | "pairing" | "pulse" | "buying" | "sommelier" | "help" | "settings" | "event";
 
 export type WineStrategyPurpose = "drink" | "maturation" | "investment" | "special_occasion" | "undecided";
 

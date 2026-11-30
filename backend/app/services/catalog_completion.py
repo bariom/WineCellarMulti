@@ -128,16 +128,19 @@ def start(
     limit: int,
     budget_usd: Decimal,
     retry_not_found: bool,
+    only_entry_ids: list[uuid.UUID] | None = None,
 ) -> CatalogCompletionJob:
     global _job
     with _job_lock:
         if _job is not None and _job.status == "running":
             raise HTTPException(status.HTTP_409_CONFLICT, "A catalog completion is already running")
         # Wines of one producer side by side: one search often covers the whole call.
+        statement = _incomplete(untried_only=not retry_not_found)
+        if only_entry_ids is not None:
+            statement = statement.where(WineCatalogEntry.id.in_(only_entry_ids))
         entry_ids = list(
             db.scalars(
-                _incomplete(untried_only=not retry_not_found)
-                .with_only_columns(WineCatalogEntry.id)
+                statement.with_only_columns(WineCatalogEntry.id)
                 .order_by(
                     func.lower(WineCatalogEntry.producer),
                     func.lower(WineCatalogEntry.name),

@@ -175,3 +175,40 @@ def run_batch(run_id: UUID, household_id: UUID, session_id: UUID) -> None:
                     run.processed += 1
                     run.failed += 1
                 db.commit()
+
+
+def start_identity_batch(
+    db: Session,
+    context: CurrentContext,
+    identity_ids: list[UUID],
+    background_tasks: BackgroundTasks,
+) -> SensoryBatchRunResponse:
+    """Estimate the sensory profile of catalog wines, e.g. the wines of current offers."""
+    db.scalar(select(Household).where(Household.id == context.household.id).with_for_update())
+    for run in db.scalars(
+        select(SensoryBatchRun).where(
+            SensoryBatchRun.household_id == context.household.id,
+            SensoryBatchRun.status.in_(["queued", "running"]),
+        )
+    ).all():
+        expire_interrupted(run)
+        if run.status in {"queued", "running"}:
+            raise HTTPException(409, "Another sensory batch is already running")
+    targets = [
+        {"identity_id": str(identity_id), "wine_id": None}
+        for identity_id in identity_ids[: settings.wine_sensory_ai_batch_max]
+    ]
+    run = SensoryBatchRun(
+        household_id=context.household.id,
+        user_id=context.user.id,
+        scope="catalog",
+        allow_ai=True,
+        targets=targets,
+        total=len(targets),
+        status="queued" if targets else "completed",
+    )
+    db.add(run)
+    db.commit()
+    if targets:
+        background_tasks.add_task(run_batch, run.id, context.household.id, context.session.id)
+    return SensoryBatchRunResponse.model_validate(run)

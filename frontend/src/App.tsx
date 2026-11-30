@@ -11,11 +11,12 @@ import "./components/BottlePhotoCapture.css";
 import { AiActivity } from "./components/AiActivity";
 import { WishlistVintageField, WineStatusBadge, StarRating, notificationBellIcon, settingsGearIcon, logoutIcon, LoadingState, EmptyState, GlobalLoadingOverlay, wineProgressName, AiGenerationOverlay, AiPackUpgradeNotice, ButtonBusyContent, RatingInput } from "./components/AppUi";
 import type { WishlistAiFeature } from "./components/AppPanels";
+import { offerMoney } from "./components/WishlistOffers";
 import OwnershipShareChart from "./components/OwnershipShareChart";
 import { DrinkWindowMini, auditMarketSources, auditWishlistPortfolioStrategySource, auditWishlistPortfolioStrategy, CompareWinesModal, MarketValueModal, UserStatsModal, ownershipRows, hasSharedOwnership, tastingArchiveSearchText, tastingArchiveItemToWine, WineDetail, WishlistDetail, WishlistPortfolioStrategyPanel, ContactSupportPanel, DashboardCarousel, TasteHearts } from "./components/AppPanels";
 import { appActionSvgIcon, wishlistActionSvgIcon } from "./components/actionIcons";
 import { formatDisplayDate, formatAiBudget, formatMoney, readableLegacyAiText, wineTone, wineTypeForTone, grapesSvgIcon } from "./components/panelSupport";
-import type { Session, Wine, WinePhotoSuggestion, ConsumeWineDraft, CatalogWine, WineLabelEnrichment, WineDraft, WineTone, UserTag, Passkey, ImportMode, ImportPreview, ImportResult, WineShareOffer, WineShareOfferRecipient, CoOwnershipAgreement, TastingArchivePage, WishlistItem, WishlistList, WishlistDraft, HouseholdMembership, Member, InviteDraft, PendingUser, AppUser, UserAdminStats, RedeemCode, UserNotification, NotificationCenterCategory, NotificationCenterItem, NotificationCenterResponse, OperationalActionSnoozeRecord, OperationalActionSnoozes, BillingStatus, PaymentPlan, CheckoutSession, BillingPortalSession, RedeemCodeDraft, Invite, AiAuditLog, MarketViewContext, AiUsage, AiSettings, AiSettingsDraft, PairingResult, RestaurantWineListScanResult, RestaurantWineListQuestionPayload, RestaurantWineListQuestionResult, WineShelfScanResult, BuyingAdviceResult, WineCompareAiResult, WishlistPortfolioStrategy, RegionalGapProfile, RegionalGapAiSuggestion, RegionalGapSettings, AuthDraft, ContactSupportDraft, ExportSelection, ImportSelection, SortMode, Locale, AiOverlayProgress, DashboardFocus, PrimaryDashboardFocus, SettingsTab, ViewName, HistorySection, QuickWineFilter, MaturityFilter, RegionalGapTarget, RegionalGapTargetDraft, OperationalActionItem, WineAiFeature, ThemePreference, TastingArchiveEntry, TastingReflectionResult, BreakdownMetric, WineCollectionFilters, OperationalMetricsOverview, UserActivityLogEntry, WineSalesHistory, CellarCommandPurchaseDraft, WineStrategyPurpose } from "./types";
+import type { Session, Wine, WinePhotoSuggestion, ConsumeWineDraft, CatalogWine, WineLabelEnrichment, WineDraft, WineTone, UserTag, Passkey, ImportMode, ImportPreview, ImportResult, WineShareOffer, WineShareOfferRecipient, CoOwnershipAgreement, TastingArchivePage, WishlistItem, WishlistList, WishlistDraft, WishlistOpportunity, HouseholdMembership, Member, InviteDraft, PendingUser, AppUser, UserAdminStats, RedeemCode, UserNotification, NotificationCenterCategory, NotificationCenterItem, NotificationCenterResponse, OperationalActionSnoozeRecord, OperationalActionSnoozes, BillingStatus, PaymentPlan, CheckoutSession, BillingPortalSession, RedeemCodeDraft, Invite, AiAuditLog, MarketViewContext, AiUsage, AiSettings, AiSettingsDraft, PairingResult, RestaurantWineListScanResult, RestaurantWineListQuestionPayload, RestaurantWineListQuestionResult, WineShelfScanResult, BuyingAdviceResult, WineCompareAiResult, WishlistPortfolioStrategy, RegionalGapProfile, RegionalGapAiSuggestion, RegionalGapSettings, AuthDraft, ContactSupportDraft, ExportSelection, ImportSelection, SortMode, Locale, AiOverlayProgress, DashboardFocus, PrimaryDashboardFocus, SettingsTab, ViewName, HistorySection, QuickWineFilter, MaturityFilter, RegionalGapTarget, RegionalGapTargetDraft, OperationalActionItem, WineAiFeature, ThemePreference, TastingArchiveEntry, TastingReflectionResult, BreakdownMetric, WineCollectionFilters, OperationalMetricsOverview, UserActivityLogEntry, WineSalesHistory, CellarCommandPurchaseDraft, WineStrategyPurpose } from "./types";
 import { displayValue, reasoningEffortTranslationKey, translate } from "./i18n";
 import type { TranslationKey } from "./i18n";
 import type { WineImageRecognitionCandidate, WineImageRecognitionConfirmationResult, WineImageRecognitionResult } from "./types";
@@ -171,6 +172,7 @@ const DataSettingsTab = lazy(() => import("./views/settings/DataSettingsTab"));
 const AdminCatalogPanel = lazy(() => import("./views/settings/AdminCatalogPanel"));
 const PersonalOnboarding = lazy(() => import("./components/PersonalOnboarding"));
 const WinePulseView = lazy(() => import("./views/WinePulseView"));
+const MarketOffersView = lazy(() => import("./views/MarketOffersView"));
 const WinePulsePreview = lazy(() => import("./views/WinePulseView").then(module => ({ default: module.WinePulsePreview })));
 const CellarAssistantView = lazy(() => import("./views/CellarAssistantView"));
 const RecordTastingDialog = lazy(() => import("./components/RecordTastingDialog"));
@@ -214,6 +216,7 @@ const TasteProfilePanel = lazy(() => import("./components/TasteProfilePanel"));
 const AdminSensoryProfilesPanel = lazy(() => import("./components/AdminSensoryProfilesPanel"));
 const AdminAnnouncementsPanel = lazy(() => import("./components/AdminAnnouncementsPanel"));
 const AdminEmailCampaigns = lazy(() => import("./components/AdminEmailCampaigns"));
+const AdminOffersPanel = lazy(() => import("./components/AdminOffersPanel"));
 const AdminEventsPanel = lazy(() => import("./components/AdminEventsPanel"));
 const EventClaimDialog = lazy(() => import("./components/EventClaimDialog"));
 const EventWelcomeView = lazy(() => import("./views/EventWelcomeView"));
@@ -1006,6 +1009,8 @@ export function App() {
   const wineCreationAiActionRef = useRef<{ kind: "full"; model: string } | null>(null);
   const wishlistNameInputRef = useRef<HTMLInputElement | null>(null);
   const [wishlist, setWishlist] = useState<WishlistItem[]>([]);
+  const [wishlistOpportunities, setWishlistOpportunities] = useState<Record<string, WishlistOpportunity>>({});
+  const [wishlistOffersVersion, setWishlistOffersVersion] = useState(0);
   const [wishlistLists, setWishlistLists] = useState<WishlistList[]>([]);
   const [userTags, setUserTags] = useState<UserTag[]>([]);
   const [shareOffers, setShareOffers] = useState<WineShareOffer[]>([]);
@@ -2032,6 +2037,27 @@ export function App() {
     setSelectedWishlistId((currentId) => (currentId && nextWishlist.some((item) => item.id === currentId) ? currentId : null));
   }
 
+  // Opportunities follow the wishlist: any edit of prices or wines, and any offer reported, recomputes them.
+  const opportunityListId = selectedWishlistListId || wishlist[0]?.wishlist_list_id || "";
+  useEffect(() => {
+    if (!session?.authenticated || offlineMode || !opportunityListId || !wishlist.length) {
+      setWishlistOpportunities({});
+      return;
+    }
+    let cancelled = false;
+    api<WishlistOpportunity[]>(`/api/v1/wishlist/opportunities?wishlist_list_id=${encodeURIComponent(opportunityListId)}`)
+      .then((items) => {
+        if (cancelled) return;
+        setWishlistOpportunities(Array.isArray(items) ? Object.fromEntries(items.map((item) => [item.wishlist_item_id, item])) : {});
+      })
+      .catch(() => {
+        if (!cancelled) setWishlistOpportunities({});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.authenticated, offlineMode, opportunityListId, wishlist, wishlistOffersVersion]);
+
   async function loadTags(role = session?.membership_role) {
     if (role === "owner" || role === "admin" || role === "member") {
       const nextTags = await api<UserTag[]>("/api/v1/tags");
@@ -2719,7 +2745,7 @@ export function App() {
     const params = new URLSearchParams(window.location.search);
     const requested = params.get("open");
     if (!requested) return;
-    const views: Record<string, ViewName> = { cellar: "cellar", wishlist: "wishlist", history: "history", pulse: "pulse", sommelier: "sommelier" };
+    const views: Record<string, ViewName> = { cellar: "cellar", wishlist: "wishlist", offers: "offers", history: "history", pulse: "pulse", sommelier: "sommelier" };
     if (views[requested]) setActiveView(views[requested]);
     params.delete("open");
     const rest = params.toString();
@@ -6292,6 +6318,14 @@ export function App() {
       if (sortMode === "priority") {
         return prioritySortValue(first.priority) - prioritySortValue(second.priority) || first.name.localeCompare(second.name);
       }
+      if (sortMode === "opportunity") {
+        const rank = (item: WishlistItem) => {
+          const opportunity = wishlistOpportunities[item.id];
+          if (!opportunity) return -1;
+          return (opportunity.is_opportunity ? 1000 : 0) + (opportunity.score ?? 0);
+        };
+        return rank(second) - rank(first) || prioritySortValue(first.priority) - prioritySortValue(second.priority) || first.name.localeCompare(second.name);
+      }
       if (sortMode === "vintage") return (Number(second.vintage) || 0) - (Number(first.vintage) || 0);
       if (sortMode === "value") return Number(second.target_price || 0) - Number(first.target_price || 0);
       return first.name.localeCompare(second.name);
@@ -7168,11 +7202,12 @@ export function App() {
     users: t("settingsUsers"),
     announcements: locale === "it" ? "Comunicazioni" : "Announcements",
     photos: locale === "it" ? "Fotografie" : "Photographs",
+    offers: locale === "it" ? "Offerte" : "Offers",
     operations: locale === "it" ? "Operatività" : "Operations",
     data: t("settingsData"),
   };
   const settingsTabs = (Object.keys(settingsTabLabels) as SettingsTab[]).filter(
-    (tab) => (tab !== "restaurant" || isRestaurant) && (tab !== "users" || canAppAdmin) && (tab !== "announcements" || (canAppAdmin && !session?.is_demo)) && (tab !== "photos" || canAppAdmin) && (tab !== "operations" || canAppAdmin) && (tab !== "tags" || canWriteWine),
+    (tab) => (tab !== "restaurant" || isRestaurant) && (tab !== "users" || canAppAdmin) && (tab !== "announcements" || (canAppAdmin && !session?.is_demo)) && (tab !== "photos" || canAppAdmin) && (tab !== "offers" || (canAppAdmin && !session?.is_demo)) && (tab !== "operations" || canAppAdmin) && (tab !== "tags" || canWriteWine),
   );
   const operationalActionScope = `${session?.user_email || "anonymous"}:${session?.active_household_id || "offline"}`;
   const pendingCoOwnershipAgreements = myCoOwnershipAgreements.filter((agreement) => agreement.status === "pending");
@@ -9826,7 +9861,7 @@ export function App() {
           className={`workspace ${
             activeView === "settings"
               ? "settings-workspace"
-              : activeView === "home" || (activeView === "history" && historyWithoutList) || activeView === "sommelier" || activeView === "intelligence" || activeView === "assistant" || activeView === "pairing" || activeView === "pulse" || activeView === "buying" || activeView === "help"
+              : activeView === "home" || (activeView === "history" && historyWithoutList) || activeView === "sommelier" || activeView === "intelligence" || activeView === "assistant" || activeView === "pairing" || activeView === "pulse" || activeView === "offers" || activeView === "buying" || activeView === "help"
                 ? "home-workspace"
                 : "content-workspace"
           } ${activeView === "cellar" || activeView === "history" || activeView === "wishlist" ? "operational-workspace" : ""} ${activeView === "cellar" ? "cellar-workspace" : ""} ${activeView === "history" ? "history-workspace" : ""} ${wineDetailExpanded && isWineCollectionView && selectedVisibleWine ? "wine-detail-expanded" : ""}`}
@@ -9856,6 +9891,10 @@ export function App() {
               <AppIcon name="wishlist" variant="navigation" detailLevel="rich" />
               {t("wishlist")}<small className="view-tab-count"><span className="sr-only"> (</span>{totalWishlistItemCount}<span className="sr-only">)</span></small>
             </button>
+            {!offlineMode ? <button type="button" className={`view-tab${activeView === "offers" ? "" : " secondary"}`} onClick={() => openView("offers")}>
+              <AppIcon name="sales" variant="navigation" detailLevel="rich" />
+              {locale === "it" ? "Offerte" : "Offers"}
+            </button> : null}
             {!isRestaurant ? <button type="button" className={`view-tab${activeView === "history" ? "" : " secondary"}`} onClick={() => { leaveHelpFor("history"); setWishlistFormOpen(false); setWineFormOpen(false); setSelectedWineId(null); clearFilters("history"); }}>
               <AppIcon name="calendar" variant="navigation" />
               {t("history")}
@@ -9916,6 +9955,7 @@ export function App() {
               {mobileNavigationOpen ? <div className="mobile-navigation-sheet" role="dialog" aria-label={locale === "it" ? "Menu di navigazione" : "Navigation menu"}>
                 {[
                   { key: "wishlist", icon: "wishlist" as const, label: t("wishlist"), description: locale === "it" ? "I vini da comprare, con il prezzo che vuoi pagare" : "Wines to buy, at the price you want to pay", open: () => openView("wishlist") },
+                  ...(!offlineMode ? [{ key: "offers", icon: "sales" as const, label: locale === "it" ? "Offerte" : "Offers", description: locale === "it" ? "Le offerte in corso, con l'affinità al tuo gusto" : "Current offers, with the affinity to your taste", open: () => openView("offers") }] : []),
                   ...(!isRestaurant ? [{ key: "history", icon: "calendar" as const, label: t("history"), description: locale === "it" ? "Bevute, Momenti e vini finiti" : "Tastings, Moments and finished wines", open: () => openView("history") }] : []),
                   ...(!isRestaurant && !offlineMode ? [{ key: "moments", icon: "camera" as const, label: locale === "it" ? "Momenti" : "Moments", description: locale === "it" ? "I ricordi delle tue bevute, in polaroid" : "Memories of your tastings, as polaroids", open: () => { openView("history"); setHistorySection("moments"); } }] : []),
                   { key: "pulse", icon: "pulse" as const, label: "Wine Pulse", description: locale === "it" ? "Le notizie dal mondo del vino" : "News from the wine world", open: () => openView("pulse") },
@@ -10566,6 +10606,13 @@ export function App() {
           ) : null}
 
           {activeView === "pulse" ? <Suspense fallback={<LoadingState label={t("loadingData")} />}><WinePulseView locale={locale} /></Suspense> : null}
+          {activeView === "offers" ? <Suspense fallback={<LoadingState label={t("loadingData")} />}><MarketOffersView
+            locale={locale}
+            marketCountry={session?.market_country || ""}
+            canWrite={canWriteWine}
+            onWishlistChanged={() => { void loadWishlistLists().then(() => loadWishlist()).catch(() => undefined); }}
+            onOpenSettings={() => { toggleSettingsView(); setSettingsTab("profile"); }}
+          /></Suspense> : null}
 
           {activeView === "intelligence" && !isRestaurant ? (
             <><>{aiPackUpgradeNotice}</><Suspense fallback={<LoadingState label={t("loadingData")} />}><CellarIntelligenceView
@@ -11749,6 +11796,9 @@ export function App() {
                   onRecordTasting={(payload) => recordWishlistTasting(selectedWishlistItem, payload)}
                   marketAuditEntry={selectedWishlistMarketAudit}
                   onOpenMarketView={(entry) => setMarketViewContext({ kind: "wishlist", item: selectedWishlistItem, entry })}
+                  opportunity={wishlistOpportunities[selectedWishlistItem.id] || null}
+                  marketCountry={session?.market_country || ""}
+                  onOffersChanged={() => setWishlistOffersVersion((current) => current + 1)}
                   t={t}
                   locale={locale}
                 />
@@ -12307,6 +12357,7 @@ export function App() {
                     <option value="vintage">{t("vintage")}</option>
                     <option value="value">{t("value")}</option>
                     {activeView === "wishlist" ? <option value="priority">{t("priority")}</option> : null}
+                    {activeView === "wishlist" ? <option value="opportunity">{locale === "it" ? "Migliori occasioni" : "Best opportunities"}</option> : null}
                     {isWineCollectionView ? <option value="drink_window">{t("drinkWindow")}</option> : null}
                   </select>
                 </label>
@@ -12736,6 +12787,9 @@ export function App() {
               const offerPriceValue = item.offer_price ? formatMoney(item.offer_price, item.currency, locale) : "";
               const aiMarketPriceValue = item.ai_market_price ? formatMoney(item.ai_market_price, item.ai_market_price_currency || item.currency, locale) : "";
               const readyToBuy = isWishlistReadyToBuy(item.status);
+              const opportunity = wishlistOpportunities[item.id];
+              // A cheaper offer than the one saved on the wine comes from the shared offers.
+              const sharedOfferValue = opportunity?.offer_id && (!item.offer_price || Number(opportunity.price) < Number(item.offer_price)) ? offerMoney(opportunity.price, opportunity.currency, locale) : "";
               return (
               <div className="list-item-block" key={item.id}>
                 <article className={`${selectedWishlistId === item.id ? "wine-row selected" : "wine-row"} wishlist-row${readyToBuy ? " wishlist-buy-row" : ""} tone-${wineTone(item.type)}`} onClick={(event) => { if (!isInteractiveRowClick(event)) toggleSelectedWishlistItem(item); }}>
@@ -12758,6 +12812,12 @@ export function App() {
                         <small>{t("status")}</small>
                         {displayValue(item.status, locale, "status")}
                       </span>
+                      {opportunity?.is_opportunity ? (
+                        <span className="wishlist-opportunity-chip">
+                          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l1.9 4 4.4.5-3.3 3 .9 4.4L8 11.2l-3.9 2.2.9-4.4-3.3-3 4.4-.5z" /></svg>
+                          {locale === "it" ? "Occasione" : "Opportunity"}
+                        </span>
+                      ) : null}
                     </div>
                     <div className="row-meta">
                       {item.merchant ? <span>{item.merchant}</span> : null}
@@ -12781,6 +12841,13 @@ export function App() {
                     ) : null}
                   </div>
                   <div className="wishlist-price-block">
+                    {sharedOfferValue ? (
+                      <div className="wishlist-target-price wishlist-best-offer">
+                        <span>{locale === "it" ? "Miglior offerta" : "Best offer"}</span>
+                        <strong className="wishlist-price">{sharedOfferValue}</strong>
+                        {opportunity?.merchant_name ? <small>{opportunity.merchant_name}</small> : null}
+                      </div>
+                    ) : null}
                     {offerPriceValue ? (
                       <div className="wishlist-target-price">
                         <span>{locale === "it" ? "Prezzo offerto" : "Offer price"}</span>
@@ -12836,6 +12903,9 @@ export function App() {
                         onRecordTasting={(payload) => recordWishlistTasting(item, payload)}
                         marketAuditEntry={aiAuditWithHistory.find((entry) => entry.entity_type === "wishlist" && entry.entity_id === item.id && entry.feature === "wishlist_target_price") || null}
                         onOpenMarketView={(entry) => setMarketViewContext({ kind: "wishlist", item, entry })}
+                        opportunity={wishlistOpportunities[item.id] || null}
+                        marketCountry={session?.market_country || ""}
+                        onOffersChanged={() => setWishlistOffersVersion((current) => current + 1)}
                         t={t}
                         locale={locale}
                       />
@@ -13187,6 +13257,12 @@ export function App() {
               {settingsTab === "photos" && canAppAdmin ? (
                 <Suspense fallback={<LoadingState label={locale === "it" ? "Caricamento fotografie…" : "Loading photographs…"} />}>
                   <AdminPhotosPanel locale={locale} />
+                </Suspense>
+              ) : null}
+
+              {settingsTab === "offers" && canAppAdmin && !session?.is_demo ? (
+                <Suspense fallback={<LoadingState label={locale === "it" ? "Caricamento offerte…" : "Loading offers…"} />}>
+                  <AdminOffersPanel locale={locale} />
                 </Suspense>
               ) : null}
 

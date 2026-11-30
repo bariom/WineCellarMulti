@@ -250,6 +250,21 @@ npx playwright test e2e/tasting-memory-photo.spec.ts
 npm run build
 ```
 
+## Wishlist offers and opportunities
+
+When users see a wishlist wine for sale, they can report the offer: price,
+merchant, link and validity date. The offer is shared anonymously with Vinaris
+users of the same market country, unless the reporter keeps it private.
+Wishlist wines whose best price is under the maximum price get an
+**Occasione** badge with the reasons, based on price, taste and what the cellar
+already holds. They can be sorted by **Migliori occasioni**.
+
+The **Offerte** section lists every current offer of the user's market, with
+the affinity of each wine to the user's taste. App admins publish merchants'
+offers for any wine from *Impostazioni → Offerte*. The AI reads the pasted list
+and new wines join and enrich the shared catalog. See
+[docs/WISHLIST_OFFERS.md](docs/WISHLIST_OFFERS.md).
+
 ## Run Locally
 
 Generate local secrets first. This creates the root `.env` used by Docker and `backend/.env` used by Alembic/Uvicorn:

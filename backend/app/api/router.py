@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.routes import (
+    admin_wine_offers,
     ai,
     announcements,
     auth,
@@ -36,6 +37,7 @@ from app.api.routes import (
     tags,
     taste_profiles,
     wine_news,
+    wine_offers,
     wines,
     wishlist,
 )
@@ -78,5 +80,7 @@ api_router.include_router(catalog_expansion.router, tags=["catalog"])
 api_router.include_router(catalog_baselines.router, tags=["catalog"])
 api_router.include_router(wines.router, prefix="/wines", tags=["wines"])
 api_router.include_router(coownership.router, tags=["co-ownership"])
+api_router.include_router(wine_offers.router, tags=["wine-offers"])
+api_router.include_router(admin_wine_offers.router, tags=["wine-offers"])
 api_router.include_router(wishlist.router, tags=["wishlist"])
 api_router.include_router(wine_news.router, tags=["wine-pulse"])

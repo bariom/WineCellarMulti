@@ -63,6 +63,7 @@ from app.models.wine_catalog import (
     WineRecognitionLog,
 )
 from app.models.wine_news import WineNewsArticle, WineNewsCollectionRun, WineNewsSource
+from app.models.wine_offer import SharedWineOffer
 from app.models.wine_share import WineShareOffer
 from app.models.wishlist import ExternalWineTasting, WishlistItem, WishlistList
 
@@ -96,6 +97,7 @@ __all__ = [
     "RedeemRedemption",
     "SharedWineFact",
     "SharedWineIdentity",
+    "SharedWineOffer",
     "StripeCheckoutSession",
     "StripeWebhookEvent",
     "UserAiCreditTransaction",

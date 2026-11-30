@@ -1,0 +1,280 @@
+import { useEffect, useState } from "react";
+import type { Locale, WineOffer, WineOfferExtraction, WishlistItem, WishlistOpportunity } from "../types";
+import { api } from "../services/api";
+import { ButtonBusyContent } from "./AppUi";
+import LocalizedDateInput from "./LocalizedDateInput";
+import { formatDisplayDate, formatMoney } from "./panelSupport";
+import "./WishlistOffers.css";
+
+type Reason = WishlistOpportunity["reasons"][number];
+
+/** A price with cents only when it has them. */
+export function offerMoney(value: string | number, currency: string, locale: Locale) {
+  const cents = Math.round(Number(value) * 100) % 100 !== 0;
+  return formatMoney(value, currency, locale, cents ? 2 : 0, cents ? 2 : 0);
+}
+
+/** One line that says why a price is, or is not, an opportunity. */
+export function opportunityReasonText(reason: Reason, locale: Locale) {
+  const it = locale === "it";
+  const pct = reason.pct ?? 0;
+  switch (reason.code) {
+    case "below_target": return pct ? (it ? `${pct}% sotto il tuo prezzo massimo` : `${pct}% under your maximum price`) : (it ? "Al tuo prezzo massimo" : "At your maximum price");
+    case "above_target": return it ? `${pct}% sopra il tuo prezzo massimo` : `${pct}% over your maximum price`;
+    case "below_market": return it ? `${pct}% sotto la stima di mercato` : `${pct}% under the market estimate`;
+    case "above_market": return it ? `${pct}% sopra la stima di mercato` : `${pct}% over the market estimate`;
+    case "taste_match": return it ? `In linea con il tuo gusto (${pct}%)` : `Matches your taste (${pct}%)`;
+    case "taste_conflict": return it ? "Poco in linea con il tuo gusto" : "Not quite your taste";
+    case "already_owned": {
+      const count = Number(reason.value || 0);
+      return it ? `Ne hai già ${count} ${count === 1 ? "bottiglia" : "bottiglie"} in cantina` : `You already have ${count} ${count === 1 ? "bottle" : "bottles"} in the cellar`;
+    }
+    case "new_region": return it ? `Porta in cantina una regione che non hai: ${reason.value}` : `Brings a region you don't have yet: ${reason.value}`;
+    default: return "";
+  }
+}
+
+const positive = new Set(["below_target", "below_market", "taste_match", "new_region"]);
+
+function isoInDays(days: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+type Draft = { price: string; currency: string; merchant_name: string; url: string; valid_until: string; shared: boolean };
+
+/** Offers on a wishlist wine: the best one as an opportunity, the list, and a form to report one. */
+export default function WishlistOffers({
+  item,
+  opportunity,
+  canWrite,
+  canUseAi = false,
+  marketCountry,
+  locale,
+  onChanged,
+}: {
+  item: WishlistItem;
+  opportunity: WishlistOpportunity | null;
+  canWrite: boolean;
+  canUseAi?: boolean;
+  marketCountry: string;
+  locale: Locale;
+  onChanged: () => void;
+}) {
+  const it = locale === "it";
+  const [offers, setOffers] = useState<WineOffer[]>([]);
+  const [formOpen, setFormOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const emptyDraft = (): Draft => ({ price: "", merchant_name: item.merchant || "", url: "", valid_until: isoInDays(14), shared: true, currency: item.currency });
+  const [draft, setDraft] = useState<Draft>(emptyDraft);
+  const [pasted, setPasted] = useState("");
+  const [reading, setReading] = useState(false);
+  const [readNotes, setReadNotes] = useState<string[]>([]);
+  const identified = Boolean(item.producer.trim() && item.vintage.trim());
+
+  async function load() {
+    try {
+      const next = await api<WineOffer[]>(`/api/v1/wishlist/${item.id}/offers`);
+      setOffers(Array.isArray(next) ? next : []);
+    } catch {
+      setOffers([]);
+    }
+  }
+
+  useEffect(() => {
+    setFormOpen(false);
+    setError("");
+    setDraft(emptyDraft());
+    setPasted("");
+    setReadNotes([]);
+    if (identified) void load();
+    else setOffers([]);
+    // Reload when another wine is opened or its identity changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item.id, item.producer, item.vintage, item.format]);
+
+  async function run(action: () => Promise<unknown>) {
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+      await load();
+      onChanged();
+    } catch (nextError) {
+      setError(nextError instanceof Error ? nextError.message : it ? "Operazione non riuscita" : "Something went wrong");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    void run(async () => {
+      await api<WineOffer>(`/api/v1/wishlist/${item.id}/offers`, {
+        method: "POST",
+        body: JSON.stringify({ ...draft, price: Number(draft.price), url: draft.url.trim() }),
+      });
+      closeForm();
+    });
+  }
+
+  function closeForm() {
+    setFormOpen(false);
+    setDraft(emptyDraft());
+    setPasted("");
+    setReadNotes([]);
+  }
+
+  /** The AI reads the pasted offer and fills what it found; the user checks and saves. */
+  async function readPasted() {
+    setReading(true);
+    setError("");
+    setReadNotes([]);
+    try {
+      const read = await api<WineOfferExtraction>(`/api/v1/wishlist/${item.id}/offers/extract`, {
+        method: "POST",
+        body: JSON.stringify({ text: pasted, locale }),
+      });
+      setDraft((current) => ({
+        ...current,
+        price: read.price ? String(Number(read.price)) : current.price,
+        currency: read.currency || current.currency,
+        merchant_name: read.merchant_name || current.merchant_name,
+        url: read.url || current.url,
+        valid_until: read.valid_until || current.valid_until,
+      }));
+      const notes: string[] = [];
+      if (read.same_wine === "no") notes.push(it ? "Sembra un'offerta per un altro vino, annata o formato: controlla prima di salvare." : "This looks like an offer for another wine, vintage or format: check before saving.");
+      else if (read.same_wine === "unsure") notes.push(it ? "Verifica che l'offerta sia proprio per questo vino." : "Check that the offer is for this very wine.");
+      if (!read.price) notes.push(it ? "Prezzo non trovato: inseriscilo a mano." : "Price not found: enter it by hand.");
+      if (!read.valid_until) notes.push(it ? "Scadenza non indicata: resta quella proposta, modificala se serve." : "No end date stated: the suggested one stays, change it if needed.");
+      if (read.currency && read.currency !== item.currency) notes.push(it ? `Prezzo in ${read.currency}: le occasioni si confrontano solo con i prezzi in ${item.currency}.` : `Price in ${read.currency}: opportunities compare only prices in ${item.currency}.`);
+      setReadNotes([...notes, ...read.warnings]);
+    } catch (nextError) {
+      setError(nextError instanceof Error ? nextError.message : it ? "Non sono riuscito a leggere l'offerta" : "Could not read the offer");
+    } finally {
+      setReading(false);
+    }
+  }
+
+  const reasons = opportunity?.reasons.filter((reason) => opportunityReasonText(reason, locale)) || [];
+  return (
+    <section className={`wishlist-offers${opportunity?.is_opportunity ? " is-opportunity" : ""}`} aria-label={it ? "Offerte" : "Offers"}>
+      <div className="wishlist-offers-head">
+        <div>
+          <span className="wishlist-offers-eyebrow">{it ? "OFFERTE" : "OFFERS"}</span>
+          <h3>
+            {opportunity?.is_opportunity ? (it ? "È un'occasione" : "It's an opportunity") : (it ? "Prezzi segnalati" : "Reported prices")}
+          </h3>
+        </div>
+        {opportunity ? (
+          <div className="wishlist-offers-best">
+            <small>{it ? "Miglior prezzo" : "Best price"}</small>
+            <strong>{offerMoney(opportunity.price, opportunity.currency, locale)}</strong>
+            {opportunity.merchant_name ? <span>{opportunity.merchant_name}</span> : null}
+          </div>
+        ) : null}
+      </div>
+
+      {reasons.length ? (
+        <ul className="wishlist-offers-reasons">
+          {reasons.map((reason) => (
+            <li key={reason.code} className={positive.has(reason.code) ? "is-good" : "is-watch"}>{opportunityReasonText(reason, locale)}</li>
+          ))}
+        </ul>
+      ) : null}
+
+      {offers.length ? (
+        <ul className="wishlist-offers-list">
+          {offers.map((offer) => (
+            <li key={offer.id}>
+              <div className="wishlist-offer-price">{offerMoney(offer.price, offer.currency, locale)}</div>
+              <div className="wishlist-offer-where">
+                {offer.url ? <a href={offer.url} target="_blank" rel="noopener noreferrer nofollow">{offer.merchant_name}</a> : <span>{offer.merchant_name}</span>}
+                <small>
+                  {it ? `Valida fino al ${formatDisplayDate(offer.valid_until)}` : `Valid until ${formatDisplayDate(offer.valid_until)}`}
+                  {" · "}
+                  {offer.mine ? (offer.shared ? (it ? "segnalata da te, condivisa" : "reported by you, shared") : (it ? "solo per te" : "only for you")) : (it ? "dalla community" : "from the community")}
+                </small>
+              </div>
+              {canWrite ? (
+                offer.mine ? (
+                  <button type="button" className="secondary compact" disabled={busy} onClick={() => void run(() => api(`/api/v1/wine-offers/${offer.id}`, { method: "DELETE" }))}>
+                    {it ? "Rimuovi" : "Remove"}
+                  </button>
+                ) : (
+                  <button type="button" className="secondary compact" disabled={busy} onClick={() => void run(() => api(`/api/v1/wine-offers/${offer.id}/sold-out`, { method: "POST" }))}>
+                    {it ? "Esaurita" : "Sold out"}
+                  </button>
+                )
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : identified ? (
+        <p className="wishlist-offers-empty">{it ? "Nessuna offerta in corso per questo vino. Se lo vedi in vendita, segnalalo: aiuti anche gli altri appassionati." : "No current offers for this wine. If you see it for sale, report it: it helps other enthusiasts too."}</p>
+      ) : (
+        <p className="wishlist-offers-empty">{it ? "Aggiungi produttore e annata per vedere e segnalare le offerte su questo vino." : "Add the producer and vintage to see and report offers on this wine."}</p>
+      )}
+
+      {identified && !marketCountry ? (
+        <p className="wishlist-offers-note">{it ? "Scegli il tuo paese nelle impostazioni per vedere le offerte della community." : "Choose your country in settings to see community offers."}</p>
+      ) : null}
+
+      {identified && canWrite ? (
+        formOpen ? (
+          <form className="wishlist-offers-form" onSubmit={submit}>
+            {canUseAi ? (
+              <div className="wishlist-offers-paste">
+                <label>
+                  <span>{it ? "Incolla il testo dell'offerta (newsletter, pagina web, messaggio)" : "Paste the offer text (newsletter, web page, message)"}</span>
+                  <textarea rows={4} maxLength={8000} value={pasted} onChange={(event) => setPasted(event.target.value)} disabled={busy || reading} />
+                </label>
+                <button type="button" className="secondary compact" disabled={busy || reading || pasted.trim().length < 10} onClick={() => void readPasted()}>
+                  <ButtonBusyContent busy={reading} idleLabel={it ? "Compila con AI" : "Fill with AI"} busyLabel={it ? "Lettura in corso…" : "Reading…"} ai />
+                </button>
+                {readNotes.length ? (
+                  <ul className="wishlist-offers-read-notes" aria-live="polite">
+                    {readNotes.map((note) => <li key={note}>{note}</li>)}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
+            <div className="wishlist-offers-fields">
+              <label>
+                <span>{it ? `Prezzo (${draft.currency})` : `Price (${draft.currency})`}</span>
+                <input type="number" inputMode="decimal" min="0.01" step="0.01" required value={draft.price} onChange={(event) => setDraft({ ...draft, price: event.target.value })} disabled={busy} />
+              </label>
+              <label>
+                <span>{it ? "Enoteca o negozio" : "Merchant"}</span>
+                <input required maxLength={160} value={draft.merchant_name} onChange={(event) => setDraft({ ...draft, merchant_name: event.target.value })} disabled={busy} />
+              </label>
+              <label>
+                <span>{it ? "Valida fino al" : "Valid until"}</span>
+                <LocalizedDateInput value={draft.valid_until} onChange={(valid_until) => setDraft({ ...draft, valid_until })} locale={locale} disabled={busy} />
+              </label>
+              <label>
+                <span>{it ? "Link (facoltativo)" : "Link (optional)"}</span>
+                <input type="url" inputMode="url" maxLength={500} placeholder="https://" value={draft.url} onChange={(event) => setDraft({ ...draft, url: event.target.value })} disabled={busy} />
+              </label>
+            </div>
+            <label className="wishlist-offers-share">
+              <input type="checkbox" checked={draft.shared} onChange={(event) => setDraft({ ...draft, shared: event.target.checked })} disabled={busy} />
+              <span>{it ? "Condividi in forma anonima con gli utenti Vinaris del tuo paese" : "Share anonymously with Vinaris users in your country"}</span>
+            </label>
+            <div className="wishlist-offers-actions">
+              <button type="button" className="secondary compact" disabled={busy} onClick={closeForm}>{it ? "Annulla" : "Cancel"}</button>
+              <button type="submit" className="compact" disabled={busy || !draft.price || !draft.merchant_name.trim() || !draft.valid_until}>{it ? "Salva offerta" : "Save offer"}</button>
+            </div>
+          </form>
+        ) : (
+          <button type="button" className="secondary compact wishlist-offers-add" onClick={() => setFormOpen(true)}>{it ? "Segnala un'offerta" : "Report an offer"}</button>
+        )
+      ) : null}
+      {error ? <p className="wishlist-offers-error" role="alert">{error}</p> : null}
+    </section>
+  );
+}
