@@ -25,6 +25,7 @@ from app.models.map_places import MapPlaceCache
 from app.models.membership import Membership
 from app.models.merchant import Merchant
 from app.models.notification import UserNotification, UserNotificationDismissal
+from app.models.offer_mail import OfferMailMessage, OfferMailSender
 from app.models.operational_metrics import OperationalAlertState, OperationalMetricSample
 from app.models.passkey import PasskeyChallenge, UserPasskey
 from app.models.purchase_import import PurchaseDocumentWine, PurchaseImport
@@ -90,6 +91,8 @@ __all__ = [
     "Membership",
     "MapPlaceCache",
     "Merchant",
+    "OfferMailMessage",
+    "OfferMailSender",
     "OperationalMetricSample",
     "OperationalAlertState",
     "PasskeyChallenge",

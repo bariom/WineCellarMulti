@@ -1,0 +1,12 @@
+[Unit]
+Description=Read merchant newsletters for offers twice a day
+
+[Timer]
+OnBootSec=15min
+OnCalendar=*-*-* 07,14:10:00 Europe/Zurich
+RandomizedDelaySec=10min
+Persistent=true
+Unit=vinaris-offer-mail.service
+
+[Install]
+WantedBy=timers.target

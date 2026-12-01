@@ -140,6 +140,8 @@ class CuratedOfferBatch(BaseModel):
     market_country: str = Field(pattern="^[A-Z]{2}$")
     merchant_name: str = Field(min_length=1, max_length=160)
     rows: list[CuratedOfferRow] = Field(min_length=1, max_length=100)
+    # The newsletter these rows were read from: publishing closes its review.
+    inbox_message_id: UUID | None = None
 
 
 class CuratedOfferDraftRow(BaseModel):

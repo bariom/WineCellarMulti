@@ -31,6 +31,9 @@ sudo systemctl enable winecellarmulti-backend
 sudo systemctl enable --now vinaris-operations-collector.timer
 ```
 
+The merchant newsletter timer (`vinaris-offer-mail.timer`) is installed by
+`./update.sh`; its mailbox setup is in [OFFER_MAIL.md](OFFER_MAIL.md).
+
 ## Make PostgreSQL restart automatically
 
 The compose file sets `restart: unless-stopped` for PostgreSQL.

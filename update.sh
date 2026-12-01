@@ -141,6 +141,18 @@ if changed_since_update deploy/systemd/vinaris-wine-pulse.service deploy/systemd
   SERVICES_UPDATED=true
 fi
 
+if changed_since_update deploy/systemd/vinaris-offer-mail.service deploy/systemd/vinaris-offer-mail.timer \
+  && command -v systemctl >/dev/null 2>&1 \
+  && systemctl list-unit-files winecellarmulti-backend.service --no-legend 2>/dev/null | grep -q '^winecellarmulti-backend.service'; then
+  echo "Installing offer mail timer"
+  sudo install -m 0644 "$ROOT_DIR/deploy/systemd/vinaris-offer-mail.service" /etc/systemd/system/vinaris-offer-mail.service
+  sudo install -m 0644 "$ROOT_DIR/deploy/systemd/vinaris-offer-mail.timer" /etc/systemd/system/vinaris-offer-mail.timer
+  sudo systemctl daemon-reload
+  sudo systemctl enable vinaris-offer-mail.timer
+  sudo systemctl restart vinaris-offer-mail.timer
+  SERVICES_UPDATED=true
+fi
+
 if changed_since_update deploy/nginx \
   && command -v nginx >/dev/null 2>&1; then
   echo "Validating and reloading nginx"

@@ -114,6 +114,11 @@ can cover any wine, including wines in no cellar or wishlist:
 5. **Moderation:** the admin list shows every active shared offer, curated or
    community, and can delete any of them.
 
+**Newsletters by mail.** Merchant newsletters forwarded to `offerte@vinaris.app`
+are read twice a day into drafts under *Posta offerte*, for the admin to review and
+publish the same way. Only allowed merchants reach the AI. Setup and rules:
+[OFFER_MAIL.md](OFFER_MAIL.md).
+
 Market prices come from the offers themselves. No AI market estimate is made
 for wines on offer.
 
@@ -130,6 +135,7 @@ for wines on offer.
 | POST | `/api/v1/admin/wine-offers` | app admin: publish curated offers |
 | GET / DELETE | `/api/v1/admin/wine-offers[/{id}]` | app admin: moderation |
 | GET / POST | `/api/v1/admin/wine-offers/enrichment[/catalog\|/sensory]` | app admin: catalog enrichment |
+| GET / POST / DELETE | `/api/v1/admin/wine-offers/inbox[/check\|/{id}/dismiss\|/senders]` | app admin: newsletters read from the mailbox, allowed merchants |
 
 ## Checks
 

@@ -15,7 +15,13 @@ from sqlalchemy.orm import Session
 from app.api.deps import CurrentContext, require_app_admin_context
 from app.core.wine_types import normalize_wine_type
 from app.db.session import get_db
-from app.models import SharedWineIdentity, SharedWineOffer, WineCatalogEntry, WineSensoryProfile
+from app.models import (
+    OfferMailMessage,
+    SharedWineIdentity,
+    SharedWineOffer,
+    WineCatalogEntry,
+    WineSensoryProfile,
+)
 from app.schemas.catalog_completion import CatalogCompletionStart
 from app.schemas.wine_offer import (
     AdminOfferItem,
@@ -158,6 +164,12 @@ def publish_curated_offers(
         offer.country = row.country.strip()
         offer.updated_at = now
         created += 1
+    if payload.inbox_message_id is not None:
+        from app.api.routes.admin_offer_mail import close_message
+
+        message = db.get(OfferMailMessage, payload.inbox_message_id)
+        if message is not None:
+            close_message(message, context, "published")
     db.commit()
     return {"published": created}
 

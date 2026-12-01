@@ -51,7 +51,40 @@ type Enrichment = {
   completion_running: boolean;
 };
 
+type DraftRow = Extraction["rows"][number];
+
+type InboxMessage = {
+  id: string;
+  sender: string;
+  subject: string;
+  received_at: string | null;
+  status: "processing" | "ignored" | "review" | "empty" | "failed" | "published" | "dismissed";
+  merchant_name: string;
+  market_country: string;
+  sender_verified: boolean;
+  drafts: DraftRow[];
+  warnings: string[];
+  error: string;
+  created_at: string;
+};
+
+type Sender = { id: string; sender: string; merchant_name: string; market_country: string };
+
+type Inbox = { configured: boolean; folder: string; messages: InboxMessage[]; senders: Sender[] };
+
 const MARKETS = ["CH", "IT", "FR", "DE", "AT"];
+
+const STATUS_LABELS: Record<InboxMessage["status"], [string, string]> = {
+  processing: ["In lettura", "Being read"],
+  ignored: ["Mittente non ammesso", "Sender not allowed"],
+  review: ["Da rivedere", "To review"],
+  empty: ["Nessun vino trovato", "No wine found"],
+  failed: ["Lettura non riuscita", "Could not be read"],
+  published: ["Pubblicata", "Published"],
+  dismissed: ["Scartata", "Dismissed"],
+};
+
+const senderDomain = (address: string) => (address.includes("@") ? `@${address.split("@").pop()}` : address);
 
 function isoInDays(days: number) {
   const date = new Date();
@@ -77,14 +110,19 @@ export default function AdminOffersPanel({ locale }: { locale: Locale }) {
   const [published, setPublished] = useState<PublishedOffer[]>([]);
   const [enrichment, setEnrichment] = useState<Enrichment | null>(null);
   const [budget, setBudget] = useState("5");
+  const [inbox, setInbox] = useState<Inbox | null>(null);
+  const [reviewing, setReviewing] = useState<InboxMessage | null>(null);
+  const [senderDraft, setSenderDraft] = useState({ sender: "", merchant_name: "", market_country: "CH" });
 
   async function reload() {
-    const [offers, status] = await Promise.all([
+    const [offers, status, mail] = await Promise.all([
       api<PublishedOffer[]>("/api/v1/admin/wine-offers").catch(() => []),
       api<Enrichment>("/api/v1/admin/wine-offers/enrichment").catch(() => null),
+      api<Inbox>("/api/v1/admin/wine-offers/inbox").catch(() => null),
     ]);
     setPublished(Array.isArray(offers) ? offers : []);
     setEnrichment(status && typeof status === "object" && "wines" in status ? status : null);
+    setInbox(mail && typeof mail === "object" && "messages" in mail ? mail : null);
   }
 
   useEffect(() => { void reload(); }, []);
@@ -102,18 +140,54 @@ export default function AdminOffersPanel({ locale }: { locale: Locale }) {
     }
   }
 
+  const toRows = (drafts: DraftRow[]) => drafts.map((row, index) => ({
+    ...row,
+    key: `${Date.now()}-${index}`,
+    price: row.price ? String(Number(row.price)) : "",
+    currency: row.currency || "CHF",
+    valid_until: row.valid_until || validUntil,
+  }));
+
   const read = () => run("read", async () => {
     const result = await api<Extraction>("/api/v1/admin/wine-offers/extract", { method: "POST", body: JSON.stringify({ text, locale }) });
+    setReviewing(null);
     if (result.merchant_name && !merchant.trim()) setMerchant(result.merchant_name);
-    setRows(result.rows.map((row, index) => ({
-      ...row,
-      key: `${Date.now()}-${index}`,
-      price: row.price ? String(Number(row.price)) : "",
-      currency: row.currency || "CHF",
-      valid_until: row.valid_until || validUntil,
-    })));
+    setRows(toRows(result.rows));
     setWarnings(result.warnings);
     if (!result.rows.length) setMessage(it ? "Nessun vino trovato nel testo." : "No wine found in the text.");
+  });
+
+  function review(mail: InboxMessage) {
+    setReviewing(mail);
+    setMarket(mail.market_country || "CH");
+    setMerchant(mail.merchant_name);
+    setRows(toRows(mail.drafts));
+    setWarnings(mail.warnings);
+    setMessage("");
+    setError("");
+    window.requestAnimationFrame(() => document.getElementById("admin-offers-review")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+
+  const checkMail = () => run("check", async () => {
+    await api("/api/v1/admin/wine-offers/inbox/check", { method: "POST" });
+    setMessage(it ? "Controllo della casella avviato: le newsletter appaiono qui tra qualche minuto." : "Mailbox check started: newsletters appear here in a few minutes.");
+  });
+
+  const dismiss = (mail: InboxMessage) => run(`dismiss-${mail.id}`, async () => {
+    await api(`/api/v1/admin/wine-offers/inbox/${mail.id}/dismiss`, { method: "POST" });
+    if (reviewing?.id === mail.id) {
+      setReviewing(null);
+      setRows([]);
+      setWarnings([]);
+    }
+    await reload();
+  });
+
+  const allowSender = () => run("sender", async () => {
+    await api("/api/v1/admin/wine-offers/inbox/senders", { method: "POST", body: JSON.stringify({ ...senderDraft, sender: senderDraft.sender.trim(), merchant_name: senderDraft.merchant_name.trim() }) });
+    setSenderDraft({ sender: "", merchant_name: "", market_country: senderDraft.market_country });
+    setMessage(it ? "Enoteca ammessa. Per rileggere una newsletter già archiviata, riportala nella cartella in Outlook." : "Merchant allowed. To read a newsletter filed away before, move it back to the folder in Outlook.");
+    await reload();
   });
 
   const publish = () => run("publish", async () => {
@@ -124,8 +198,10 @@ export default function AdminOffersPanel({ locale }: { locale: Locale }) {
         market_country: market,
         merchant_name: merchant.trim(),
         rows: ready.map(({ key: _key, price, ...row }) => ({ ...row, price: Number(price) })),
+        inbox_message_id: reviewing?.id,
       }),
     });
+    setReviewing(null);
     setRows((current) => current.filter((row) => !rowReady(row)));
     setText("");
     setWarnings([]);
@@ -135,6 +211,10 @@ export default function AdminOffersPanel({ locale }: { locale: Locale }) {
 
   const update = (key: string, field: keyof Row, value: string) => setRows((current) => current.map((row) => row.key === key ? { ...row, [field]: value } : row));
   const readyCount = rows.filter(rowReady).length;
+  const toReview = inbox?.messages.filter((mail) => mail.status === "review") ?? [];
+  const others = inbox?.messages.filter((mail) => mail.status !== "review") ?? [];
+  const mailDate = (mail: InboxMessage) => formatDisplayDate((mail.received_at || mail.created_at).slice(0, 10));
+  const subjectOf = (mail: InboxMessage) => mail.subject || (it ? "(senza oggetto)" : "(no subject)");
 
   return (
     <section className="admin-offers" aria-labelledby="admin-offers-title">
@@ -143,6 +223,99 @@ export default function AdminOffersPanel({ locale }: { locale: Locale }) {
         <h2 id="admin-offers-title">{it ? "Pubblica le offerte di un'enoteca" : "Publish a merchant's offers"}</h2>
         <p>{it ? "Incolla una newsletter o un listino: l'AI elenca vini e prezzi, tu controlli e pubblichi. I vini nuovi entrano nel catalogo condiviso." : "Paste a newsletter or price list: the AI lists wines and prices, you check and publish. New wines join the shared catalog."}</p>
       </header>
+
+      {inbox ? (
+        <section className="admin-offers-inbox" aria-labelledby="admin-offers-inbox-title">
+          <div className="admin-offers-inbox-head">
+            <div>
+              <h3 id="admin-offers-inbox-title">{it ? "Posta offerte" : "Offer mail"}</h3>
+              <p>{inbox.configured
+                ? (it ? `Le newsletter delle enoteche ammesse, archiviate nella cartella «${inbox.folder}», vengono lette due volte al giorno. Tu rivedi e pubblichi.` : `Newsletters from allowed merchants, filed in the "${inbox.folder}" folder, are read twice a day. You review and publish.`)
+                : (it ? "Casella non ancora collegata sul server: vedi docs/OFFER_MAIL.md." : "Mailbox not yet connected on the server: see docs/OFFER_MAIL.md.")}</p>
+            </div>
+            <button type="button" className="secondary compact" disabled={Boolean(busy) || !inbox.configured} onClick={() => void checkMail()}>
+              <ButtonBusyContent busy={busy === "check"} idleLabel={it ? "Controlla ora" : "Check now"} busyLabel={it ? "Controllo…" : "Checking…"} />
+            </button>
+          </div>
+
+          {toReview.length ? (
+            <ul className="admin-offers-mail-list">
+              {toReview.map((mail) => (
+                <li key={mail.id} className={reviewing?.id === mail.id ? "is-current" : ""}>
+                  <div>
+                    <strong>{subjectOf(mail)}</strong>
+                    <small>{[mail.merchant_name, mailDate(mail), it ? `${mail.drafts.length} vini` : `${mail.drafts.length} wines`].join(" · ")}</small>
+                    <small className={mail.sender_verified ? "is-verified" : "is-unverified"}>
+                      {mail.sender_verified ? (it ? `Mittente verificato · ${mail.sender}` : `Verified sender · ${mail.sender}`) : (it ? `Mittente non verificato · ${mail.sender}` : `Unverified sender · ${mail.sender}`)}
+                    </small>
+                  </div>
+                  <div className="admin-offers-mail-actions">
+                    <button type="button" className="compact" disabled={Boolean(busy)} onClick={() => review(mail)}>{it ? "Rivedi" : "Review"}</button>
+                    <button type="button" className="secondary compact" disabled={Boolean(busy)} onClick={() => void dismiss(mail)}>{it ? "Scarta" : "Dismiss"}</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="admin-offers-mail-empty">{it ? "Nessuna newsletter da rivedere." : "No newsletter to review."}</p>}
+
+          {others.length ? (
+            <details className="admin-offers-mail-more">
+              <summary>{it ? `Altri messaggi (${others.length})` : `Other messages (${others.length})`}</summary>
+              <ul className="admin-offers-mail-list is-compact">
+                {others.map((mail) => (
+                  <li key={mail.id}>
+                    <div>
+                      <strong>{subjectOf(mail)}</strong>
+                      <small>{[mail.sender, mailDate(mail), STATUS_LABELS[mail.status]?.[it ? 0 : 1] ?? mail.status, mail.error].filter(Boolean).join(" · ")}</small>
+                    </div>
+                    {mail.status === "ignored" ? (
+                      <button type="button" className="secondary compact" onClick={() => setSenderDraft({ ...senderDraft, sender: senderDomain(mail.sender) })}>{it ? "Ammetti mittente" : "Allow sender"}</button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+
+          <details className="admin-offers-senders" open={!inbox.senders.length || Boolean(senderDraft.sender)}>
+            <summary>{it ? `Enoteche ammesse (${inbox.senders.length})` : `Allowed merchants (${inbox.senders.length})`}</summary>
+            <p>{it ? "Solo la posta di questi mittenti viene letta dall'AI; il resto viene archiviato senza leggerlo." : "Only mail from these senders is read by the AI; the rest is filed away unread."}</p>
+            {inbox.senders.length ? (
+              <ul className="admin-offers-mail-list is-compact">
+                {inbox.senders.map((sender) => (
+                  <li key={sender.id}>
+                    <div>
+                      <strong>{sender.merchant_name}</strong>
+                      <small>{`${sender.sender} · ${sender.market_country}`}</small>
+                    </div>
+                    <button type="button" className="danger compact" disabled={Boolean(busy)} onClick={() => void run(`sender-${sender.id}`, async () => {
+                      await api(`/api/v1/admin/wine-offers/inbox/senders/${sender.id}`, { method: "DELETE" });
+                      await reload();
+                    })}>{it ? "Rimuovi" : "Remove"}</button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <div className="admin-offers-sender-form">
+              <label>
+                <span>{it ? "Indirizzo o @dominio" : "Address or @domain"}</span>
+                <input value={senderDraft.sender} maxLength={254} placeholder="@enoteca.ch" onChange={(event) => setSenderDraft({ ...senderDraft, sender: event.target.value })} />
+              </label>
+              <label>
+                <span>{it ? "Nome enoteca" : "Merchant name"}</span>
+                <input value={senderDraft.merchant_name} maxLength={160} onChange={(event) => setSenderDraft({ ...senderDraft, merchant_name: event.target.value })} />
+              </label>
+              <label>
+                <span>{it ? "Mercato dell'enoteca" : "Merchant's market"}</span>
+                <select value={senderDraft.market_country} onChange={(event) => setSenderDraft({ ...senderDraft, market_country: event.target.value })}>
+                  {MARKETS.map((code) => <option key={code} value={code}>{code}</option>)}
+                </select>
+              </label>
+              <button type="button" className="secondary compact" disabled={Boolean(busy) || senderDraft.sender.trim().length < 3 || !senderDraft.merchant_name.trim()} onClick={() => void allowSender()}>{it ? "Ammetti" : "Allow"}</button>
+            </div>
+          </details>
+        </section>
+      ) : null}
 
       <div className="admin-offers-source">
         <label>
@@ -171,8 +344,9 @@ export default function AdminOffersPanel({ locale }: { locale: Locale }) {
       {warnings.length ? <ul className="admin-offers-warnings">{warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul> : null}
 
       {rows.length ? (
-        <div className="admin-offers-review">
+        <div className="admin-offers-review" id="admin-offers-review">
           <h3>{it ? `Da controllare: ${rows.length} vini` : `To check: ${rows.length} wines`}</h3>
+          {reviewing ? <p className="admin-offers-review-source">{it ? `Dalla newsletter «${subjectOf(reviewing)}» · ${reviewing.sender}` : `From the newsletter "${subjectOf(reviewing)}" · ${reviewing.sender}`}</p> : null}
           <ol>
             {rows.map((row) => (
               <li key={row.key} className={rowReady(row) ? "" : "is-incomplete"}>

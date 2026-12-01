@@ -23,10 +23,30 @@ const market = [
   },
 ];
 
+const inbox = {
+  configured: true,
+  folder: "Offerte",
+  senders: [{ id: "s-1", sender: "@enoteca-centrale.example", merchant_name: "Enoteca Centrale", market_country: "CH" }],
+  messages: [
+    {
+      id: "mail-1", sender: "news@enoteca-centrale.example", subject: "Le offerte di dicembre: Toscana e Piemonte", received_at: "2026-11-30T07:00:00Z", status: "review",
+      merchant_name: "Enoteca Centrale", market_country: "CH", sender_verified: true, warnings: ["Prezzo a cartone per il Tignanello: diviso per 6."], error: "", created_at: "2026-11-30T07:05:00Z",
+      drafts: [
+        { name: "Sassicaia", producer: "Tenuta San Guido", vintage: "2020", format: "75 cl", type: "Red", region: "Toscana", appellation: "", country: "Italia", price: "179.00", currency: "CHF", url: "https://enoteca-centrale.example/sassicaia", valid_until: "2099-12-10" },
+        { name: "Tignanello", producer: "", vintage: "2021", format: "75 cl", type: "Red", region: "Toscana", appellation: "", country: "Italia", price: "118.00", currency: "CHF", url: "", valid_until: null },
+      ],
+    },
+    {
+      id: "mail-2", sender: "promo@cave-nuove.example", subject: "Black Friday", received_at: "2026-11-28T07:00:00Z", status: "ignored",
+      merchant_name: "", market_country: "", sender_verified: false, warnings: [], error: "", created_at: "2026-11-28T07:05:00Z", drafts: [],
+    },
+  ],
+};
+
 async function openOffers(page: Page, width: number, height: number, theme = "light", admin = false) {
   await page.setViewportSize({ width, height });
   await mockApi(page, [], true, memberships, [wine], { ...session, membership_role: "owner", locale: "it", market_country: "CH", theme_preference: theme, is_app_admin: admin });
-  await page.addInitScript(({ market }) => {
+  await page.addInitScript(({ market, inbox }) => {
     const original = window.fetch.bind(window);
     const log = (entry: unknown) => sessionStorage.setItem("calls", JSON.stringify([...JSON.parse(sessionStorage.getItem("calls") || "[]"), entry]));
     const json = (body: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -35,6 +55,15 @@ async function openOffers(page: Page, width: number, height: number, theme = "li
       const method = init?.method || "GET";
       const body = init?.body ? JSON.parse(String(init.body)) : null;
       if (url.pathname === "/api/v1/wine-offers/market") return json(market);
+      const mailbox = () => JSON.parse(sessionStorage.getItem("inbox") || "null") ?? inbox;
+      const setStatus = (id: string, status: string) => sessionStorage.setItem("inbox", JSON.stringify({ ...mailbox(), messages: mailbox().messages.map((mail: { id: string }) => mail.id === id ? { ...mail, status } : mail) }));
+      if (url.pathname === "/api/v1/admin/wine-offers/inbox") return json(mailbox());
+      if (url.pathname.startsWith("/api/v1/admin/wine-offers/inbox/")) {
+        log({ method, path: url.pathname, body });
+        if (url.pathname.endsWith("/dismiss")) { setStatus(url.pathname.split("/").at(-2) || "", "dismissed"); return json(null, 204); }
+        if (url.pathname.endsWith("/senders")) { sessionStorage.setItem("inbox", JSON.stringify({ ...mailbox(), senders: [...mailbox().senders, { id: "s-new", ...body }] })); return json({ id: "s-new", ...body }, 201); }
+        return json({ started: true }, 202);
+      }
       if (url.pathname === "/api/v1/wishlist" && method === "POST") { log({ method, path: url.pathname, body }); return json({ id: "wish-new", ...body }, 201); }
       if (url.pathname === "/api/v1/admin/wine-offers/extract") {
         log({ method, path: url.pathname, body });
@@ -43,7 +72,11 @@ async function openOffers(page: Page, width: number, height: number, theme = "li
           { name: "Brunello di Montalcino", producer: "", vintage: "2019", format: "75 cl", type: "Red", region: "Toscana", appellation: "", country: "Italia", price: "52.00", currency: "CHF", url: "", valid_until: null },
         ] });
       }
-      if (url.pathname === "/api/v1/admin/wine-offers" && method === "POST") { log({ method, path: url.pathname, body }); return json({ published: body.rows.length }, 201); }
+      if (url.pathname === "/api/v1/admin/wine-offers" && method === "POST") {
+        log({ method, path: url.pathname, body });
+        if (body.inbox_message_id) setStatus(body.inbox_message_id, "published");
+        return json({ published: body.rows.length }, 201);
+      }
       if (url.pathname === "/api/v1/admin/wine-offers") return json(JSON.parse(sessionStorage.getItem("published") || "null") ?? [
         { ...market[0].offers[1], name: "Sassicaia", producer: "Tenuta San Guido", vintage: "2020", format: "75 cl", source: "community", sold_out: false },
       ]);
@@ -52,7 +85,7 @@ async function openOffers(page: Page, width: number, height: number, theme = "li
       if (url.pathname.startsWith("/api/v1/admin/wine-offers/") && method === "DELETE") { log({ method, path: url.pathname }); sessionStorage.setItem("published", "[]"); return json(null, 204); }
       return original(input, init);
     };
-  }, { market });
+  }, { market, inbox });
   await page.goto("/");
 }
 
@@ -163,6 +196,73 @@ for (const [width, height] of [[390, 844], [1440, 900]] as const) {
     expect(await noOverflow(page)).toBe(true);
   });
 }
+
+for (const [width, height] of [[390, 844], [1440, 900]] as const) {
+  test(`an admin reviews a merchant newsletter read from the mailbox and allows a new merchant (${width})`, async ({ page }, testInfo) => {
+    await openOffers(page, width, height, "dark", true);
+    await openSettings(page, width);
+    await page.getByRole("tab", { name: "Offerte", exact: true }).click();
+    const panel = page.getByRole("region", { name: "Pubblica le offerte di un'enoteca" });
+    const mail = panel.getByRole("region", { name: "Posta offerte" });
+    await expect(mail).toContainText("archiviate nella cartella «Offerte»");
+    const pending = mail.locator(".admin-offers-mail-list").first().locator("li");
+    await expect(pending).toHaveCount(1);
+    await expect(pending).toContainText("Le offerte di dicembre");
+    await expect(pending).toContainText("2 vini");
+    await expect(pending).toContainText("Mittente verificato · news@enoteca-centrale.example");
+    expect(await noOverflow(page)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`admin-inbox-${width}.png`), fullPage: true });
+
+    await pending.getByRole("button", { name: "Rivedi" }).click();
+    await expect(panel.locator(".admin-offers-review-source")).toContainText("Dalla newsletter «Le offerte di dicembre: Toscana e Piemonte»");
+    await expect(panel.getByRole("textbox", { name: "Enoteca", exact: true })).toHaveValue("Enoteca Centrale");
+    await expect(panel).toContainText("Prezzo a cartone per il Tignanello: diviso per 6.");
+    const rows = panel.locator(".admin-offers-review li");
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(1)).toHaveClass(/is-incomplete/);
+    await rows.nth(1).getByRole("textbox", { name: "Produttore" }).fill("Antinori");
+    expect(await noOverflow(page)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`admin-inbox-review-${width}.png`), fullPage: true });
+    await panel.getByRole("button", { name: "Pubblica 2 offerte in CH" }).click();
+    await expect(panel).toContainText("2 offerte pubblicate.");
+    const published = (await calls(page)).find((call: { path: string; method: string }) => call.method === "POST" && call.path === "/api/v1/admin/wine-offers");
+    expect(published.body).toMatchObject({ inbox_message_id: "mail-1", merchant_name: "Enoteca Centrale", market_country: "CH" });
+    expect(published.body.rows[0]).toMatchObject({ name: "Sassicaia", price: 179, url: "https://enoteca-centrale.example/sassicaia", valid_until: "2099-12-10" });
+    expect(published.body.rows[1]).toMatchObject({ name: "Tignanello", producer: "Antinori", price: 118 });
+    await expect(mail).toContainText("Nessuna newsletter da rivedere.");
+
+    // A newsletter from a sender not yet allowed: allow its domain.
+    await mail.getByText("Altri messaggi (2)").click();
+    await expect(mail.locator(".admin-offers-mail-more")).toContainText("promo@cave-nuove.example");
+    await expect(mail.locator(".admin-offers-mail-more")).toContainText("Mittente non ammesso");
+    await mail.getByRole("button", { name: "Ammetti mittente" }).click();
+    await expect(mail.getByRole("textbox", { name: "Indirizzo o @dominio" })).toHaveValue("@cave-nuove.example");
+    await mail.getByRole("textbox", { name: "Nome enoteca" }).fill("Cave Nuove");
+    await mail.getByRole("button", { name: "Ammetti", exact: true }).click();
+    await expect(panel).toContainText("Enoteca ammessa.");
+    await expect(mail).toContainText("Enoteche ammesse (2)");
+    const allowed = (await calls(page)).find((call: { path: string }) => call.path === "/api/v1/admin/wine-offers/inbox/senders");
+    expect(allowed.body).toEqual({ sender: "@cave-nuove.example", merchant_name: "Cave Nuove", market_country: "CH" });
+
+    await mail.getByRole("button", { name: "Controlla ora" }).click();
+    await expect(panel).toContainText("Controllo della casella avviato");
+    expect(await noOverflow(page)).toBe(true);
+  });
+}
+
+test("a newsletter can be dismissed without publishing", async ({ page }) => {
+  await openOffers(page, 390, 844, "light", true);
+  await openSettings(page, 390);
+  await page.getByRole("tab", { name: "Offerte", exact: true }).click();
+  const mail = page.getByRole("region", { name: "Posta offerte" });
+  await mail.getByRole("button", { name: "Rivedi" }).click();
+  await expect(page.locator(".admin-offers-review li")).toHaveCount(2);
+  await mail.getByRole("button", { name: "Scarta" }).click();
+  await expect(mail).toContainText("Nessuna newsletter da rivedere.");
+  await expect(page.locator(".admin-offers-review")).toHaveCount(0);
+  const paths = (await calls(page)).map((call: { path: string }) => call.path);
+  expect(paths).toContain("/api/v1/admin/wine-offers/inbox/mail-1/dismiss");
+});
 
 test("the admin offers tab is only for app admins", async ({ page }) => {
   await openOffers(page, 390, 844, "light", false);

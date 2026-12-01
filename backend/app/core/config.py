@@ -137,6 +137,18 @@ class Settings(BaseSettings):
     wine_pulse_schedule_minute: int = 20
     wine_pulse_schedule_timezone: str = "Europe/Zurich"
     wine_pulse_random_delay_minutes: int = 15
+    # Merchant newsletters read from one folder of the Vinaris mailbox (Microsoft Graph).
+    offer_mail_enabled: bool = False
+    offer_mail_tenant_id: str = ""
+    offer_mail_client_id: str = ""
+    offer_mail_client_secret: str = ""
+    offer_mail_mailbox: str = ""
+    offer_mail_folder: str = "Offerte"
+    offer_mail_done_folder: str = "Elaborate"
+    # Addresses that forward newsletters by hand: the merchant is read from the forwarded header.
+    offer_mail_forwarders: str = ""
+    offer_mail_max_messages: int = Field(default=20, ge=1, le=100)
+    offer_mail_model: str = ""
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
     stripe_checkout_url: str = "https://api.stripe.com/v1/checkout/sessions"

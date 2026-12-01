@@ -35,6 +35,134 @@
   min-width: 0;
 }
 
+.admin-offers-inbox {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  border-radius: 16px;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
+    var(--surface);
+}
+
+.admin-offers-inbox p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.admin-offers-inbox-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.admin-offers-inbox-head > div {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.admin-offers-mail-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-offers-mail-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-raised, var(--surface));
+}
+
+.admin-offers-mail-list li.is-current {
+  border-color: var(--accent);
+}
+
+.admin-offers-mail-list.is-compact li {
+  padding: 8px 10px;
+  background: transparent;
+}
+
+.admin-offers-mail-list li > div:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-offers-mail-list strong,
+.admin-offers-mail-list small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-offers-mail-list small {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.admin-offers-mail-list small.is-verified {
+  color: var(--accent);
+}
+
+.admin-offers-mail-list small.is-unverified {
+  color: var(--danger, #c0564b);
+}
+
+.admin-offers-mail-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.admin-offers-mail-more summary,
+.admin-offers-senders summary {
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.admin-offers-mail-more[open] > summary,
+.admin-offers-senders[open] > summary {
+  margin-bottom: 8px;
+}
+
+.admin-offers-senders {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-offers-senders > p {
+  margin-bottom: 8px;
+}
+
+.admin-offers-sender-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 8px 10px;
+  align-items: end;
+  margin-top: 8px;
+}
+
+.admin-offers-review-source {
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+
 .admin-offers-source {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
@@ -63,6 +191,8 @@
 .admin-offers-review {
   display: grid;
   gap: 12px;
+  /* Opened from a newsletter, it scrolls into view below the sticky app header. */
+  scroll-margin-top: 140px;
 }
 
 .admin-offers-review ol {
@@ -231,6 +361,15 @@
 
   .admin-offers-published li {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .admin-offers-mail-list li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-offers-mail-list li > button,
+  .admin-offers-mail-actions {
+    justify-self: start;
   }
 
   .admin-offers-published li > button {
