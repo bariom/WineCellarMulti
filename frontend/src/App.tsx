@@ -10649,6 +10649,7 @@ export function App() {
             onWishlistChanged={() => { void loadWishlistLists().then(() => loadWishlist()).catch(() => undefined); }}
             onOpenSettings={() => { toggleSettingsView(); setSettingsTab("profile"); }}
             onOpenTasteProfile={isRestaurant ? undefined : () => openFeature("taste")}
+            wishlistLists={wishlistLists}
           /></Suspense> : null}
 
           {activeView === "intelligence" && !isRestaurant ? (

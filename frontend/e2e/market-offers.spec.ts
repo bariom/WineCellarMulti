@@ -43,10 +43,10 @@ const inbox = {
   ],
 };
 
-async function openOffers(page: Page, width: number, height: number, theme = "light", admin = false, offers: unknown[] = market, updates: { offers: number; news: number } | null = null) {
+async function openOffers(page: Page, width: number, height: number, theme = "light", admin = false, offers: unknown[] = market, updates: { offers: number; news: number } | null = null, lists: unknown[] | null = null) {
   await page.setViewportSize({ width, height });
   await mockApi(page, [], true, memberships, [wine], { ...session, membership_role: "owner", locale: "it", market_country: "CH", theme_preference: theme, is_app_admin: admin });
-  await page.addInitScript(({ market, inbox, updates }) => {
+  await page.addInitScript(({ market, inbox, updates, lists }) => {
     const original = window.fetch.bind(window);
     const log = (entry: unknown) => sessionStorage.setItem("calls", JSON.stringify([...JSON.parse(sessionStorage.getItem("calls") || "[]"), entry]));
     const json = (body: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -55,6 +55,7 @@ async function openOffers(page: Page, width: number, height: number, theme = "li
       const method = init?.method || "GET";
       const body = init?.body ? JSON.parse(String(init.body)) : null;
       if (url.pathname === "/api/v1/wine-offers/market") return json(market);
+      if (lists && url.pathname === "/api/v1/wishlist/lists" && method === "GET") return json(lists);
       if (updates && url.pathname.startsWith("/api/v1/updates")) {
         const counts = JSON.parse(sessionStorage.getItem("updates") || "null") ?? updates;
         if (method === "POST") {
@@ -94,7 +95,7 @@ async function openOffers(page: Page, width: number, height: number, theme = "li
       if (url.pathname.startsWith("/api/v1/admin/wine-offers/") && method === "DELETE") { log({ method, path: url.pathname }); sessionStorage.setItem("published", "[]"); return json(null, 204); }
       return original(input, init);
     };
-  }, { market: offers as typeof market, inbox, updates });
+  }, { market: offers as typeof market, inbox, updates, lists });
   await page.goto("/");
 }
 
@@ -210,6 +211,53 @@ for (const [width, height] of [[360, 800], [390, 844], [430, 932]] as const) {
     await expect(menu.locator(".mobile-menu-new")).toHaveText("1");
   });
 }
+
+test("with several wishlists the user picks the list, and the add buttons line up across a row of cards", async ({ page }, testInfo) => {
+  const lists = [
+    { id: "list-main", household_id: "h", name: "Da comprare", description: "", item_count: 4, portfolio_strategy: null },
+    { id: "list-gifts", household_id: "h", name: "Regali", description: "", item_count: 1, portfolio_strategy: null },
+  ];
+  // A long name on the first card: its button must stay level with its neighbours'.
+  const offers = market.map((group, index) => index === 2 ? { ...group, wine: { ...group.wine, name: "Franciacorta Brut Cuvée Prestige Edizione Speciale Annata (Gift Box)" } } : group);
+  await openOffers(page, 1440, 900, "light", false, offers, null, lists);
+  await goToOffers(page, 1440);
+  const view = page.getByRole("region", { name: "Offerte in corso" });
+  await expect(view.locator(".market-offer-card")).toHaveCount(3);
+  const bottoms = await view.locator(".market-offer-card").evaluateAll((cards) => cards.map((card) => {
+    const button = card.querySelector(".market-offer-actions button")!.getBoundingClientRect();
+    return Math.round(card.getBoundingClientRect().bottom - button.bottom);
+  }));
+  expect(new Set(bottoms).size).toBe(1);
+  await page.screenshot({ path: testInfo.outputPath("offers-aligned-1440.png") });
+
+  const card = view.locator(".market-offer-card").first();
+  await card.getByRole("button", { name: "Aggiungi alla wishlist" }).click();
+  const choice = card.getByRole("group", { name: "In quale wishlist?" });
+  await expect(choice.getByRole("button")).toHaveText(["Da comprare", "Regali", "Annulla"]);
+  await page.screenshot({ path: testInfo.outputPath("offers-list-choice-1440.png") });
+  await choice.getByRole("button", { name: "Annulla" }).click();
+  await expect(card.getByRole("button", { name: "Aggiungi alla wishlist" })).toBeVisible();
+  await card.getByRole("button", { name: "Aggiungi alla wishlist" }).click();
+  await choice.getByRole("button", { name: "Regali" }).click();
+  await expect(card.getByRole("button", { name: "Già in wishlist" })).toBeVisible();
+  const posted = (await calls(page)).find((call: { path: string; method: string }) => call.method === "POST" && call.path === "/api/v1/wishlist");
+  expect(posted.body).toMatchObject({ wishlist_list_id: "list-gifts", name: "Sassicaia" });
+});
+
+test("on a phone the wishlist choice fits the card", async ({ page }, testInfo) => {
+  const lists = [
+    { id: "list-main", household_id: "h", name: "Da comprare", description: "", item_count: 4, portfolio_strategy: null },
+    { id: "list-gifts", household_id: "h", name: "Regali per le feste", description: "", item_count: 1, portfolio_strategy: null },
+  ];
+  await openOffers(page, 360, 800, "dark", false, market, null, lists);
+  await goToOffers(page, 360);
+  const card = page.locator(".market-offer-card").first();
+  await card.getByRole("button", { name: "Aggiungi alla wishlist" }).click();
+  await expect(card.getByRole("group", { name: "In quale wishlist?" })).toBeVisible();
+  await card.scrollIntoViewIfNeeded();
+  expect(await noOverflow(page)).toBe(true);
+  await card.screenshot({ path: testInfo.outputPath("offers-list-choice-360.png") });
+});
 
 test("the taste hint stays hidden once some affinity is known", async ({ page }) => {
   await openOffers(page, 390, 844);

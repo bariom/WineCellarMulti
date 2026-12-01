@@ -171,7 +171,8 @@
 .market-offer-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-content: start;
+  /* Affinity, wine and price, other offers, then the action pushed to the bottom. */
+  grid-template-rows: auto auto auto 1fr;
   gap: 12px 16px;
   min-width: 0;
   padding: 18px;
@@ -356,12 +357,27 @@
 .market-offer-actions {
   display: flex;
   grid-column: 1 / -1;
+  align-self: end;
   justify-content: flex-end;
+}
+
+.market-offer-list-choice {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.market-offer-list-choice > span {
+  margin-right: auto;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
 }
 
 @media (max-width: 420px) {
   .market-offer-card {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
   }
 
   .market-offer-price {

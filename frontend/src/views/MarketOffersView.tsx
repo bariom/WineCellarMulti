@@ -4,7 +4,7 @@ import { formatDisplayDate, wineTone } from "../components/panelSupport";
 import { offerMoney } from "../components/WishlistOffers";
 import { localizeCountry, localizeRegion } from "../domain/places";
 import { api } from "../services/api";
-import type { Locale, MarketOfferGroup, WineTone } from "../types";
+import type { Locale, MarketOfferGroup, WineTone, WishlistList } from "../types";
 import "./MarketOffersView.css";
 
 type SortKey = "affinity" | "price" | "ending";
@@ -49,10 +49,12 @@ export default function MarketOffersView({
   onWishlistChanged,
   onOpenSettings,
   onOpenTasteProfile,
+  wishlistLists = [],
 }: {
   locale: Locale;
   marketCountry: string;
   canWrite: boolean;
+  wishlistLists?: WishlistList[];
   onWishlistChanged: () => void;
   onOpenSettings: () => void;
   onOpenTasteProfile?: () => void;
@@ -64,6 +66,7 @@ export default function MarketOffersView({
   const [tone, setTone] = useState<WineTone | "all">("all");
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState("");
+  const [choosing, setChoosing] = useState("");
   const [added, setAdded] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const country = COUNTRY_NAMES[marketCountry]?.[locale] || marketCountry;
@@ -102,13 +105,14 @@ export default function MarketOffersView({
       });
   }, [groups, tone, query, sort]);
 
-  async function addToWishlist(group: MarketOfferGroup) {
+  async function addToWishlist(group: MarketOfferGroup, listId?: string) {
     const best = group.offers[0];
     setAdding(group.wine.identity_id);
     try {
       await api("/api/v1/wishlist", {
         method: "POST",
         body: JSON.stringify({
+          ...(listId ? { wishlist_list_id: listId } : {}),
           name: group.wine.name,
           producer: group.wine.producer,
           vintage: group.wine.vintage,
@@ -124,6 +128,7 @@ export default function MarketOffersView({
         }),
       });
       setAdded((current) => new Set(current).add(group.wine.identity_id));
+      setChoosing("");
       onWishlistChanged();
     } finally {
       setAdding("");
@@ -231,8 +236,10 @@ export default function MarketOffersView({
                 {best.url ? <a href={best.url} target="_blank" rel="noopener noreferrer nofollow">{best.merchant_name}</a> : <span>{best.merchant_name}</span>}
                 <small>{it ? `Fino al ${formatDisplayDate(best.valid_until)}` : `Until ${formatDisplayDate(best.valid_until)}`}</small>
               </div>
+              {/* Always present, so every card has the same rows and the action sits at the bottom. */}
+              <div className="market-offer-others">
               {others.length ? (
-                <div className="market-offer-others">
+                <>
                   <button type="button" className="market-offer-others-toggle" aria-expanded={expanded.has(id)} onClick={() => toggleExpanded(id)}>
                     {it ? `${others.length} ${others.length === 1 ? "altra offerta" : "altre offerte"}` : `${others.length} more ${others.length === 1 ? "offer" : "offers"}`}
                   </button>
@@ -247,14 +254,25 @@ export default function MarketOffersView({
                       ))}
                     </ul>
                   ) : null}
-                </div>
+                </>
               ) : null}
+              </div>
               {canWrite ? (
-                <div className="market-offer-actions">
-                  <button type="button" className={inWishlist ? "secondary compact" : "compact"} disabled={inWishlist || adding === id} onClick={() => void addToWishlist(group)}>
-                    {inWishlist ? (it ? "Già in wishlist" : "Already in wishlist") : adding === id ? (it ? "Aggiunta…" : "Adding…") : (it ? "Aggiungi alla wishlist" : "Add to wishlist")}
-                  </button>
-                </div>
+                choosing === id && !inWishlist ? (
+                  <div className="market-offer-actions market-offer-list-choice" role="group" aria-label={it ? "In quale wishlist?" : "Which wishlist?"}>
+                    <span>{it ? "In quale wishlist?" : "Which wishlist?"}</span>
+                    {wishlistLists.map((list) => (
+                      <button key={list.id} type="button" className="compact" disabled={adding === id} onClick={() => void addToWishlist(group, list.id)}>{list.name}</button>
+                    ))}
+                    <button type="button" className="secondary compact" onClick={() => setChoosing("")}>{it ? "Annulla" : "Cancel"}</button>
+                  </div>
+                ) : (
+                  <div className="market-offer-actions">
+                    <button type="button" className={inWishlist ? "secondary compact" : "compact"} disabled={inWishlist || adding === id} aria-haspopup={wishlistLists.length > 1 ? "true" : undefined} onClick={() => { if (wishlistLists.length > 1) setChoosing(id); else void addToWishlist(group, wishlistLists[0]?.id); }}>
+                      {inWishlist ? (it ? "Già in wishlist" : "Already in wishlist") : adding === id ? (it ? "Aggiunta…" : "Adding…") : (it ? "Aggiungi alla wishlist" : "Add to wishlist")}
+                    </button>
+                  </div>
+                )
               ) : null}
             </li>
           );
