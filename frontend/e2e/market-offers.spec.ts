@@ -43,7 +43,7 @@ const inbox = {
   ],
 };
 
-async function openOffers(page: Page, width: number, height: number, theme = "light", admin = false) {
+async function openOffers(page: Page, width: number, height: number, theme = "light", admin = false, offers: unknown[] = market) {
   await page.setViewportSize({ width, height });
   await mockApi(page, [], true, memberships, [wine], { ...session, membership_role: "owner", locale: "it", market_country: "CH", theme_preference: theme, is_app_admin: admin });
   await page.addInitScript(({ market, inbox }) => {
@@ -85,7 +85,7 @@ async function openOffers(page: Page, width: number, height: number, theme = "li
       if (url.pathname.startsWith("/api/v1/admin/wine-offers/") && method === "DELETE") { log({ method, path: url.pathname }); sessionStorage.setItem("published", "[]"); return json(null, 204); }
       return original(input, init);
     };
-  }, { market, inbox });
+  }, { market: offers as typeof market, inbox });
   await page.goto("/");
 }
 
@@ -136,6 +136,34 @@ for (const [width, height, theme] of [[360, 800, "light"], [390, 844, "dark"], [
     await page.screenshot({ path: testInfo.outputPath(`offers-${width}-${theme}.png`), fullPage: width >= 1100 });
   });
 }
+
+for (const [width, height, theme] of [[360, 800, "light"], [390, 844, "dark"]] as const) {
+  test(`a user without a taste profile is told how to get affinities, and offers are sorted by price (${width}, ${theme})`, async ({ page }, testInfo) => {
+    const unprofiled = market.map((group) => ({ ...group, taste: { score: null, confidence: 0, matching_traits: [] } }));
+    await openOffers(page, width, height, theme, false, unprofiled);
+    await goToOffers(page, width);
+    const view = page.getByRole("region", { name: "Offerte in corso" });
+    const hint = view.getByRole("note");
+    await expect(hint).toContainText("Il tuo gusto non è ancora profilato");
+    await expect(hint).toContainText("Intanto le offerte sono ordinate per prezzo.");
+    await expect(view.getByRole("combobox", { name: "Ordina" })).toHaveValue("price");
+    const names = await view.locator(".market-offer-card h2").allTextContents();
+    expect(names.map((name) => name.split(" ")[0])).toEqual(["Franciacorta", "Chablis", "Sassicaia"]);
+    expect(await noOverflow(page)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`offers-unprofiled-${width}-${theme}.png`) });
+    await hint.getByRole("button", { name: "Il mio profilo di gusto" }).click();
+    await expect(page.getByRole("heading", { name: "Il mio gusto" })).toBeVisible();
+  });
+}
+
+test("the taste hint stays hidden once some affinity is known", async ({ page }) => {
+  await openOffers(page, 390, 844);
+  await goToOffers(page, 390);
+  const view = page.getByRole("region", { name: "Offerte in corso" });
+  await expect(view.locator(".market-offer-card")).toHaveCount(3);
+  await expect(view.getByRole("note")).toHaveCount(0);
+  await expect(view.getByRole("combobox", { name: "Ordina" })).toHaveValue("affinity");
+});
 
 test("offers can be sorted, filtered by type and searched, and a wine is added to the wishlist at its offer price", async ({ page }) => {
   await openOffers(page, 390, 844);

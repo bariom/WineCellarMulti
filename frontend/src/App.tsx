@@ -10612,6 +10612,7 @@ export function App() {
             canWrite={canWriteWine}
             onWishlistChanged={() => { void loadWishlistLists().then(() => loadWishlist()).catch(() => undefined); }}
             onOpenSettings={() => { toggleSettingsView(); setSettingsTab("profile"); }}
+            onOpenTasteProfile={isRestaurant ? undefined : () => openFeature("taste")}
           /></Suspense> : null}
 
           {activeView === "intelligence" && !isRestaurant ? (

@@ -48,12 +48,14 @@ export default function MarketOffersView({
   canWrite,
   onWishlistChanged,
   onOpenSettings,
+  onOpenTasteProfile,
 }: {
   locale: Locale;
   marketCountry: string;
   canWrite: boolean;
   onWishlistChanged: () => void;
   onOpenSettings: () => void;
+  onOpenTasteProfile?: () => void;
 }) {
   const it = locale === "it";
   const [groups, setGroups] = useState<MarketOfferGroup[] | null>(null);
@@ -70,7 +72,13 @@ export default function MarketOffersView({
     let cancelled = false;
     setFailed(false);
     api<MarketOfferGroup[]>("/api/v1/wine-offers/market")
-      .then((next) => { if (!cancelled) setGroups(Array.isArray(next) ? next : []); })
+      .then((next) => {
+        if (cancelled) return;
+        const loaded = Array.isArray(next) ? next : [];
+        setGroups(loaded);
+        // Without any known affinity, sorting by it would silently sort by price: say so instead.
+        setSort(loaded.length && loaded.every((group) => affinityValue(group) < 0) ? "price" : "affinity");
+      })
       .catch(() => { if (!cancelled) { setGroups([]); setFailed(true); } });
     return () => { cancelled = true; };
   }, [marketCountry]);
@@ -79,6 +87,8 @@ export default function MarketOffersView({
     const present = new Set((groups || []).map((group) => wineTone(group.wine.type)));
     return (Object.keys(TONE_LABELS) as WineTone[]).filter((key) => present.has(key));
   }, [groups]);
+
+  const tasteUnknown = Boolean(groups?.length) && (groups || []).every((group) => affinityValue(group) < 0);
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -170,6 +180,16 @@ export default function MarketOffersView({
               ))}
             </div>
           ) : null}
+        </div>
+      ) : null}
+
+      {tasteUnknown ? (
+        <div className="market-offers-taste-hint" role="note">
+          <div>
+            <strong>{it ? "Il tuo gusto non è ancora profilato" : "Your taste is not profiled yet"}</strong>
+            <p>{it ? "Registra e valuta qualche degustazione: Vinaris imparerà il tuo stile e ti dirà quanto ogni vino in offerta ti somiglia. Intanto le offerte sono ordinate per prezzo." : "Record and rate a few tastings: Vinaris will learn your style and tell you how close each wine on offer is to it. Meanwhile, offers are sorted by price."}</p>
+          </div>
+          {onOpenTasteProfile ? <button type="button" className="secondary compact" onClick={onOpenTasteProfile}>{it ? "Il mio profilo di gusto" : "My taste profile"}</button> : null}
         </div>
       ) : null}
 
