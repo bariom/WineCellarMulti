@@ -43,10 +43,10 @@ const inbox = {
   ],
 };
 
-async function openOffers(page: Page, width: number, height: number, theme = "light", admin = false, offers: unknown[] = market) {
+async function openOffers(page: Page, width: number, height: number, theme = "light", admin = false, offers: unknown[] = market, updates: { offers: number; news: number } | null = null) {
   await page.setViewportSize({ width, height });
   await mockApi(page, [], true, memberships, [wine], { ...session, membership_role: "owner", locale: "it", market_country: "CH", theme_preference: theme, is_app_admin: admin });
-  await page.addInitScript(({ market, inbox }) => {
+  await page.addInitScript(({ market, inbox, updates }) => {
     const original = window.fetch.bind(window);
     const log = (entry: unknown) => sessionStorage.setItem("calls", JSON.stringify([...JSON.parse(sessionStorage.getItem("calls") || "[]"), entry]));
     const json = (body: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -55,6 +55,15 @@ async function openOffers(page: Page, width: number, height: number, theme = "li
       const method = init?.method || "GET";
       const body = init?.body ? JSON.parse(String(init.body)) : null;
       if (url.pathname === "/api/v1/wine-offers/market") return json(market);
+      if (updates && url.pathname.startsWith("/api/v1/updates")) {
+        const counts = JSON.parse(sessionStorage.getItem("updates") || "null") ?? updates;
+        if (method === "POST") {
+          log({ method, path: url.pathname, body });
+          sessionStorage.setItem("updates", JSON.stringify({ ...counts, [body.section]: 0 }));
+          return json(null, 204);
+        }
+        return json(counts);
+      }
       const mailbox = () => JSON.parse(sessionStorage.getItem("inbox") || "null") ?? inbox;
       const setStatus = (id: string, status: string) => sessionStorage.setItem("inbox", JSON.stringify({ ...mailbox(), messages: mailbox().messages.map((mail: { id: string }) => mail.id === id ? { ...mail, status } : mail) }));
       if (url.pathname === "/api/v1/admin/wine-offers/inbox") return json(mailbox());
@@ -85,7 +94,7 @@ async function openOffers(page: Page, width: number, height: number, theme = "li
       if (url.pathname.startsWith("/api/v1/admin/wine-offers/") && method === "DELETE") { log({ method, path: url.pathname }); sessionStorage.setItem("published", "[]"); return json(null, 204); }
       return original(input, init);
     };
-  }, { market: offers as typeof market, inbox });
+  }, { market: offers as typeof market, inbox, updates });
   await page.goto("/");
 }
 
@@ -153,6 +162,52 @@ for (const [width, height, theme] of [[360, 800, "light"], [390, 844, "dark"]] a
     await page.screenshot({ path: testInfo.outputPath(`offers-unprofiled-${width}-${theme}.png`) });
     await hint.getByRole("button", { name: "Il mio profilo di gusto" }).click();
     await expect(page.getByRole("heading", { name: "Il mio gusto" })).toBeVisible();
+  });
+}
+
+test("the desktop menu counts new offers and Wine Pulse articles until each page is opened", async ({ page }, testInfo) => {
+  await openOffers(page, 1440, 900, "dark", false, market, { offers: 2, news: 12 });
+  const tabs = page.locator(".view-tabs-navigation");
+  const offersTab = tabs.getByRole("button", { name: /^Offerte/ });
+  const pulseTab = tabs.getByRole("button", { name: /^Wine Pulse/ });
+  await expect(offersTab).toHaveAccessibleName("Offerte (2 vini con nuove offerte)");
+  await expect(offersTab.locator(".view-tab-new")).toHaveText(/^2/);
+  await expect(pulseTab.locator(".view-tab-new")).toHaveText(/^9\+/);
+  await expect(pulseTab).toHaveAccessibleName("Wine Pulse (12 nuove notizie)");
+  await tabs.screenshot({ path: testInfo.outputPath("menu-new-1440.png") });
+
+  await offersTab.click();
+  await expect(page.getByRole("heading", { name: "Offerte in corso" })).toBeVisible();
+  await expect(offersTab.locator(".view-tab-new")).toHaveCount(0);
+  await expect(pulseTab.locator(".view-tab-new")).toHaveCount(1);
+  await pulseTab.click();
+  await expect(pulseTab.locator(".view-tab-new")).toHaveCount(0);
+  const seen = (await calls(page)).filter((call: { path: string }) => call.path === "/api/v1/updates/seen").map((call: { body: { section: string } }) => call.body.section);
+  expect(seen).toEqual(["offers", "news"]);
+
+  // A reload keeps what was seen.
+  await page.reload();
+  await expect(tabs.getByRole("button", { name: "Offerte", exact: true })).toBeVisible();
+  await expect(tabs.locator(".view-tab-new")).toHaveCount(0);
+});
+
+for (const [width, height] of [[360, 800], [390, 844], [430, 932]] as const) {
+  test(`on a phone the menu button and its sheet show the new offers and articles (${width})`, async ({ page }, testInfo) => {
+    await openOffers(page, width, height, "light", false, market, { offers: 3, news: 1 });
+    const nav = page.getByRole("navigation", { name: "Navigazione principale" });
+    const menu = nav.getByRole("button", { name: "Menu", exact: true });
+    await expect(menu.locator(".mobile-menu-new")).toHaveText("4");
+    expect(await noOverflow(page)).toBe(true);
+    await nav.screenshot({ path: testInfo.outputPath(`menu-new-${width}.png`) });
+    await menu.click();
+    const sheet = page.getByRole("dialog", { name: "Menu di navigazione" });
+    await expect(sheet.getByRole("button", { name: "Offerte (3 vini con nuove offerte)" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Wine Pulse (1 nuova notizia)" })).toBeVisible();
+    expect(await noOverflow(page)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`menu-sheet-new-${width}.png`) });
+    await sheet.getByRole("button", { name: /^Offerte/ }).click();
+    await expect(page.getByRole("heading", { name: "Offerte in corso" })).toBeVisible();
+    await expect(menu.locator(".mobile-menu-new")).toHaveText("1");
   });
 }
 

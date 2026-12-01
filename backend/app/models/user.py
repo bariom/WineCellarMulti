@@ -76,6 +76,9 @@ class User(Base):
     event_visitor_until: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Last visit to the offers and Wine Pulse pages: what came after counts as new.
+    offers_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    news_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Vinaris news e-mails go to every account unless the user opts out.
     news_email_opt_out: Mapped[bool] = mapped_column(Boolean, default=False)
 

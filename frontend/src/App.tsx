@@ -5295,6 +5295,38 @@ export function App() {
   const restaurantModeAvailable = Boolean(session?.restaurant_mode_available || session?.is_app_admin);
   const isRestaurant = restaurantModeAvailable && session?.active_household_mode === "restaurant";
   const aiNavigationActive = ["sommelier", "intelligence", "assistant", "pairing", "buying"].includes(activeView);
+  // New offers and Wine Pulse articles since the user's last visit to those pages.
+  const [newSince, setNewSince] = useState<{ offers: number; news: number }>({ offers: 0, news: 0 });
+  const trackNewSince = Boolean(session?.authenticated) && !session?.is_demo && !offlineMode && !eventGuest;
+  useEffect(() => {
+    if (!trackNewSince) { setNewSince({ offers: 0, news: 0 }); return; }
+    let inFlight = false;
+    const refresh = () => {
+      if (document.hidden || inFlight) return;
+      inFlight = true;
+      api<{ offers: number; news: number }>("/api/v1/updates")
+        .then((next) => { if (next && typeof next.offers === "number") setNewSince({ offers: next.offers, news: next.news }); })
+        .catch(() => undefined)
+        .finally(() => { inFlight = false; });
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 600000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", refresh); };
+  }, [trackNewSince, session?.market_country, session?.active_household_id]);
+  useEffect(() => {
+    if (!trackNewSince || (activeView !== "offers" && activeView !== "pulse")) return;
+    const section = activeView === "offers" ? "offers" : "news";
+    setNewSince((current) => ({ ...current, [section]: 0 }));
+    void api("/api/v1/updates/seen", { method: "POST", body: JSON.stringify({ section }) }).catch(() => undefined);
+  }, [activeView, trackNewSince]);
+  const newLabel = (count: number, what: "offers" | "news") => locale === "it"
+    ? `${count} ${what === "offers" ? (count === 1 ? "vino con nuove offerte" : "vini con nuove offerte") : (count === 1 ? "nuova notizia" : "nuove notizie")}`
+    : `${count} ${what === "offers" ? (count === 1 ? "wine with new offers" : "wines with new offers") : (count === 1 ? "new article" : "new articles")}`;
+  const newBadge = (count: number, what: "offers" | "news") => count > 0
+    ? <small className="view-tab-new"><span aria-hidden="true">{count > 9 ? "9+" : count}</span><span className="sr-only"> ({newLabel(count, what)})</span></small>
+    : null;
+  const newInMenu = (!offlineMode ? newSince.offers : 0) + newSince.news;
   const activeTier = session?.is_demo
     ? {
         name: locale === "it" ? "Demo" : "Demo",
@@ -9893,7 +9925,7 @@ export function App() {
             </button>
             {!offlineMode ? <button type="button" className={`view-tab${activeView === "offers" ? "" : " secondary"}`} onClick={() => openView("offers")}>
               <AppIcon name="sales" variant="navigation" detailLevel="rich" />
-              {locale === "it" ? "Offerte" : "Offers"}
+              {locale === "it" ? "Offerte" : "Offers"}{newBadge(newSince.offers, "offers")}
             </button> : null}
             {!isRestaurant ? <button type="button" className={`view-tab${activeView === "history" ? "" : " secondary"}`} onClick={() => { leaveHelpFor("history"); setWishlistFormOpen(false); setWineFormOpen(false); setSelectedWineId(null); clearFilters("history"); }}>
               <AppIcon name="calendar" variant="navigation" />
@@ -9905,7 +9937,7 @@ export function App() {
             </button>
             <button type="button" className={`view-tab${activeView === "pulse" ? "" : " secondary"}`} onClick={() => { leaveHelpFor("pulse"); setWineFormOpen(false); setWishlistFormOpen(false); clearFilters("pulse"); }}>
               <AppIcon name="pulse" variant="premium" detailLevel="rich" />
-              Wine Pulse
+              Wine Pulse{newBadge(newSince.news, "news")}
             </button>
             {canWriteWine ? <button type="button" className="secondary view-tabs-add" aria-haspopup="dialog" onClick={startAddWineFromAnywhere}>
               <span aria-hidden="true">+</span>{locale === "it" ? "Aggiungi" : "Add"}
@@ -9955,17 +9987,21 @@ export function App() {
               {mobileNavigationOpen ? <div className="mobile-navigation-sheet" role="dialog" aria-label={locale === "it" ? "Menu di navigazione" : "Navigation menu"}>
                 {[
                   { key: "wishlist", icon: "wishlist" as const, label: t("wishlist"), description: locale === "it" ? "I vini da comprare, con il prezzo che vuoi pagare" : "Wines to buy, at the price you want to pay", open: () => openView("wishlist") },
-                  ...(!offlineMode ? [{ key: "offers", icon: "sales" as const, label: locale === "it" ? "Offerte" : "Offers", description: locale === "it" ? "Le offerte in corso, con l'affinità al tuo gusto" : "Current offers, with the affinity to your taste", open: () => openView("offers") }] : []),
+                  ...(!offlineMode ? [{ key: "offers", icon: "sales" as const, label: locale === "it" ? "Offerte" : "Offers", description: locale === "it" ? "Le offerte in corso, con l'affinità al tuo gusto" : "Current offers, with the affinity to your taste", open: () => openView("offers"), fresh: newSince.offers, what: "offers" as const }] : []),
                   ...(!isRestaurant ? [{ key: "history", icon: "calendar" as const, label: t("history"), description: locale === "it" ? "Bevute, Momenti e vini finiti" : "Tastings, Moments and finished wines", open: () => openView("history") }] : []),
                   ...(!isRestaurant && !offlineMode ? [{ key: "moments", icon: "camera" as const, label: locale === "it" ? "Momenti" : "Moments", description: locale === "it" ? "I ricordi delle tue bevute, in polaroid" : "Memories of your tastings, as polaroids", open: () => { openView("history"); setHistorySection("moments"); } }] : []),
-                  { key: "pulse", icon: "pulse" as const, label: "Wine Pulse", description: locale === "it" ? "Le notizie dal mondo del vino" : "News from the wine world", open: () => openView("pulse") },
+                  { key: "pulse", icon: "pulse" as const, label: "Wine Pulse", description: locale === "it" ? "Le notizie dal mondo del vino" : "News from the wine world", open: () => openView("pulse"), fresh: newSince.news, what: "news" as const },
                   { key: "search", icon: "search" as const, label: t("search"), description: locale === "it" ? "Un vino della tua cantina" : "A wine in your cellar", open: () => setMobileSearchOpen(true) },
                   { key: "help", icon: "grapes" as const, label: t("help"), description: locale === "it" ? "Come funziona ogni pagina" : "How each page works", open: () => openHelp() },
                   { key: "settings", icon: "settings" as const, label: t("settings"), description: locale === "it" ? "Profilo, abbonamento, AI, cantine e dati" : "Profile, plan, AI, cellars and data", open: () => toggleSettingsView() },
-                ].map((item) => <button key={item.key} type="button" aria-label={item.label} aria-describedby={`mobile-menu-${item.key}`} onClick={() => { setMobileNavigationOpen(false); item.open(); }}>
-                  <AppIcon name={item.icon} variant="navigation" detailLevel="rich" />
-                  <span className="mobile-navigation-item"><strong>{item.label}</strong><small id={`mobile-menu-${item.key}`}>{item.description}</small></span>
-                </button>)}
+                ].map((item) => {
+                  const fresh = "fresh" in item && item.fresh ? item.fresh : 0;
+                  return <button key={item.key} type="button" aria-label={fresh && "what" in item && item.what ? `${item.label} (${newLabel(fresh, item.what)})` : item.label} aria-describedby={`mobile-menu-${item.key}`} onClick={() => { setMobileNavigationOpen(false); item.open(); }}>
+                    <AppIcon name={item.icon} variant="navigation" detailLevel="rich" />
+                    <span className="mobile-navigation-item"><strong>{item.label}</strong><small id={`mobile-menu-${item.key}`}>{item.description}</small></span>
+                    {fresh ? <small className="view-tab-new" aria-hidden="true">{fresh > 9 ? "9+" : fresh}</small> : null}
+                  </button>;
+                })}
                 {tabletDevice && !tabletDesktopMode ? <button type="button" onClick={() => { setMobileNavigationOpen(false); chooseTabletLayout(true); }}><AppIcon name="dashboard-cards" variant="navigation" detailLevel="rich" />{locale === "it" ? "Richiedi modalità desktop" : "Request desktop mode"}</button> : null}
               </div> : null}
               <nav className="mobile-bottom-navigation" aria-label={locale === "it" ? "Navigazione principale" : "Main navigation"}>
@@ -9973,7 +10009,7 @@ export function App() {
                 <button type="button" className={activeView === "cellar" ? "active" : ""} onClick={() => { setMobileNavigationOpen(false); leaveHelpFor("cellar"); setWishlistFormOpen(false); setWineFormOpen(false); setSelectedWineId(null); clearFilters("cellar"); }}><AppIcon name="cellar" variant="navigation" detailLevel="rich" /><span>{t("cellar")}</span></button>
                 {canWriteWine ? <button type="button" className="mobile-bottom-navigation-add" aria-haspopup="dialog" aria-label={locale === "it" ? "Aggiungi" : "Add"} onClick={() => { setMobileNavigationOpen(false); startAddWineFromAnywhere(); }}><span>+</span></button> : <span aria-hidden="true" />}
                 <button type="button" className={aiNavigationActive ? "active" : ""} onClick={() => { setMobileNavigationOpen(false); openView("sommelier"); }}><AppIcon name="glass-sparkle" variant="ai" detailLevel="rich" /><span>{t("pairingMenuShort")}</span></button>
-                <button ref={mobileMenuButtonRef} type="button" className={mobileNavigationOpen ? "active" : ""} aria-expanded={mobileNavigationOpen} onClick={() => setMobileNavigationOpen((open) => !open)}><AppIcon name="settings" variant="action" detailLevel="rich" /><span>{locale === "it" ? "Menu" : "Menu"}</span></button>
+                <button ref={mobileMenuButtonRef} type="button" className={mobileNavigationOpen ? "active" : ""} aria-expanded={mobileNavigationOpen} onClick={() => setMobileNavigationOpen((open) => !open)}><AppIcon name="settings" variant="action" detailLevel="rich" /><span>{locale === "it" ? "Menu" : "Menu"}</span>{newInMenu && !mobileNavigationOpen ? <small className="view-tab-new mobile-menu-new" aria-hidden="true">{newInMenu > 9 ? "9+" : newInMenu}</small> : null}</button>
               </nav>
             </>
           ) : null}

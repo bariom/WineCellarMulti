@@ -28093,3 +28093,38 @@ body,
 :root .detail-field .detail-ownership-value > span { min-width: 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: none; }
 .detail-field .detail-ownership-manage { min-height: 32px; padding: 0 12px; font-size: .78rem; }
 .coownership-workspace:focus { outline: none; }
+
+/* New offers / Wine Pulse articles since the last visit: the notification badge's red pill. */
+:root .view-tab-new {
+  display: inline-grid;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  color: #fff;
+  background: var(--danger);
+  font-size: 0.68rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+:root .mobile-navigation-sheet button > .view-tab-new {
+  margin-left: auto;
+  flex: none;
+}
+
+:root .mobile-bottom-navigation button:has(> .mobile-menu-new) {
+  position: relative;
+}
+
+:root .mobile-bottom-navigation button > .mobile-menu-new {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 6px);
+  margin: 0;
+  box-shadow: 0 0 0 2px var(--surface-raised, var(--surface));
+}

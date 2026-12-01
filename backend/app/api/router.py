@@ -37,6 +37,7 @@ from app.api.routes import (
     support,
     tags,
     taste_profiles,
+    updates,
     wine_news,
     wine_offers,
     wines,
@@ -86,3 +87,4 @@ api_router.include_router(admin_offer_mail.router, tags=["wine-offers"])
 api_router.include_router(admin_wine_offers.router, tags=["wine-offers"])
 api_router.include_router(wishlist.router, tags=["wishlist"])
 api_router.include_router(wine_news.router, tags=["wine-pulse"])
+api_router.include_router(updates.router, tags=["updates"])
