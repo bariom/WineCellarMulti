@@ -74,3 +74,19 @@
   :root .authenticated-app-shell .cellar-compact-header .tier-badge { font-size: .6rem; }
   :root .authenticated-app-shell .cellar-compact-header .session-pill { gap: 4px; }
 }
+/* Phones, foldable cover screens and small tablets: an app bar from edge to edge, like Home's
+   hero, instead of a band inside the page margins. The negative margins undo the shell's
+   padding at these widths (styles.css, max-width: 820px); the status bar inset stays inside. */
+@media (max-width: 820px) {
+  :root .authenticated-app-shell .topbar.cellar-compact-header {
+    width: auto;
+    margin:
+      calc(-1 * max(8px, env(safe-area-inset-top, 0px)))
+      calc(-1 * max(10px, env(safe-area-inset-right, 0px)))
+      0
+      calc(-1 * max(10px, env(safe-area-inset-left, 0px)));
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+    padding-right: max(14px, env(safe-area-inset-right, 0px));
+    padding-left: max(14px, env(safe-area-inset-left, 0px));
+  }
+}

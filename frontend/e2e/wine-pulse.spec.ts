@@ -59,8 +59,12 @@ for (const locale of ["it", "en"]) {
       await page.setViewportSize({ width, height: width >= 1440 ? 1000 : 844 });
       const bounds = (await pulse.boundingBox())!;
       // Match the app canvas, which intentionally caps its width on ultrawide screens.
-      const appHeader = (await page.locator(".topbar").boundingBox())!;
-      expect(bounds.width).toBeGreaterThanOrEqual(appHeader.width - 2);
+      // (Its content box: on phones the header bleeds over the page margins.)
+      const canvas = await page.locator(".app-shell").evaluate((shell) => {
+        const style = getComputedStyle(shell);
+        return shell.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      });
+      expect(bounds.width).toBeGreaterThanOrEqual(canvas - 2);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
       const hero = (await pulse.locator(".wine-pulse-hero").boundingBox())!;
       const controls = (await pulse.locator(".wine-pulse-controls").boundingBox())!;
