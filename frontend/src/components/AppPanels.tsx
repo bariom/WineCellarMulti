@@ -537,7 +537,23 @@ export function MarketValueModal({
   const referenceCurrency = isWine ? context.wine.currency : context.item.currency;
   const referencePrice = isWine ? Number(context.wine.price || 0) : Number(context.item.target_price || 0);
   const deltaPct = referencePrice > 0 && marketPrice > 0 ? ((marketPrice - referencePrice) / referencePrice) * 100 : null;
-  const deltaPositive = deltaPct !== null && deltaPct >= 0;
+  // The valuation before this one: value history keeps every update, the newest being the current
+  // value. Only same-currency points compare; a repeated identical update still reads as 0%.
+  const pastValues = isWine
+    ? (context.wine.value_history || [])
+      .filter(point => point.currency === marketCurrency && Number(point.value) > 0 && Number.isFinite(Date.parse(point.recorded_at)))
+      .sort((first, second) => Date.parse(first.recorded_at) - Date.parse(second.recorded_at))
+    : [];
+  const latestPast = pastValues[pastValues.length - 1];
+  const previousValue = latestPast && Number(latestPast.value) === storedMarketPrice ? pastValues[pastValues.length - 2] : latestPast;
+  const previousPrice = previousValue ? Number(previousValue.value) : 0;
+  const previousPct = storedMarketPrice > 0 && previousPrice > 0 ? ((storedMarketPrice - previousPrice) / previousPrice) * 100 : null;
+  const deltaLine = (pct: number, caption: string, className = "") => (
+    <p className={`${pct >= 0 ? "positive" : "negative"} ${className}`.trim()}>
+      <b>{pct >= 0 ? "↗" : "↘"} {pct > 0 ? "+" : ""}{pct.toFixed(1)}%</b>
+      <small>{caption}</small>
+    </p>
+  );
 
   return (
     <div className="market-modal-overlay" onClick={onClose}>
@@ -558,10 +574,15 @@ export function MarketValueModal({
           <strong>{formatMoney(marketPrice, marketCurrency, locale, 2, 2)}</strong>
           <small>{locale === "it" ? "Mercato" : "Market"}: {marketLabel} · {marketCurrency}</small>
           {foreignSources ? <small>{locale === "it" ? "Include fonti estere o con paese non verificato. Disponibilità e costi locali da verificare." : "Includes foreign sources or unverified source countries. Check local availability and costs."}</small> : null}
-          {deltaPct !== null ? (
-            <p className={deltaPositive ? "positive" : "negative"}>
-              {deltaPositive ? "↗" : "↘"} {deltaPct > 0 ? "+" : ""}{deltaPct.toFixed(1)}%
-            </p>
+          {deltaPct !== null || previousPct !== null ? (
+            <div className="market-deltas">
+              {deltaPct !== null ? deltaLine(deltaPct, isWine
+                ? (locale === "it" ? "sul prezzo d'acquisto" : "vs purchase price")
+                : (locale === "it" ? "sul prezzo obiettivo" : "vs target price")) : null}
+              {previousPct !== null && previousValue ? deltaLine(previousPct, locale === "it"
+                ? `sulla valutazione del ${formatDisplayDate(previousValue.recorded_at)} (${formatMoney(previousPrice, marketCurrency, locale, 2, 2)})`
+                : `vs valuation of ${formatDisplayDate(previousValue.recorded_at)} (${formatMoney(previousPrice, marketCurrency, locale, 2, 2)})`, "market-delta-previous") : null}
+            </div>
           ) : null}
           {referencePrice > 0 ? <small>{referenceLabel}: {formatMoney(referencePrice, referenceCurrency, locale, 2, 2)}</small> : null}
         </div>

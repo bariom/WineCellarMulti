@@ -81,3 +81,52 @@ for (const kind of ["wine", "wishlist"]) {
     }
   });
 }
+
+// A refreshed valuation shows its change on the purchase price and on the valuation before it.
+test("market value shows the change since the previous valuation", async ({ page }, testInfo) => {
+  const history = [
+    { id: "h1", value: "44.00", currency: "CHF", source: "ai", recorded_at: "2026-06-10T08:00:00Z" },
+    { id: "h2", value: "50.00", currency: "CHF", source: "ai", recorded_at: "2026-10-01T08:00:00Z" },
+    { id: "h3", value: "60.00", currency: "EUR", source: "ai", recorded_at: "2026-11-01T08:00:00Z" },
+    { id: "h4", value: "48.00", currency: "CHF", source: "ai", recorded_at: "2026-12-02T08:00:00Z" },
+  ];
+  await page.route("**/valuation-history-test", route => route.fulfill({ contentType: "text/html", body: `
+    <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div id="root"></div><script type="module">
+    import RefreshRuntime from '/@react-refresh';
+    RefreshRuntime.injectIntoGlobalHook(window);
+    window.$RefreshReg$ = () => {};
+    window.$RefreshSig$ = () => type => type;
+    window.__vite_plugin_react_preamble_installed__ = true;
+    const {default: React} = await import('/node_modules/.vite/deps/react.js');
+    const {default: ReactDOM} = await import('/node_modules/.vite/deps/react-dom_client.js');
+    const {MarketValueModal} = await import('/src/components/AppPanels.tsx');
+    const {translations} = await import('/src/i18n.ts');
+    await import('/src/styles.css');
+    const wine = {...${JSON.stringify(wine)}, ai_value_market_country: 'CH', value_history: ${JSON.stringify(history)}};
+    const context = {kind: 'wine', wine, entry: {model: 'gpt-6-luna', estimated_cost_usd: '0.0112', sources: [
+      {kind: 'market_source', merchant: 'Negozio locale', country: 'Switzerland', price: 48, currency: 'CHF', url: 'https://example.com/local'}
+    ]}};
+    ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(MarketValueModal, {context, locale: 'it', t: key => translations.it[key] || key, onClose: () => {}}));
+    </script></body></html>` }));
+  await page.goto("/valuation-history-test");
+  const deltas = page.locator(".market-deltas p");
+  await expect(deltas).toHaveCount(2);
+  // 48 on a purchase price of 42; 48 on the CHF valuation of 50 (the EUR one does not compare).
+  await expect(deltas.nth(0)).toContainText("+14.3%");
+  await expect(deltas.nth(0)).toContainText("sul prezzo d'acquisto");
+  await expect(deltas.nth(0)).toHaveClass(/positive/);
+  await expect(deltas.nth(1)).toContainText("-4.0%");
+  await expect(deltas.nth(1)).toContainText(/sulla valutazione del 01[./]10[./]2026/);
+  await expect(deltas.nth(1)).toContainText("50.00");
+  await expect(deltas.nth(1)).toHaveClass(/negative/);
+  for (const width of [360, 390, 430, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const panel = (await page.locator(".market-summary-panel").boundingBox())!;
+    for (const box of await deltas.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()))) {
+      expect(box.x).toBeGreaterThanOrEqual(panel.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(panel.x + panel.width + 1);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    if (width === 390 || width === 1440) await page.locator(".market-modal-card").screenshot({ path: testInfo.outputPath(`market-previous-${width}.png`) });
+  }
+});
