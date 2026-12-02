@@ -1099,6 +1099,23 @@ def calculate_taste_match(
     return calculate_taste_matches(db, user_id, [wine], category=category)[wine.id]
 
 
+# How far apart, on the 0..1 scale of a trait, a wine and a preference stop having anything in
+# common. Most wines and most preferences sit mid-scale, so "1 - distance" put nearly every wine
+# between 75% and 90%; a tolerance makes a small gap count, and only close wines score high.
+# Preferences lean past the wines that formed them (a loved 0.9 body reads as 0.95), so even
+# a wine like a favourite sits about 0.15 away: 0.6 keeps it around 75-80%.
+TASTE_TOLERANCE = 0.6
+
+
+def trait_closeness(wine_value: float, preference: float) -> float:
+    return max(0.0, 1 - abs(wine_value - preference) / TASTE_TOLERANCE)
+
+
+def preference_weight(preference_confidence: float) -> float:
+    """Traits the user feels clearly about count more than the ones they are vague on."""
+    return 0.25 + 0.75 * min(1.0, max(0.0, preference_confidence))
+
+
 def _profile_has_dimensions(profile: UserTasteProfile | None) -> bool:
     return bool(
         profile
@@ -1123,12 +1140,19 @@ def _calculate_taste_match_from_data(
     if not profile or not dimensions:
         return {"score": None, "confidence": 0.0, "matching_traits": [], "conflicting_traits": []}
     assert sensory is not None
-    compared: list[tuple[str, float, float]] = []
+    compared: list[tuple[str, float, float, float]] = []
     for key, wine_value in dimensions.items():
         preference = profile.dimensions.get(key, {}) if isinstance(profile.dimensions, dict) else {}
         if not isinstance(preference, dict) or preference.get("confidence", 0) <= 0:
             continue
-        compared.append((key, wine_value, float(preference["preference"])))
+        compared.append(
+            (
+                key,
+                wine_value,
+                float(preference["preference"]),
+                float(preference.get("confidence", 0)),
+            )
+        )
     confidence = min(float(sensory.confidence), float(profile.confidence)) * min(
         1.0, len(compared) / 4
     )
@@ -1140,8 +1164,10 @@ def _calculate_taste_match_from_data(
             "conflicting_traits": [],
         }
     closeness = [
-        (key, 1 - abs(wine_value - preference)) for key, wine_value, preference in compared
+        (key, trait_closeness(wine_value, preference))
+        for key, wine_value, preference, _strength in compared
     ]
+    strength = {key: preference_weight(value) for key, _w, _p, value in compared}
     matching = [
         key.replace("_", " ")
         for key, value in sorted(closeness, key=lambda item: item[1], reverse=True)[:3]
@@ -1152,7 +1178,9 @@ def _calculate_taste_match_from_data(
         for key, value in sorted(closeness, key=lambda item: item[1])[:2]
         if value < 0.45
     ]
-    weights = {key: sensory_dimension_confidence(sensory, key) for key, _ in closeness}
+    weights = {
+        key: sensory_dimension_confidence(sensory, key) * strength[key] for key, _ in closeness
+    }
     profile_score = sum(value * weights[key] for key, value in closeness) / sum(weights.values())
     direct_score = 0.5 + (sum(direct_weights) / len(direct_weights)) / 2 if direct_weights else None
     score = profile_score if direct_score is None else (profile_score * 0.25 + direct_score * 0.75)
@@ -1339,11 +1367,18 @@ def calculate_wishlist_taste_match(db: Session, user_id: UUID, item: WishlistIte
         }
 
     assert profile is not None
-    compared: list[tuple[str, float, float]] = []
+    compared: list[tuple[str, float, float, float]] = []
     for key, wine_value in dimensions.items():
         preference = profile.dimensions.get(key, {}) if isinstance(profile.dimensions, dict) else {}
         if isinstance(preference, dict) and preference.get("confidence", 0) > 0:
-            compared.append((key, wine_value, float(preference["preference"])))
+            compared.append(
+                (
+                    key,
+                    wine_value,
+                    float(preference["preference"]),
+                    float(preference.get("confidence", 0)),
+                )
+            )
     confidence = min(sensory_confidence, float(profile.confidence)) * min(1.0, len(compared) / 4)
     if len(compared) < 3 or confidence <= 0:
         return {
@@ -1354,14 +1389,17 @@ def calculate_wishlist_taste_match(db: Session, user_id: UUID, item: WishlistIte
             "conflicting_traits": [],
         }
     closeness = [
-        (key, 1 - abs(wine_value - preference)) for key, wine_value, preference in compared
+        (key, trait_closeness(wine_value, preference))
+        for key, wine_value, preference, _strength in compared
     ]
+    strength = {key: preference_weight(value) for key, _w, _p, value in compared}
     weights = {
         key: (
             sensory_dimension_confidence(sensory, key)
             if sensory and sensory.generation_status == "available"
             else sensory_confidence
         )
+        * strength[key]
         for key, _ in closeness
     }
     return {

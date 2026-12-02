@@ -31,8 +31,8 @@ const TONE_LABELS: Record<WineTone, { it: string; en: string }> = {
 export function affinityLabel(score: number | null, confidence: number, locale: Locale) {
   const it = locale === "it";
   if (score === null || confidence < 0.15) return it ? "Affinità non ancora stimabile" : "Affinity not yet known";
-  if (score >= 0.75) return it ? "Molto nel tuo stile" : "Very much your style";
-  if (score >= 0.6) return it ? "Nel tuo stile" : "Your style";
+  if (score >= 0.8) return it ? "Molto nel tuo stile" : "Very much your style";
+  if (score >= 0.65) return it ? "Nel tuo stile" : "Your style";
   if (score >= 0.45) return it ? "Da scoprire" : "Worth discovering";
   return it ? "Lontano dal tuo gusto" : "Far from your taste";
 }

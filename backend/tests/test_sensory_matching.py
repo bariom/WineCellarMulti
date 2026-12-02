@@ -40,3 +40,14 @@ def test_partial_or_invalid_provenance_does_not_borrow_global_confidence():
         },
     )
     assert reliable_sensory_dimensions(wine) == {"body": 0.8}
+
+
+def test_affinity_separates_close_wines_from_merely_average_ones():
+    from app.services.taste_profiles import preference_weight, trait_closeness
+
+    # A small gap still scores well; a gap that used to read as 75% now reads as half.
+    assert trait_closeness(0.85, 0.95) > 0.8
+    assert round(trait_closeness(0.5, 0.8), 6) == 0.5
+    assert trait_closeness(0.1, 0.9) == 0
+    # Clear preferences count up to four times the vague ones.
+    assert preference_weight(1.0) == 4 * preference_weight(0.0)
