@@ -267,6 +267,7 @@ def _curated_rows():
             "price": 189,
             "currency": "CHF",
             "valid_until": until,
+            "vat_included": True,
         },
         {
             "name": "Barolo Cannubi",
@@ -361,6 +362,10 @@ def test_admin_moderates_any_offer_and_sees_what_the_catalog_still_lacks(monkeyp
     assert run.status_code == 202, run.text
     assert run.json()["total"] == 2
     assert len(started) == 1
+    # The panel follows the batch live: counts and the wine being estimated now.
+    sensory = admin.get("/api/v1/admin/wine-offers/enrichment").json()["sensory"]
+    assert (sensory["status"], sensory["total"], sensory["processed"]) == ("queued", 2, 0)
+    assert sensory["current"] and sensory["recent"] == []
     assert user.get("/api/v1/admin/wine-offers/enrichment").status_code == 403
 
 
@@ -403,3 +408,59 @@ def test_admin_reads_a_merchant_list_and_keeps_only_links_from_the_text(monkeypa
     assert body["rows"][0]["url"] == "https://merchant.example/sassicaia"
     assert body["rows"][0]["price"] == "189.00"
     assert body["rows"][1]["url"] == "" and body["rows"][1]["price"] is None
+
+
+def test_offers_say_whether_the_price_includes_vat():
+    from app.services.wine_offer_extraction import clean_curated_list, clean_extraction
+
+    admin, _ = _user("admin@example.com")
+    _make_admin("admin@example.com")
+    swiss, item = _user("swiss@example.com")
+    batch = {"market_country": "CH", "merchant_name": "Enoteca Centrale", "rows": _curated_rows()}
+    batch["rows"][1]["vat_included"] = False
+    assert admin.post("/api/v1/admin/wine-offers", json=batch).status_code == 201
+    market = {e["wine"]["name"]: e for e in swiss.get("/api/v1/wine-offers/market").json()}
+    assert market["Sassicaia"]["offers"][0]["vat_included"] is True
+    assert market["Barolo Cannubi"]["offers"][0]["vat_included"] is False
+
+    # A reported offer keeps what the user chose; not saying stays unknown.
+    reported = _offer(swiss, item)
+    assert reported.status_code == 201 and reported.json()["vat_included"] is None
+
+    # Only an explicit true or false from the AI counts.
+    today = date.today()
+    rows = clean_curated_list(
+        {"rows": [{"name": "A", "vat_included": False}, {"name": "B", "vat_included": "yes"}]},
+        source_text="",
+        today=today,
+        max_days=30,
+    ).rows
+    assert [row.vat_included for row in rows] == [False, None]
+    single = clean_extraction(
+        {"vat_included": True}, source_text="", today=today, max_days=30, locale="it"
+    )
+    assert single.vat_included is True
+
+
+def test_a_special_offer_hides_its_merchant_and_link_from_everyone_but_admins():
+    admin, _ = _user("admin@example.com")
+    _make_admin("admin@example.com")
+    swiss, _ = _user("swiss@example.com")
+    batch = {
+        "market_country": "CH",
+        "merchant_name": "Fornitore Riservato",
+        "rows": _curated_rows(),
+        "special": True,
+    }
+    assert admin.post("/api/v1/admin/wine-offers", json=batch).status_code == 201
+
+    market = swiss.get("/api/v1/wine-offers/market").json()
+    offers = [offer for group in market for offer in group["offers"]]
+    assert offers and all(offer["special"] for offer in offers)
+    assert {offer["merchant_name"] for offer in offers} == {"Vinaris"}
+    assert {offer["url"] for offer in offers} == {""}
+    assert "Fornitore Riservato" not in str(market)
+
+    moderated = admin.get("/api/v1/admin/wine-offers").json()
+    assert {offer["merchant_name"] for offer in moderated} == {"Fornitore Riservato"}
+    assert any(offer["url"] for offer in moderated)

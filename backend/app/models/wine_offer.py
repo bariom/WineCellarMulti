@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Date, DateTime, ForeignKey, Index, Numeric, String, Uuid
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Numeric, String, Uuid, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -40,6 +40,10 @@ class SharedWineOffer(Base):
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     currency: Mapped[str] = mapped_column(String(8))
     market_country: Mapped[str] = mapped_column(String(2), default="")
+    # Whether the price includes VAT; None when nobody stated it.
+    vat_included: Mapped[bool | None] = mapped_column(Boolean, nullable=True, default=None)
+    # A special offer brokered by Vinaris: viewers contact Vinaris, never see the merchant.
+    special: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     merchant_name: Mapped[str] = mapped_column(String(160))
     url: Mapped[str] = mapped_column(String(500), default="")
     valid_until: Mapped[date] = mapped_column(Date)

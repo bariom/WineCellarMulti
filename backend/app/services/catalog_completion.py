@@ -26,6 +26,7 @@ from app.models import WineCatalogEntry
 from app.prompts.catalog_photo import catalog_completion_prompt
 from app.schemas.catalog_completion import (
     CatalogCompletionJobStatus,
+    CatalogCompletionResult,
     CatalogCompletionStatus,
     CatalogCompletionStop,
 )
@@ -39,6 +40,8 @@ MAX_PARALLEL_CALLS = 2
 # Stop a batch whose calls keep failing (AI unavailable, session expired).
 MAX_CONSECUTIVE_FAILURES = 3
 FILLABLE_FIELDS = ("appellation", "region", "country", "type", "grapes_text", "description")
+# Latest outcomes kept for the live feed.
+RECENT_RESULTS = 8
 
 
 @dataclass
@@ -60,6 +63,12 @@ class CatalogCompletionJob:
     cost_usd: Decimal = Decimal("0")
     error: str = ""
     cancelled: bool = False
+    current: list[str] = field(default_factory=list)
+    recent: list[CatalogCompletionResult] = field(default_factory=list)
+
+    def record(self, name: str, producer: str, outcome: str) -> None:
+        result = CatalogCompletionResult(name=name, producer=producer, outcome=outcome)  # type: ignore[arg-type]
+        self.recent = [result, *self.recent][:RECENT_RESULTS]
 
     def snapshot(self) -> CatalogCompletionJobStatus:
         return CatalogCompletionJobStatus(
@@ -75,6 +84,8 @@ class CatalogCompletionJob:
             budget_usd=self.budget_usd,
             error=self.error,
             started_at=self.started_at,
+            current=list(self.current),
+            recent=list(self.recent),
         )
 
 
@@ -229,13 +240,24 @@ def complete_group(job: CatalogCompletionJob, entry_ids: list[uuid.UUID]) -> Non
         ]
     if not wines:
         return
-    details, cost = catalog_photo_details.research_group(
-        job,
-        wines,
-        locale=job.locale,
-        feature="catalog_completion",
-        build_prompt=catalog_completion_prompt,
-    )
+    labels = [" ".join(part for part in (wine.producer, wine.name) if part) for wine in wines]
+    job.current.extend(labels)
+    try:
+        details, cost = catalog_photo_details.research_group(
+            job,
+            wines,
+            locale=job.locale,
+            feature="catalog_completion",
+            build_prompt=catalog_completion_prompt,
+        )
+    except Exception:
+        for wine in wines:
+            job.record(wine.name, wine.producer, "failed")
+        raise
+    finally:
+        for label in labels:
+            if label in job.current:
+                job.current.remove(label)
     now = datetime.now(UTC)
     completed = 0
     with SessionLocal() as db:
@@ -244,9 +266,10 @@ def complete_group(job: CatalogCompletionJob, entry_ids: list[uuid.UUID]) -> Non
             if entry is None:
                 continue
             found = details.get(position)
-            if found is not None and found.found and apply_details(entry, found, now):
-                completed += 1
+            done = found is not None and found.found and apply_details(entry, found, now)
+            completed += bool(done)
             entry.completion_attempted_at = now
+            job.record(entry.name, entry.producer, "completed" if done else "not_found")
         db.commit()
     job.cost_usd += cost
     job.completed += completed

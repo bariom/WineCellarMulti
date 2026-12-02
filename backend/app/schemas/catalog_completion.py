@@ -19,6 +19,14 @@ class CatalogCompletionStart(BaseModel):
     retry_not_found: bool = False
 
 
+class CatalogCompletionResult(BaseModel):
+    """One researched wine, for the live feed of a running batch."""
+
+    name: str
+    producer: str = ""
+    outcome: Literal["completed", "not_found", "failed"]
+
+
 class CatalogCompletionJobStatus(BaseModel):
     id: UUID
     status: Literal["running", "done"]
@@ -32,6 +40,9 @@ class CatalogCompletionJobStatus(BaseModel):
     budget_usd: Decimal = Decimal("0")
     error: str = ""
     started_at: datetime
+    # Wines being researched right now, and the latest outcomes (newest first).
+    current: list[str] = Field(default_factory=list)
+    recent: list[CatalogCompletionResult] = Field(default_factory=list)
 
 
 class CatalogCompletionStatus(BaseModel):

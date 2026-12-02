@@ -8,12 +8,12 @@ const offer = (id: string, price: string, merchant: string, extra: Record<string
 const market = [
   {
     wine: { identity_id: "id-sassicaia", name: "Sassicaia", producer: "Tenuta San Guido", vintage: "2020", format: "75 cl", type: "Red", region: "Toscana", appellation: "Bolgheri Sassicaia DOC", country: "Italia" },
-    offers: [offer("o-1", "179.00", "Enoteca Centrale", { url: "https://merchant.example/sassicaia" }), offer("o-2", "189.00", "Vini Lugano", { curated: false })],
+    offers: [offer("o-1", "179.00", "Enoteca Centrale", { url: "https://merchant.example/sassicaia", vat_included: true }), offer("o-2", "189.00", "Vini Lugano", { curated: false })],
     taste: { score: 0.82, confidence: 0.6, matching_traits: ["body"] }, in_wishlist: false, cellar_bottles: 0,
   },
   {
     wine: { identity_id: "id-chablis", name: "Chablis Premier Cru Montée de Tonnerre", producer: "Domaine Raveneau", vintage: "2021", format: "75 cl", type: "White", region: "Bourgogne", appellation: "Chablis 1er Cru", country: "Francia" },
-    offers: [offer("o-3", "96.50", "Cave du Lac")],
+    offers: [offer("o-3", "96.50", "Cave du Lac", { vat_included: false })],
     taste: { score: 0.41, confidence: 0.5, matching_traits: [] }, in_wishlist: true, cellar_bottles: 2,
   },
   {
@@ -78,7 +78,7 @@ async function openOffers(page: Page, width: number, height: number, theme = "li
       if (url.pathname === "/api/v1/admin/wine-offers/extract") {
         log({ method, path: url.pathname, body });
         return json({ merchant_name: "Enoteca Centrale", warnings: ["Prezzo a cartone per il Brunello: diviso per 6."], rows: [
-          { name: "Sassicaia", producer: "Tenuta San Guido", vintage: "2020", format: "75 cl", type: "Red", region: "Toscana", appellation: "", country: "Italia", price: "179.00", currency: "CHF", url: "", valid_until: null },
+          { name: "Sassicaia", producer: "Tenuta San Guido", vintage: "2020", format: "75 cl", type: "Red", region: "Toscana", appellation: "", country: "Italia", price: "179.00", currency: "CHF", url: "", valid_until: null, vat_included: true },
           { name: "Brunello di Montalcino", producer: "", vintage: "2019", format: "75 cl", type: "Red", region: "Toscana", appellation: "", country: "Italia", price: "52.00", currency: "CHF", url: "", valid_until: null },
         ] });
       }
@@ -90,7 +90,16 @@ async function openOffers(page: Page, width: number, height: number, theme = "li
       if (url.pathname === "/api/v1/admin/wine-offers") return json(JSON.parse(sessionStorage.getItem("published") || "null") ?? [
         { ...market[0].offers[1], name: "Sassicaia", producer: "Tenuta San Guido", vintage: "2020", format: "75 cl", source: "community", sold_out: false },
       ]);
-      if (url.pathname === "/api/v1/admin/wine-offers/enrichment") return json({ wines: 3, in_catalog: 3, missing_grapes_or_country: 1, missing_sensory_profile: 2, completion_running: false });
+      if (url.pathname === "/api/v1/admin/wine-offers/enrichment") {
+        // A test can script the status the panel polls: each read moves to the next frame.
+        const frames = JSON.parse(sessionStorage.getItem("enrichment-frames") || "null");
+        if (frames?.length) {
+          if (frames.length > 1) sessionStorage.setItem("enrichment-frames", JSON.stringify(frames.slice(1)));
+          return json(frames[0]);
+        }
+        return json({ wines: 3, in_catalog: 3, missing_grapes_or_country: 1, missing_sensory_profile: 2, completion_running: false });
+      }
+      if (url.pathname === "/api/v1/catalog-completion/cancel") { log({ method, path: url.pathname }); return json({ incomplete_count: 0, not_found_count: 0, job: null }); }
       if (url.pathname.startsWith("/api/v1/admin/wine-offers/enrichment/")) { log({ method, path: url.pathname, body }); return json(url.pathname.endsWith("sensory") ? { run_id: "run-1", total: 2 } : { started: true }, 202); }
       if (url.pathname.startsWith("/api/v1/admin/wine-offers/") && method === "DELETE") { log({ method, path: url.pathname }); sessionStorage.setItem("published", "[]"); return json(null, 204); }
       return original(input, init);
@@ -136,6 +145,14 @@ for (const [width, height, theme] of [[360, 800, "light"], [390, 844, "dark"], [
     await expect(cards.nth(0)).toContainText("CHF 179");
     await expect(cards.nth(0)).toContainText("Selezione Vinaris");
     await expect(cards.nth(0).getByRole("link", { name: "Enoteca Centrale" })).toHaveAttribute("href", "https://merchant.example/sassicaia");
+    // Each price says its market and, when the offer states it, whether VAT is included.
+    await expect(cards.nth(0).locator(".market-offer-market")).toHaveText("Svizzera");
+    await expect(cards.nth(0).locator(".offer-vat")).toHaveText("IVA incl.");
+    await expect(cards.nth(1).locator(".offer-vat")).toHaveText("IVA escl.");
+    await expect(cards.nth(2).locator(".offer-vat")).toHaveCount(0);
+    // A compact banner: the offers start high on the page.
+    const hero = (await view.locator(".market-offers-hero").boundingBox())!;
+    expect(hero.height).toBeLessThanOrEqual(width >= 1440 ? 200 : 260);
     await expect(cards.nth(1)).toContainText("Lontano dal tuo gusto · 41%");
     await expect(cards.nth(1)).toContainText("In cantina: 2");
     await expect(cards.nth(1).getByRole("button", { name: "Già in wishlist" })).toBeDisabled();
@@ -259,6 +276,36 @@ test("on a phone the wishlist choice fits the card", async ({ page }, testInfo) 
   await card.screenshot({ path: testInfo.outputPath("offers-list-choice-360.png") });
 });
 
+// A special offer: Vinaris brokers it, so the user writes to Vinaris instead of seeing the merchant.
+const specialMarket = [{
+  ...market[0],
+  offers: [offer("o-special", "149.00", "Vinaris", { special: true, vat_included: true }), market[0].offers[1]],
+}, market[1]];
+
+for (const [width, height] of [[360, 800], [390, 844], [1440, 900]] as const) {
+  test(`a special offer asks to contact Vinaris with a ready mail instead of the merchant (${width})`, async ({ page }, testInfo) => {
+    await openOffers(page, width, height, "light", false, specialMarket);
+    await goToOffers(page, width);
+    const card = page.locator(".market-offer-card").filter({ hasText: "Sassicaia" });
+    await expect(card.locator(".market-offer-badges .is-special")).toHaveText("Offerta speciale");
+    await expect(card.locator(".market-offer-badges .is-curated")).toHaveCount(0);
+    await expect(card.locator(".market-offer-price")).not.toContainText("Vinaris");
+    const contact = card.getByRole("link", { name: /Contattaci per usufruire di questa offerta/ });
+    const href = (await contact.getAttribute("href"))!;
+    expect(href.startsWith("mailto:info@vinaris.app?")).toBe(true);
+    const mail = new URLSearchParams(href.split("?")[1]);
+    expect(mail.get("subject")).toBe("Offerta speciale: Tenuta San Guido Sassicaia 2020 75 cl");
+    expect(mail.get("body")).toContain("Tenuta San Guido Sassicaia 2020 75 cl a CHF 149 (IVA incl.) la bottiglia.");
+    expect(mail.get("body")).toContain("Numero di bottiglie:");
+    const box = (await card.boundingBox())!;
+    const link = (await contact.boundingBox())!;
+    expect(link.x).toBeGreaterThanOrEqual(box.x);
+    expect(link.x + link.width).toBeLessThanOrEqual(box.x + box.width + 1);
+    expect(await noOverflow(page)).toBe(true);
+    await card.screenshot({ path: testInfo.outputPath(`special-${width}.png`) });
+  });
+}
+
 test("the taste hint stays hidden once some affinity is known", async ({ page }) => {
   await openOffers(page, 390, 844);
   await goToOffers(page, 390);
@@ -303,16 +350,21 @@ for (const [width, height] of [[390, 844], [1440, 900]] as const) {
     await expect(rows.nth(1)).toHaveClass(/is-incomplete/);
     await expect(panel.getByRole("button", { name: "Pubblica 1 offerte in CH" })).toBeEnabled();
     await rows.nth(1).getByRole("textbox", { name: "Produttore" }).fill("Biondi-Santi");
+    await expect(rows.nth(0).getByRole("combobox", { name: "IVA" })).toHaveValue("yes");
+    await rows.nth(1).getByRole("combobox", { name: "IVA" }).selectOption("no");
     await expect(panel.getByRole("button", { name: "Pubblica 2 offerte in CH" })).toBeEnabled();
     expect(await noOverflow(page)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`admin-review-${width}.png`), fullPage: true });
-    await panel.getByRole("button", { name: "Pubblica 2 offerte in CH" }).click();
+    await panel.getByRole("checkbox", { name: /Offerta speciale Vinaris/ }).check();
+    await panel.getByRole("button", { name: "Pubblica 2 offerte speciali in CH" }).click();
     await expect(panel).toContainText("2 offerte pubblicate.");
     const published = (await calls(page)).find((call: { path: string; method: string }) => call.method === "POST" && call.path === "/api/v1/admin/wine-offers");
     expect(published.body.market_country).toBe("CH");
     expect(published.body.merchant_name).toBe("Enoteca Centrale");
+    expect(published.body.special).toBe(true);
     expect(published.body.rows[1]).toMatchObject({ name: "Brunello di Montalcino", producer: "Biondi-Santi", vintage: "2019", price: 52, currency: "CHF" });
     expect(published.body.rows[0].valid_until).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(published.body.rows.map((row: { vat_included: boolean | null }) => row.vat_included)).toEqual([true, false]);
 
     await panel.getByRole("button", { name: "1. Completa uve e origine" }).click();
     await expect(panel).toContainText("Ricerca di uve e origine avviata.");
@@ -327,6 +379,75 @@ for (const [width, height] of [[390, 844], [1440, 900]] as const) {
     expect(await noOverflow(page)).toBe(true);
   });
 }
+
+const researchJob = (done: number, extra: Record<string, unknown> = {}) => ({
+  status: "running", stop_reason: "", total: 6, done, completed: done ? done - 1 : 0, not_found: done ? 1 : 0, failed: 0,
+  cost_usd: (done * 0.05).toFixed(2), budget_usd: "5", error: "",
+  current: ["Château Clerc Milon Clerc Milon", "Arvi Rosso"],
+  recent: done ? [
+    { name: "Clos du Marquis", producer: "Château Léoville Las Cases", outcome: "completed" },
+    { name: "Introvabile", producer: "Cantina Sconosciuta", outcome: "not_found" },
+  ] : [],
+  ...extra,
+});
+const status = (completion: unknown, sensory: unknown = null) => ({ wines: 6, in_catalog: 6, missing_grapes_or_country: 6, missing_sensory_profile: 6, completion_running: (completion as { status?: string } | null)?.status === "running", completion, sensory });
+
+for (const [width, height] of [[360, 800], [390, 844], [1440, 900]] as const) {
+  test(`the admin follows the AI research and the sensory profiles live (${width})`, async ({ page }, testInfo) => {
+    await page.addInitScript((frames) => {
+      if (!sessionStorage.getItem("enrichment-frames")) sessionStorage.setItem("enrichment-frames", JSON.stringify(frames));
+    }, [
+      status(researchJob(0)),
+      status(researchJob(2)),
+      status(researchJob(4)),
+      status(researchJob(6, { status: "done", stop_reason: "finished", current: [] }), {
+        status: "running", issue: "", total: 6, processed: 2, resolved: 2, skipped: 0, failed: 0, current: "Arvi Rosso",
+        recent: [{ name: "Clos du Marquis", producer: "Château Léoville Las Cases", profiled: true }],
+      }),
+    ]);
+    await openOffers(page, width, height, "light", true);
+    await openSettings(page, width);
+    await page.getByRole("tab", { name: "Offerte", exact: true }).click();
+    const panel = page.getByRole("region", { name: "Pubblica le offerte di un'enoteca" });
+    const research = panel.getByRole("region", { name: "Ricerca di uve e origine" });
+    await expect(research).toContainText("In corso");
+    await expect(research).toContainText("Sta cercando Château Clerc Milon Clerc Milon · Arvi Rosso");
+    await expect(panel.getByRole("button", { name: "Ricerca in corso…" })).toBeDisabled();
+    // The panel polls on its own: the counts and the feed move without pressing Aggiorna.
+    await expect(research).toContainText("4 di 6 · 3 completati · 1 senza esito · $0.20 su $5.00");
+    await expect(research.locator(".admin-ai-feed li")).toHaveCount(2);
+    await expect(research.locator(".admin-ai-feed li").first()).toContainText("Château Léoville Las Cases Clos du Marquis");
+    await expect(research.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "4");
+    expect(await noOverflow(page)).toBe(true);
+    await research.scrollIntoViewIfNeeded();
+    await panel.locator(".admin-offers-enrichment").screenshot({ path: testInfo.outputPath(`ai-live-research-${width}.png`) });
+
+    const profiles = panel.getByRole("region", { name: "Calcolo dei profili sensoriali" });
+    await expect(research).toContainText("Completata");
+    await expect(profiles).toContainText("Sta stimando Arvi Rosso");
+    await expect(profiles).toContainText("2 di 6 · 2 profili pronti");
+    await expect(panel.getByRole("button", { name: "2. Calcola profili sensoriali" })).toBeDisabled();
+    for (const step of [research, profiles]) {
+      const box = (await step.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+    }
+    expect(await noOverflow(page)).toBe(true);
+    await panel.locator(".admin-offers-enrichment").screenshot({ path: testInfo.outputPath(`ai-live-profiles-${width}.png`) });
+  });
+}
+
+test("a running research can be stopped from the offers panel", async ({ page }) => {
+  await page.addInitScript((frames) => {
+    if (!sessionStorage.getItem("enrichment-frames")) sessionStorage.setItem("enrichment-frames", JSON.stringify(frames));
+  }, [status(researchJob(2))]);
+  await openOffers(page, 1440, 900, "light", true);
+  await openSettings(page, 1440);
+  await page.getByRole("tab", { name: "Offerte", exact: true }).click();
+  const research = page.getByRole("region", { name: "Ricerca di uve e origine" });
+  await research.getByRole("button", { name: "Interrompi" }).click();
+  await expect.poll(async () => (await calls(page)).some((call: { path: string }) => call.path === "/api/v1/catalog-completion/cancel")).toBe(true);
+});
 
 for (const [width, height] of [[390, 844], [1440, 900]] as const) {
   test(`an admin reviews a merchant newsletter read from the mailbox and allows a new merchant (${width})`, async ({ page }, testInfo) => {

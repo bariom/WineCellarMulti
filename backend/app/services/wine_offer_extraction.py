@@ -33,6 +33,7 @@ def extraction_schema() -> dict[str, Any]:
                 "merchant_name": nullable_string,
                 "url": nullable_string,
                 "valid_until": nullable_string,
+                "vat_included": {"type": ["boolean", "null"]},
                 "same_wine": {"type": "string", "enum": sorted(SAME_WINE)},
                 "warnings": {"type": "array", "items": {"type": "string"}},
             },
@@ -42,11 +43,17 @@ def extraction_schema() -> dict[str, Any]:
                 "merchant_name",
                 "url",
                 "valid_until",
+                "vat_included",
                 "same_wine",
                 "warnings",
             ],
         },
     }
+
+
+def _vat(value: object) -> bool | None:
+    """Only an explicit true or false counts; anything else means the text did not say."""
+    return value if isinstance(value, bool) else None
 
 
 def _text(value: object, limit: int) -> str:
@@ -117,6 +124,7 @@ def clean_extraction(
         merchant_name=_text(raw.get("merchant_name"), 160),
         url=url,
         valid_until=valid_until,
+        vat_included=_vat(raw.get("vat_included")),
         same_wine=same_wine if same_wine in SAME_WINE else "unsure",
         warnings=warnings,
     )
@@ -143,6 +151,7 @@ def curated_list_schema() -> dict[str, Any]:
             "currency": nullable_string,
             "url": nullable_string,
             "valid_until": nullable_string,
+            "vat_included": {"type": ["boolean", "null"]},
         }
     )
     return {
@@ -210,6 +219,7 @@ def clean_curated_list(
                 currency=_currency(item.get("currency")),
                 url=_url_in_text(str(item.get("url") or ""), source_text),
                 valid_until=_future_date(item.get("valid_until"), today, max_days),
+                vat_included=_vat(item.get("vat_included")),
             )
         )
     warnings = [_text(item, 240) for item in raw.get("warnings") or [] if _text(item, 240)][:8]

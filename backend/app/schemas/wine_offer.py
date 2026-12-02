@@ -1,8 +1,11 @@
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
+
+from app.schemas.catalog_completion import CatalogCompletionJobStatus
 
 
 class WineOfferCreate(BaseModel):
@@ -12,6 +15,8 @@ class WineOfferCreate(BaseModel):
     url: str = Field(default="", max_length=500)
     valid_until: date
     shared: bool = True
+    # Whether the price includes VAT; None when the offer does not say.
+    vat_included: bool | None = None
 
     @field_validator("merchant_name")
     @classmethod
@@ -37,12 +42,15 @@ class WineOfferResponse(BaseModel):
     price: Decimal
     currency: str
     market_country: str
+    vat_included: bool | None = None
     merchant_name: str
     url: str
     valid_until: date
     shared: bool
     mine: bool
     curated: bool = False
+    # Brokered by Vinaris: the merchant and its link are hidden, viewers contact Vinaris.
+    special: bool = False
     reported_at: datetime
 
 
@@ -78,6 +86,7 @@ class WineOfferExtraction(BaseModel):
     merchant_name: str = ""
     url: str = ""
     valid_until: date | None = None
+    vat_included: bool | None = None
     same_wine: str = "unsure"
     warnings: list[str] = Field(default_factory=list)
     estimated_cost_usd: Decimal | None = None
@@ -126,6 +135,7 @@ class CuratedOfferRow(BaseModel):
     currency: str = Field(min_length=3, max_length=3)
     url: str = Field(default="", max_length=500)
     valid_until: date
+    vat_included: bool | None = None
 
     @field_validator("url")
     @classmethod
@@ -140,6 +150,8 @@ class CuratedOfferBatch(BaseModel):
     market_country: str = Field(pattern="^[A-Z]{2}$")
     merchant_name: str = Field(min_length=1, max_length=160)
     rows: list[CuratedOfferRow] = Field(min_length=1, max_length=100)
+    # Offers only Vinaris can obtain: published without the merchant, viewers contact Vinaris.
+    special: bool = False
     # The newsletter these rows were read from: publishing closes its review.
     inbox_message_id: UUID | None = None
 
@@ -159,6 +171,7 @@ class CuratedOfferDraftRow(BaseModel):
     currency: str = ""
     url: str = ""
     valid_until: date | None = None
+    vat_included: bool | None = None
 
 
 class CuratedOfferExtraction(BaseModel):
@@ -176,6 +189,26 @@ class AdminOfferItem(WineOfferResponse):
     sold_out: bool = False
 
 
+class OfferSensoryResult(BaseModel):
+    name: str
+    producer: str = ""
+    profiled: bool
+
+
+class OfferSensoryProgress(BaseModel):
+    """The household's latest catalog sensory batch, with the wine being estimated now."""
+
+    status: Literal["queued", "running", "completed", "failed"]
+    issue: str = ""
+    total: int = 0
+    processed: int = 0
+    resolved: int = 0
+    skipped: int = 0
+    failed: int = 0
+    current: str = ""
+    recent: list[OfferSensoryResult] = Field(default_factory=list)
+
+
 class OfferEnrichmentStatus(BaseModel):
     """What the shared catalog knows about the wines of current offers."""
 
@@ -184,3 +217,6 @@ class OfferEnrichmentStatus(BaseModel):
     missing_grapes_or_country: int
     missing_sensory_profile: int
     completion_running: bool = False
+    # Live progress of the two AI steps: the latest catalog research and sensory batch.
+    completion: CatalogCompletionJobStatus | None = None
+    sensory: OfferSensoryProgress | None = None

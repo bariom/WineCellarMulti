@@ -127,6 +127,13 @@ def test_incomplete_entries_receive_only_the_fields_they_lack(monkeypatch):
     assert job["status"] == "done" and job["stop_reason"] == "finished"
     assert (job["total"], job["done"], job["completed"], job["not_found"]) == (3, 3, 2, 1)
     assert Decimal(job["cost_usd"]) > 0
+    # The live feed: nothing left in progress, one outcome per researched wine.
+    assert job["current"] == []
+    assert sorted((item["name"], item["outcome"]) for item in job["recent"]) == [
+        ("Introvabile", "not_found"),
+        ("Rovo Alto", "completed"),
+        ("Sabbie Nere", "completed"),
+    ]
     # Complete and pending entries are never sent to the research.
     assert sorted(wine["name"] for call in calls for wine in call) == [
         "Introvabile",

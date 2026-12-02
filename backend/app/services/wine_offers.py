@@ -101,19 +101,29 @@ def offers_for_item(
     return offers[:OFFERS_PER_WINE]
 
 
-def offer_payload(offer: SharedWineOffer, context: CurrentContext) -> dict:
-    """What any viewer may read: never the reporting household or user."""
+# What viewers see in place of the merchant of a special offer.
+SPECIAL_MERCHANT = "Vinaris"
+
+
+def offer_payload(
+    offer: SharedWineOffer, context: CurrentContext, *, reveal_merchant: bool = False
+) -> dict:
+    """What any viewer may read: never the reporting household or user, and never the
+    merchant of a special offer (only app admins moderating offers see it)."""
+    hidden = offer.special and not reveal_merchant
     return {
         "id": offer.id,
         "price": offer.price,
         "currency": offer.currency,
         "market_country": offer.market_country,
-        "merchant_name": offer.merchant_name,
-        "url": offer.url,
+        "vat_included": offer.vat_included,
+        "merchant_name": SPECIAL_MERCHANT if hidden else offer.merchant_name,
+        "url": "" if hidden else offer.url,
         "valid_until": offer.valid_until,
         "shared": offer.visibility == "shared",
         "mine": offer.household_id is not None and offer.household_id == context.household.id,
         "curated": offer.source == "curated",
+        "special": bool(offer.special),
         "reported_at": offer.created_at,
     }
 
@@ -276,7 +286,11 @@ def opportunities(db: Session, context: CurrentContext, items: list[WishlistItem
                 "wishlist_item_id": item.id,
                 "price": price,
                 "currency": item.currency,
-                "merchant_name": offer.merchant_name if offer else item.merchant,
+                "merchant_name": (
+                    (SPECIAL_MERCHANT if offer.special else offer.merchant_name)
+                    if offer
+                    else item.merchant
+                ),
                 "valid_until": offer.valid_until if offer else None,
                 "offer_id": offer.id if offer else None,
                 "offer_count": len(

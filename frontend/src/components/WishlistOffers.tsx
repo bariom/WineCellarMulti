@@ -14,6 +14,60 @@ export function offerMoney(value: string | number, currency: string, locale: Loc
   return formatMoney(value, currency, locale, cents ? 2 : 0, cents ? 2 : 0);
 }
 
+/** "IVA incl." / "IVA escl." for a price, or nothing when the offer did not say. */
+export function vatLabel(vatIncluded: boolean | null | undefined, locale: Locale) {
+  if (vatIncluded == null) return "";
+  const it = locale === "it";
+  return vatIncluded ? (it ? "IVA incl." : "VAT incl.") : (it ? "IVA escl." : "VAT excl.");
+}
+
+export const VINARIS_CONTACT = "info@vinaris.app";
+
+/** A mail to Vinaris about a special offer: the offer's name as subject, a message to edit. */
+export function specialOfferMail(
+  wine: { name: string; producer: string; vintage: string; format?: string },
+  offer: { price: string | number; currency: string; vat_included?: boolean | null },
+  locale: Locale,
+) {
+  const it = locale === "it";
+  const title = [wine.producer, wine.name, wine.vintage, wine.format].filter(Boolean).join(" ");
+  const vat = vatLabel(offer.vat_included, locale);
+  const price = `${offerMoney(offer.price, offer.currency, locale)}${vat ? ` (${vat})` : ""}`;
+  const subject = it ? `Offerta speciale: ${title}` : `Special offer: ${title}`;
+  const body = it
+    ? `Buongiorno,
+
+vorrei usufruire dell'offerta speciale vista su Vinaris:
+${title} a ${price} la bottiglia.
+
+Numero di bottiglie:
+Indirizzo di consegna o ritiro:
+Telefono (facoltativo):
+
+Resto in attesa delle istruzioni per procedere.
+
+Cordiali saluti
+`
+    : `Hello,
+
+I would like to take up the special offer I saw on Vinaris:
+${title} at ${price} per bottle.
+
+Number of bottles:
+Delivery or pick-up address:
+Phone (optional):
+
+I look forward to your instructions.
+
+Kind regards
+`;
+  return `mailto:${VINARIS_CONTACT}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+type VatChoice = "" | "yes" | "no";
+export const vatChoice = (value: boolean | null | undefined): VatChoice => (value == null ? "" : value ? "yes" : "no");
+export const vatFromChoice = (choice: string): boolean | null => (choice === "" ? null : choice === "yes");
+
 /** One line that says why a price is, or is not, an opportunity. */
 export function opportunityReasonText(reason: Reason, locale: Locale) {
   const it = locale === "it";
@@ -43,7 +97,7 @@ function isoInDays(days: number) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-type Draft = { price: string; currency: string; merchant_name: string; url: string; valid_until: string; shared: boolean };
+type Draft = { price: string; currency: string; merchant_name: string; url: string; valid_until: string; shared: boolean; vat: VatChoice };
 
 /** Offers on a wishlist wine: the best one as an opportunity, the list, and a form to report one. */
 export default function WishlistOffers({
@@ -68,7 +122,7 @@ export default function WishlistOffers({
   const [formOpen, setFormOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const emptyDraft = (): Draft => ({ price: "", merchant_name: item.merchant || "", url: "", valid_until: isoInDays(14), shared: true, currency: item.currency });
+  const emptyDraft = (): Draft => ({ price: "", merchant_name: item.merchant || "", url: "", valid_until: isoInDays(14), shared: true, currency: item.currency, vat: "" });
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [pasted, setPasted] = useState("");
   const [reading, setReading] = useState(false);
@@ -115,7 +169,7 @@ export default function WishlistOffers({
     void run(async () => {
       await api<WineOffer>(`/api/v1/wishlist/${item.id}/offers`, {
         method: "POST",
-        body: JSON.stringify({ ...draft, price: Number(draft.price), url: draft.url.trim() }),
+        body: JSON.stringify({ price: Number(draft.price), currency: draft.currency, merchant_name: draft.merchant_name, url: draft.url.trim(), valid_until: draft.valid_until, shared: draft.shared, vat_included: vatFromChoice(draft.vat) }),
       });
       closeForm();
     });
@@ -145,6 +199,7 @@ export default function WishlistOffers({
         merchant_name: read.merchant_name || current.merchant_name,
         url: read.url || current.url,
         valid_until: read.valid_until || current.valid_until,
+        vat: read.vat_included == null ? current.vat : vatChoice(read.vat_included),
       }));
       const notes: string[] = [];
       if (read.same_wine === "no") notes.push(it ? "Sembra un'offerta per un altro vino, annata o formato: controlla prima di salvare." : "This looks like an offer for another wine, vintage or format: check before saving.");
@@ -191,10 +246,18 @@ export default function WishlistOffers({
         <ul className="wishlist-offers-list">
           {offers.map((offer) => (
             <li key={offer.id}>
-              <div className="wishlist-offer-price">{offerMoney(offer.price, offer.currency, locale)}</div>
+              <div className="wishlist-offer-price">
+                {offerMoney(offer.price, offer.currency, locale)}
+                {vatLabel(offer.vat_included, locale) ? <small className="offer-vat" data-included={String(offer.vat_included)}>{vatLabel(offer.vat_included, locale)}</small> : null}
+              </div>
               <div className="wishlist-offer-where">
-                {offer.url ? <a href={offer.url} target="_blank" rel="noopener noreferrer nofollow">{offer.merchant_name}</a> : <span>{offer.merchant_name}</span>}
+                {offer.special ? (
+                  <a className="offer-special-contact" href={specialOfferMail({ name: item.name, producer: item.producer, vintage: item.vintage, format: item.format }, offer, locale)}>
+                    {it ? "Contattaci per usufruire di questa offerta" : "Contact us to take up this offer"}
+                  </a>
+                ) : offer.url ? <a href={offer.url} target="_blank" rel="noopener noreferrer nofollow">{offer.merchant_name}</a> : <span>{offer.merchant_name}</span>}
                 <small>
+                  {offer.special ? (it ? "Offerta speciale Vinaris · " : "Vinaris special offer · ") : null}
                   {it ? `Valida fino al ${formatDisplayDate(offer.valid_until)}` : `Valid until ${formatDisplayDate(offer.valid_until)}`}
                   {" · "}
                   {offer.mine ? (offer.shared ? (it ? "segnalata da te, condivisa" : "reported by you, shared") : (it ? "solo per te" : "only for you")) : (it ? "dalla community" : "from the community")}
@@ -247,6 +310,14 @@ export default function WishlistOffers({
               <label>
                 <span>{it ? `Prezzo (${draft.currency})` : `Price (${draft.currency})`}</span>
                 <input type="number" inputMode="decimal" min="0.01" step="0.01" required value={draft.price} onChange={(event) => setDraft({ ...draft, price: event.target.value })} disabled={busy} />
+              </label>
+              <label>
+                <span>{it ? "IVA" : "VAT"}</span>
+                <select value={draft.vat} onChange={(event) => setDraft({ ...draft, vat: event.target.value as VatChoice })} disabled={busy}>
+                  <option value="">{it ? "Non indicata" : "Not stated"}</option>
+                  <option value="yes">{it ? "Inclusa nel prezzo" : "Included in the price"}</option>
+                  <option value="no">{it ? "Esclusa dal prezzo" : "Excluded from the price"}</option>
+                </select>
               </label>
               <label>
                 <span>{it ? "Enoteca o negozio" : "Merchant"}</span>

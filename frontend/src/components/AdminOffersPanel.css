@@ -377,3 +377,167 @@
     justify-self: start;
   }
 }
+
+/* Live feedback on the AI steps of the catalog enrichment. */
+.admin-ai-progress {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 10px;
+}
+
+.admin-ai-step {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-muted);
+}
+
+.admin-ai-step[data-running="true"] {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+    var(--surface-muted);
+}
+
+.admin-ai-step header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin-ai-step header strong {
+  color: var(--text);
+  font-size: 0.92rem;
+}
+
+.admin-ai-step header small {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.admin-ai-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.admin-ai-step[data-running="true"] .admin-ai-dot {
+  background: var(--accent);
+  animation: admin-ai-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes admin-ai-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+  50% { box-shadow: 0 0 0 6px transparent; }
+}
+
+.admin-ai-meter {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.admin-ai-meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), var(--accent));
+  transition: width 0.6s ease;
+}
+
+.admin-offers-enrichment .admin-ai-step p {
+  font-size: 0.82rem;
+}
+
+.admin-offers-enrichment .admin-ai-now {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-ai-now span {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.admin-ai-feed {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+}
+
+.admin-ai-feed li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.admin-ai-feed li span {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-ai-feed li small {
+  color: var(--text-muted);
+}
+
+.admin-ai-feed li[data-outcome="completed"] b { color: #2f8f64; }
+.admin-ai-feed li[data-outcome="not_found"] b { color: var(--text-muted); }
+.admin-ai-feed li[data-outcome="failed"] b { color: var(--danger, #c0564b); }
+
+.admin-offers-enrichment .admin-ai-error {
+  color: var(--danger, #c0564b);
+}
+
+.admin-ai-step > button {
+  justify-self: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-ai-step[data-running="true"] .admin-ai-dot { animation: none; }
+  .admin-ai-meter i { transition: none; }
+}
+
+.admin-offers-special {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  cursor: pointer;
+}
+
+.admin-offers-special input {
+  flex: none;
+  margin-top: 3px;
+}
+
+.admin-offers-special span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-offers-special small {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}

@@ -17,6 +17,7 @@ from app.core.wine_types import normalize_wine_type
 from app.db.session import get_db
 from app.models import (
     OfferMailMessage,
+    SensoryBatchRun,
     SharedWineIdentity,
     SharedWineOffer,
     WineCatalogEntry,
@@ -29,6 +30,8 @@ from app.schemas.wine_offer import (
     CuratedOfferExtraction,
     CuratedOfferRow,
     OfferEnrichmentStatus,
+    OfferSensoryProgress,
+    OfferSensoryResult,
     WineOfferExtractRequest,
 )
 from app.services.shared_wine_data import normalize_format
@@ -157,6 +160,8 @@ def publish_curated_offers(
         offer.price = row.price
         offer.url = row.url
         offer.valid_until = row.valid_until
+        offer.vat_included = row.vat_included
+        offer.special = payload.special
         offer.format_label = row.format.strip()
         offer.wine_type = normalize_wine_type(row.type) if row.type.strip() else ""
         offer.region = row.region.strip()
@@ -194,7 +199,7 @@ def list_offers_for_moderation(
         )
     return [
         {
-            **offer_payload(offer, context),
+            **offer_payload(offer, context, reveal_merchant=True),
             "name": identity.name,
             "producer": identity.producer,
             "vintage": identity.vintage,
@@ -307,6 +312,70 @@ def offer_enrichment_status(
         missing_grapes_or_country=len(missing_facts),
         missing_sensory_profile=len(_without_profile(db, wines)),
         completion_running=bool(job and job.status == "running"),
+        completion=job,
+        sensory=_sensory_progress(db, context),
+    )
+
+
+SENSORY_RECENT = 6
+
+
+def _sensory_progress(db: Session, context: CurrentContext) -> OfferSensoryProgress | None:
+    """The latest catalog sensory batch of this household: counts, the wine in progress, and
+    whether the last few wines it went through now have a profile."""
+    from app.services.sensory_batch_jobs import expire_interrupted
+
+    run = db.scalar(
+        select(SensoryBatchRun)
+        .where(
+            SensoryBatchRun.household_id == context.household.id,
+            SensoryBatchRun.scope == "catalog",
+        )
+        .order_by(SensoryBatchRun.created_at.desc())
+        .limit(1)
+    )
+    if run is None:
+        return None
+    expire_interrupted(run)
+    targets = [UUID(target["identity_id"]) for target in run.targets or []]
+    done = targets[: run.processed][-SENSORY_RECENT:]
+    running = run.status in {"queued", "running"}
+    now = targets[run.processed] if running and run.processed < len(targets) else None
+    wanted = [*done, *([now] if now else [])]
+    wines = {
+        wine.id: wine
+        for wine in db.scalars(select(SharedWineIdentity).where(SharedWineIdentity.id.in_(wanted)))
+    }
+    profiled = set(
+        db.scalars(
+            select(WineSensoryProfile.identity_id).where(
+                WineSensoryProfile.identity_id.in_(done),
+                (WineSensoryProfile.validated.is_(True))
+                | (WineSensoryProfile.generation_status == "available"),
+            )
+        )
+    )
+
+    def label(identity_id: UUID) -> str:
+        wine = wines.get(identity_id)
+        return " ".join(part for part in (wine.producer, wine.name) if part) if wine else ""
+
+    return OfferSensoryProgress(
+        status=run.status,  # type: ignore[arg-type]
+        issue=run.issue,
+        total=run.total,
+        processed=run.processed,
+        resolved=run.resolved,
+        skipped=run.skipped,
+        failed=run.failed,
+        current=label(now) if now else "",
+        recent=[
+            OfferSensoryResult(
+                name=wines[item].name, producer=wines[item].producer, profiled=item in profiled
+            )
+            for item in reversed(done)
+            if item in wines
+        ],
     )
 
 

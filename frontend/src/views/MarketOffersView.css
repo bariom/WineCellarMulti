@@ -10,9 +10,10 @@
 .market-offers-hero {
   position: relative;
   display: grid;
-  gap: 8px;
+  gap: 6px;
   overflow: hidden;
-  padding: clamp(22px, 4vw, 48px);
+  /* A compact banner, so the offers start high on the page. */
+  padding: clamp(16px, 2.4vw, 28px) clamp(18px, 3.2vw, 40px);
   border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   border-radius: var(--radius-card);
   color: #fff8e9;
@@ -54,11 +55,11 @@
 .market-offers-hero h1 {
   margin: 0;
   color: #fff8e9;
-  font: 400 clamp(2.3rem, 5vw, 4.2rem) / 1.05 var(--font-display);
+  font: 400 clamp(1.9rem, 3.4vw, 2.8rem) / 1.05 var(--font-display);
 }
 
 .market-offers-hero p {
-  max-width: 62ch;
+  max-width: 92ch;
   margin: 0;
   color: #eee9dc;
   line-height: 1.45;
@@ -304,6 +305,11 @@
   font-size: 0.74rem;
 }
 
+:root .market-offer-card .market-offer-price .market-offer-market {
+  color: var(--text);
+  font-weight: 700;
+}
+
 .market-offer-others {
   display: grid;
   grid-column: 1 / -1;
@@ -388,4 +394,40 @@
   .market-offer-actions button {
     width: 100%;
   }
+}
+
+/* A special offer brokered by Vinaris: a gold badge, and a contact in place of the merchant. */
+:root .market-offer-card .market-offer-badges span.is-special {
+  border-color: var(--accent);
+  color: var(--surface);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 80%, #fff 20%), var(--accent));
+}
+
+.market-offer-contact {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  border-radius: 12px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  text-decoration: none;
+}
+
+.market-offer-contact strong {
+  color: var(--accent);
+  font-size: 0.92rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.market-offer-contact small {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.market-offer-contact:hover strong,
+.market-offer-contact:focus-visible strong {
+  text-decoration-thickness: 2px;
 }

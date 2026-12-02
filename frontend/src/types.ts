@@ -695,6 +695,8 @@ export type WineOffer = {
   price: string;
   currency: string;
   market_country: string;
+  /** Whether the price includes VAT; null when the offer did not say. */
+  vat_included?: boolean | null;
   merchant_name: string;
   url: string;
   valid_until: string;
@@ -702,6 +704,8 @@ export type WineOffer = {
   mine: boolean;
   /** Published by a Vinaris admin for any wine on the market. */
   curated?: boolean;
+  /** Brokered by Vinaris: no merchant or link, the user contacts Vinaris. */
+  special?: boolean;
   reported_at: string;
 };
 
@@ -721,6 +725,7 @@ export type WineOfferExtraction = {
   merchant_name: string;
   url: string;
   valid_until: string | null;
+  vat_included?: boolean | null;
   same_wine: "yes" | "no" | "unsure";
   warnings: string[];
   estimated_cost_usd: string | null;

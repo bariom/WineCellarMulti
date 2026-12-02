@@ -46,13 +46,13 @@ async function openWishlist(page: Page, width: number, height = 844, theme = "li
       if (url.pathname === "/api/v1/wishlist/wish-1/offers" && method === "POST") {
         const body = JSON.parse(String(init?.body || "{}"));
         log({ method, path: url.pathname, body });
-        const created = { id: "offer-new", price: Number(body.price).toFixed(2), currency: body.currency, market_country: "CH", merchant_name: body.merchant_name, url: body.url, valid_until: body.valid_until, shared: body.shared, mine: true, reported_at: "2026-11-30T10:00:00Z" };
+        const created = { id: "offer-new", price: Number(body.price).toFixed(2), currency: body.currency, market_country: "CH", merchant_name: body.merchant_name, url: body.url, valid_until: body.valid_until, vat_included: body.vat_included, shared: body.shared, mine: true, reported_at: "2026-11-30T10:00:00Z" };
         sessionStorage.setItem("offers", JSON.stringify([created, ...stored]));
         return json(created, 201);
       }
       if (url.pathname === "/api/v1/wishlist/wish-1/offers/extract") {
         log({ method, path: url.pathname, body: JSON.parse(String(init?.body || "{}")) });
-        return json({ price: "59.90", currency: "EUR", merchant_name: "Vinoteca Milano", url: "https://vinoteca.example/cannubi", valid_until: "2099-02-01", same_wine: "unsure", warnings: ["Prezzo valido per l'acquisto di 6 bottiglie."], estimated_cost_usd: "0.0004" });
+        return json({ price: "59.90", currency: "EUR", merchant_name: "Vinoteca Milano", url: "https://vinoteca.example/cannubi", valid_until: "2099-02-01", vat_included: true, same_wine: "unsure", warnings: ["Prezzo valido per l'acquisto di 6 bottiglie."], estimated_cost_usd: "0.0004" });
       }
       if (/^\/api\/v1\/wishlist\/wish-\d\/offers$/.test(url.pathname)) return json(url.pathname.includes("wish-1") ? stored : []);
       if (url.pathname.startsWith("/api/v1/wine-offers/")) {
@@ -115,6 +115,9 @@ test("reporting an offer shares it by default, and the reporter can keep it priv
   await card.getByRole("spinbutton", { name: "Prezzo (CHF)" }).fill("55.50");
   await card.getByRole("textbox", { name: "Enoteca o negozio" }).fill("Cantina Ticino");
   await card.getByRole("textbox", { name: "Link (facoltativo)" }).fill("https://cantina.example/offerta");
+  const vat = card.getByRole("combobox", { name: "IVA" });
+  await expect(vat).toHaveValue("");
+  await vat.selectOption("no");
   await card.locator(".wishlist-offers-form").scrollIntoViewIfNeeded();
   expect(await noOverflow(page)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("form-390.png") });
@@ -123,8 +126,9 @@ test("reporting an offer shares it by default, and the reporter can keep it priv
 
   await expect(card.locator(".wishlist-offers-list > li")).toHaveCount(3);
   await expect(card.locator(".wishlist-offers-list > li").first()).toContainText("Cantina Ticino");
+  await expect(card.locator(".wishlist-offers-list > li").first().locator(".offer-vat")).toHaveText("IVA escl.");
   const posted = (await calls(page)).find((call: { method: string; path: string }) => call.method === "POST" && call.path.endsWith("/offers"));
-  expect(posted.body).toMatchObject({ price: 55.5, currency: "CHF", merchant_name: "Cantina Ticino", url: "https://cantina.example/offerta", shared: true });
+  expect(posted.body).toMatchObject({ price: 55.5, currency: "CHF", merchant_name: "Cantina Ticino", url: "https://cantina.example/offerta", shared: true, vat_included: false });
   // Valid for two weeks unless changed.
   const days = Math.round((new Date(`${posted.body.valid_until}T12:00:00`).getTime() - Date.now()) / 86_400_000);
   expect(days).toBeGreaterThanOrEqual(13);
@@ -139,6 +143,7 @@ test("reporting an offer shares it by default, and the reporter can keep it priv
   await card.getByRole("button", { name: "Salva offerta" }).click();
   const privatePost = (await calls(page)).filter((call: { method: string; path: string }) => call.method === "POST" && call.path.endsWith("/offers")).at(-1);
   expect(privatePost.body.shared).toBe(false);
+  expect(privatePost.body.vat_included).toBeNull();
 
   await card.locator(".wishlist-offers-list > li").filter({ hasText: "Enoteca Centrale" }).getByRole("button", { name: "Esaurita" }).click();
   await expect(card.locator(".wishlist-offers-list > li").filter({ hasText: "Enoteca Centrale" })).toHaveCount(0);
@@ -176,6 +181,7 @@ for (const width of [360, 390, 430]) {
     await expect(card.getByRole("spinbutton", { name: "Prezzo (EUR)" })).toHaveValue("59.9");
     await expect(card.getByRole("textbox", { name: "Enoteca o negozio" })).toHaveValue("Vinoteca Milano");
     await expect(card.getByRole("textbox", { name: "Link (facoltativo)" })).toHaveValue("https://vinoteca.example/cannubi");
+    await expect(card.getByRole("combobox", { name: "IVA" })).toHaveValue("yes");
     const notes = card.locator(".wishlist-offers-read-notes");
     await expect(notes).toContainText("Verifica che l'offerta sia proprio per questo vino.");
     await expect(notes).toContainText("Prezzo in EUR: le occasioni si confrontano solo con i prezzi in CHF.");
@@ -191,6 +197,6 @@ for (const width of [360, 390, 430]) {
     await card.getByRole("button", { name: "Salva offerta" }).click();
     await expect(card.locator(".wishlist-offers-list > li").first()).toContainText("Vinoteca Milano");
     const posted = (await calls(page)).find((call: { method: string; path: string }) => call.method === "POST" && call.path.endsWith("/offers"));
-    expect(posted.body).toMatchObject({ price: 59.9, currency: "EUR", merchant_name: "Vinoteca Milano", url: "https://vinoteca.example/cannubi", valid_until: "2099-02-01", shared: true });
+    expect(posted.body).toMatchObject({ price: 59.9, currency: "EUR", merchant_name: "Vinoteca Milano", url: "https://vinoteca.example/cannubi", valid_until: "2099-02-01", shared: true, vat_included: true });
   });
 }

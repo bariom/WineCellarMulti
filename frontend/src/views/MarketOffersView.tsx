@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { CellarHomeBackdrop } from "../components/CellarHomeBackdrop";
 import { formatDisplayDate, wineTone } from "../components/panelSupport";
-import { offerMoney } from "../components/WishlistOffers";
+import { offerMoney, specialOfferMail, vatLabel } from "../components/WishlistOffers";
 import { localizeCountry, localizeRegion } from "../domain/places";
+import { valuationMarketLabel } from "../domain/valuationMarket";
 import { api } from "../services/api";
 import type { Locale, MarketOfferGroup, WineTone, WishlistList } from "../types";
 import "./MarketOffersView.css";
@@ -226,16 +227,24 @@ export default function MarketOffersView({
                 <p>{[group.wine.producer, group.wine.vintage, group.wine.format].filter(Boolean).join(" · ")}</p>
                 {origin ? <small>{origin}</small> : null}
                 <div className="market-offer-badges">
-                  {best.curated ? <span className="is-curated">{it ? "Selezione Vinaris" : "Vinaris selection"}</span> : <span>{it ? "Dalla community" : "From the community"}</span>}
+                  {best.special ? <span className="is-special">{it ? "Offerta speciale" : "Special offer"}</span> : best.curated ? <span className="is-curated">{it ? "Selezione Vinaris" : "Vinaris selection"}</span> : <span>{it ? "Dalla community" : "From the community"}</span>}
                   {inWishlist ? <span>{it ? "In wishlist" : "In wishlist"}</span> : null}
                   {group.cellar_bottles ? <span>{it ? `In cantina: ${group.cellar_bottles}` : `In cellar: ${group.cellar_bottles}`}</span> : null}
                 </div>
               </div>
               <div className="market-offer-price">
                 <strong>{offerMoney(best.price, best.currency, locale)}</strong>
-                {best.url ? <a href={best.url} target="_blank" rel="noopener noreferrer nofollow">{best.merchant_name}</a> : <span>{best.merchant_name}</span>}
+                {vatLabel(best.vat_included, locale) ? <small className="offer-vat" data-included={String(best.vat_included)}>{vatLabel(best.vat_included, locale)}</small> : null}
+                {best.special ? null : best.url ? <a href={best.url} target="_blank" rel="noopener noreferrer nofollow">{best.merchant_name}</a> : <span>{best.merchant_name}</span>}
+                {best.market_country ? <small className="market-offer-market" title={it ? "Mercato dell'offerta" : "Market of the offer"}>{valuationMarketLabel(best.market_country, locale)}</small> : null}
                 <small>{it ? `Fino al ${formatDisplayDate(best.valid_until)}` : `Until ${formatDisplayDate(best.valid_until)}`}</small>
               </div>
+              {best.special ? (
+                <a className="market-offer-contact" href={specialOfferMail(group.wine, best, locale)}>
+                  <strong>{it ? "Contattaci per usufruire di questa offerta" : "Contact us to take up this offer"}</strong>
+                  <small>{it ? "Un'offerta riservata che Vinaris ti procura: scrivici e ti diamo i dettagli." : "A reserved offer Vinaris obtains for you: write to us for the details."}</small>
+                </a>
+              ) : null}
               {/* Always present, so every card has the same rows and the action sits at the bottom. */}
               <div className="market-offer-others">
               {others.length ? (
@@ -248,8 +257,8 @@ export default function MarketOffersView({
                       {others.map((offer) => (
                         <li key={offer.id}>
                           <strong>{offerMoney(offer.price, offer.currency, locale)}</strong>
-                          {offer.url ? <a href={offer.url} target="_blank" rel="noopener noreferrer nofollow">{offer.merchant_name}</a> : <span>{offer.merchant_name}</span>}
-                          <small>{formatDisplayDate(offer.valid_until)}</small>
+                          {offer.special ? <a href={specialOfferMail(group.wine, offer, locale)}>{it ? "Offerta speciale: contattaci" : "Special offer: contact us"}</a> : offer.url ? <a href={offer.url} target="_blank" rel="noopener noreferrer nofollow">{offer.merchant_name}</a> : <span>{offer.merchant_name}</span>}
+                          <small>{[vatLabel(offer.vat_included, locale), formatDisplayDate(offer.valid_until)].filter(Boolean).join(" · ")}</small>
                         </li>
                       ))}
                     </ul>

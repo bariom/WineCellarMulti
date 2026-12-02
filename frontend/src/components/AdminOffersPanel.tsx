@@ -3,7 +3,9 @@ import { api } from "../services/api";
 import type { Locale } from "../types";
 import { ButtonBusyContent } from "./AppUi";
 import { formatDisplayDate } from "./panelSupport";
-import { offerMoney } from "./WishlistOffers";
+import { offerMoney, vatChoice, vatFromChoice, vatLabel } from "./WishlistOffers";
+import AdminOffersAiProgress, { completionRunning, sensoryRunning } from "./AdminOffersAiProgress";
+import type { CompletionJob, SensoryProgress } from "./AdminOffersAiProgress";
 import "./AdminOffersPanel.css";
 
 type Row = {
@@ -20,11 +22,13 @@ type Row = {
   currency: string;
   url: string;
   valid_until: string;
+  /** VAT in the price: "yes", "no", or "" when the list does not say. */
+  vat: string;
 };
 
 type Extraction = {
   merchant_name: string;
-  rows: Array<Omit<Row, "key" | "price" | "valid_until"> & { price: string | null; valid_until: string | null }>;
+  rows: Array<Omit<Row, "key" | "price" | "valid_until" | "vat"> & { price: string | null; valid_until: string | null; vat_included?: boolean | null }>;
   warnings: string[];
 };
 
@@ -38,6 +42,8 @@ type PublishedOffer = {
   currency: string;
   merchant_name: string;
   valid_until: string;
+  vat_included?: boolean | null;
+  special?: boolean;
   source: "community" | "curated";
   sold_out: boolean;
   market_country: string;
@@ -49,6 +55,8 @@ type Enrichment = {
   missing_grapes_or_country: number;
   missing_sensory_profile: number;
   completion_running: boolean;
+  completion?: CompletionJob | null;
+  sensory?: SensoryProgress | null;
 };
 
 type DraftRow = Extraction["rows"][number];
@@ -100,6 +108,7 @@ export default function AdminOffersPanel({ locale }: { locale: Locale }) {
   const it = locale === "it";
   const [market, setMarket] = useState("CH");
   const [merchant, setMerchant] = useState("");
+  const [special, setSpecial] = useState(false);
   const [validUntil, setValidUntil] = useState(isoInDays(7));
   const [text, setText] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
@@ -127,6 +136,21 @@ export default function AdminOffersPanel({ locale }: { locale: Locale }) {
 
   useEffect(() => { void reload(); }, []);
 
+  // While an AI step runs, follow it live; when it ends, refresh the counts and the offers.
+  const aiRunning = Boolean(enrichment && (completionRunning(enrichment.completion) || sensoryRunning(enrichment.sensory)));
+  useEffect(() => {
+    if (!aiRunning) return;
+    let active = true;
+    const timer = window.setInterval(() => {
+      void api<Enrichment>("/api/v1/admin/wine-offers/enrichment").then((next) => {
+        if (!active || !next || typeof next !== "object" || !("wines" in next)) return;
+        setEnrichment(next);
+        if (!completionRunning(next.completion) && !sensoryRunning(next.sensory)) void reload();
+      }).catch(() => undefined);
+    }, 2000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [aiRunning]);
+
   async function run(key: string, action: () => Promise<void>) {
     setBusy(key);
     setError("");
@@ -140,8 +164,9 @@ export default function AdminOffersPanel({ locale }: { locale: Locale }) {
     }
   }
 
-  const toRows = (drafts: DraftRow[]) => drafts.map((row, index) => ({
+  const toRows = (drafts: DraftRow[]) => drafts.map(({ vat_included, ...row }, index) => ({
     ...row,
+    vat: vatChoice(vat_included),
     key: `${Date.now()}-${index}`,
     price: row.price ? String(Number(row.price)) : "",
     currency: row.currency || "CHF",
@@ -197,11 +222,13 @@ export default function AdminOffersPanel({ locale }: { locale: Locale }) {
       body: JSON.stringify({
         market_country: market,
         merchant_name: merchant.trim(),
-        rows: ready.map(({ key: _key, price, ...row }) => ({ ...row, price: Number(price) })),
+        rows: ready.map(({ key: _key, price, vat, ...row }) => ({ ...row, price: Number(price), vat_included: vatFromChoice(vat) })),
         inbox_message_id: reviewing?.id,
+        special,
       }),
     });
     setReviewing(null);
+    setSpecial(false);
     setRows((current) => current.filter((row) => !rowReady(row)));
     setText("");
     setWarnings([]);
@@ -375,16 +402,33 @@ export default function AdminOffersPanel({ locale }: { locale: Locale }) {
                       />
                     </label>
                   ))}
+                  <label className="field-vat">
+                    <span>{it ? "IVA" : "VAT"}</span>
+                    <select value={row.vat} onChange={(event) => update(row.key, "vat", event.target.value)}>
+                      <option value="">{it ? "Non indicata" : "Not stated"}</option>
+                      <option value="yes">{it ? "Inclusa" : "Included"}</option>
+                      <option value="no">{it ? "Esclusa" : "Excluded"}</option>
+                    </select>
+                  </label>
                 </div>
                 <div className="admin-offers-row-foot">
-                  {!rowReady(row) ? <small>{it ? "Mancano produttore, annata, prezzo, valuta o data." : "Producer, vintage, price, currency or date missing."}</small> : <small>{offerMoney(row.price, row.currency, locale)}</small>}
+                  {!rowReady(row) ? <small>{it ? "Mancano produttore, annata, prezzo, valuta o data." : "Producer, vintage, price, currency or date missing."}</small> : <small>{[offerMoney(row.price, row.currency, locale), vatLabel(vatFromChoice(row.vat), locale)].filter(Boolean).join(" · ")}</small>}
                   <button type="button" className="secondary compact" onClick={() => setRows((current) => current.filter((item) => item.key !== row.key))}>{it ? "Escludi" : "Leave out"}</button>
                 </div>
               </li>
             ))}
           </ol>
+          <label className="admin-offers-special">
+            <input type="checkbox" checked={special} onChange={(event) => setSpecial(event.target.checked)} />
+            <span>
+              <strong>{it ? "Offerta speciale Vinaris" : "Vinaris special offer"}</strong>
+              <small>{it ? "Enoteca e link restano nascosti: gli utenti vedono «Contattaci per usufruire di questa offerta» e scrivono a info@vinaris.app." : "Merchant and link stay hidden: users see \"Contact us to take up this offer\" and write to info@vinaris.app."}</small>
+            </span>
+          </label>
           <button type="button" disabled={Boolean(busy) || !readyCount || !merchant.trim()} onClick={() => void publish()}>
-            {busy === "publish" ? (it ? "Pubblicazione…" : "Publishing…") : (it ? `Pubblica ${readyCount} offerte in ${market}` : `Publish ${readyCount} offers in ${market}`)}
+            {busy === "publish" ? (it ? "Pubblicazione…" : "Publishing…") : special
+              ? (it ? `Pubblica ${readyCount} offerte speciali in ${market}` : `Publish ${readyCount} special offers in ${market}`)
+              : (it ? `Pubblica ${readyCount} offerte in ${market}` : `Publish ${readyCount} offers in ${market}`)}
           </button>
         </div>
       ) : null}
@@ -415,7 +459,7 @@ export default function AdminOffersPanel({ locale }: { locale: Locale }) {
               })}>
                 {enrichment.completion_running ? (it ? "Ricerca in corso…" : "Research running…") : (it ? "1. Completa uve e origine" : "1. Complete grapes and origin")}
               </button>
-              <button type="button" className="secondary compact" disabled={Boolean(busy) || !enrichment.missing_sensory_profile} onClick={() => void run("sensory", async () => {
+              <button type="button" className="secondary compact" disabled={Boolean(busy) || sensoryRunning(enrichment.sensory) || !enrichment.missing_sensory_profile} onClick={() => void run("sensory", async () => {
                 const result = await api<{ total: number }>("/api/v1/admin/wine-offers/enrichment/sensory", { method: "POST" });
                 setMessage(it ? `Calcolo avviato per ${result.total} profili sensoriali.` : `Started estimating ${result.total} sensory profiles.`);
                 await reload();
@@ -424,6 +468,16 @@ export default function AdminOffersPanel({ locale }: { locale: Locale }) {
               </button>
               <button type="button" className="secondary compact" disabled={Boolean(busy)} onClick={() => void reload()}>{it ? "Aggiorna" : "Refresh"}</button>
             </div>
+            <AdminOffersAiProgress
+              completion={enrichment.completion}
+              sensory={enrichment.sensory}
+              it={it}
+              busy={Boolean(busy)}
+              onStopCompletion={() => void run("stop", async () => {
+                await api("/api/v1/catalog-completion/cancel", { method: "POST" });
+                await reload();
+              })}
+            />
           </>
         ) : <p>{it ? "Stato non disponibile." : "Status unavailable."}</p>}
       </div>
@@ -436,9 +490,9 @@ export default function AdminOffersPanel({ locale }: { locale: Locale }) {
               <li key={offer.id}>
                 <div>
                   <strong>{[offer.producer, offer.name, offer.vintage].filter(Boolean).join(" · ")}</strong>
-                  <small>{[offer.merchant_name, offer.market_country, it ? `fino al ${formatDisplayDate(offer.valid_until)}` : `until ${formatDisplayDate(offer.valid_until)}`, offer.source === "curated" ? (it ? "Selezione Vinaris" : "Vinaris selection") : (it ? "Community" : "Community")].join(" · ")}</small>
+                  <small>{[offer.merchant_name, offer.market_country, it ? `fino al ${formatDisplayDate(offer.valid_until)}` : `until ${formatDisplayDate(offer.valid_until)}`, offer.special ? (it ? "Offerta speciale" : "Special offer") : offer.source === "curated" ? (it ? "Selezione Vinaris" : "Vinaris selection") : (it ? "Community" : "Community")].join(" · ")}</small>
                 </div>
-                <span>{offerMoney(offer.price, offer.currency, locale)}</span>
+                <span>{offerMoney(offer.price, offer.currency, locale)}{vatLabel(offer.vat_included, locale) ? <small className="offer-vat" data-included={String(offer.vat_included)}>{vatLabel(offer.vat_included, locale)}</small> : null}</span>
                 <button type="button" className="danger compact" disabled={Boolean(busy)} onClick={() => void run(`delete-${offer.id}`, async () => {
                   await api(`/api/v1/admin/wine-offers/${offer.id}`, { method: "DELETE" });
                   await reload();

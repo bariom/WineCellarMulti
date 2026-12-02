@@ -308,3 +308,21 @@
   font-size: 0.85rem;
   line-height: 1.35;
 }
+
+/* Whether a price includes VAT: shown under the price when the offer says it. */
+.offer-vat {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.offer-vat[data-included="false"] {
+  color: var(--accent);
+}
+
+.offer-special-contact {
+  color: var(--accent);
+  font-weight: 700;
+}

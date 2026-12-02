@@ -139,6 +139,7 @@ def create_item_offer(
     offer.country = (item.country or "")[:120]
     offer.url = payload.url
     offer.valid_until = payload.valid_until
+    offer.vat_included = payload.vat_included
     offer.visibility = visibility
     offer.market_country = (context.user.market_country or "").strip().upper()[:2]
     offer.updated_at = now
