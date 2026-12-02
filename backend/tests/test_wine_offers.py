@@ -464,3 +464,55 @@ def test_a_special_offer_hides_its_merchant_and_link_from_everyone_but_admins():
     moderated = admin.get("/api/v1/admin/wine-offers").json()
     assert {offer["merchant_name"] for offer in moderated} == {"Fornitore Riservato"}
     assert any(offer["url"] for offer in moderated)
+
+
+def test_an_admin_corrects_an_offer_already_on_the_market():
+    admin, _ = _user("admin@example.com")
+    _make_admin("admin@example.com")
+    swiss, item = _user("swiss@example.com")
+    batch = {"market_country": "CH", "merchant_name": "Enoteca Centrale", "rows": _curated_rows()}
+    assert admin.post("/api/v1/admin/wine-offers", json=batch).status_code == 201
+    assert _offer(swiss, item).status_code == 201
+    listed = admin.get("/api/v1/admin/wine-offers").json()
+    sassicaia = next(o for o in listed if o["name"] == "Sassicaia")
+    community = next(o for o in listed if o["source"] == "community")
+    until = (date.today() + timedelta(days=20)).isoformat()
+
+    changed = admin.patch(
+        f"/api/v1/admin/wine-offers/{sassicaia['id']}",
+        json={
+            "price": 175,
+            "merchant_name": "  Enoteca   Nuova ",
+            "url": "https://merchant.example/sassicaia",
+            "valid_until": until,
+            "vat_included": False,
+            "special": True,
+        },
+    )
+    assert changed.status_code == 200, changed.text
+    body = changed.json()
+    assert (body["price"], body["merchant_name"], body["valid_until"]) == (
+        "175.00",
+        "Enoteca Nuova",
+        until,
+    )
+    assert body["vat_included"] is False and body["special"] is True
+    # Users see the corrected price, and a special offer without its merchant.
+    market = {e["wine"]["name"]: e for e in swiss.get("/api/v1/wine-offers/market").json()}
+    offer = market["Sassicaia"]["offers"][0]
+    assert (offer["price"], offer["merchant_name"], offer["url"]) == ("175.00", "Vinaris", "")
+
+    # Only what is sent changes; VAT can go back to unknown.
+    again = admin.patch(
+        f"/api/v1/admin/wine-offers/{sassicaia['id']}", json={"vat_included": None}
+    ).json()
+    assert again["vat_included"] is None and again["price"] == "175.00"
+
+    url = f"/api/v1/admin/wine-offers/{sassicaia['id']}"
+    too_late = (date.today() + timedelta(days=400)).isoformat()
+    assert admin.patch(url, json={"valid_until": too_late}).status_code == 422
+    assert admin.patch(url, json={"price": None}).status_code == 422
+    assert admin.patch(url, json={"url": "merchant.example"}).status_code == 422
+    community_url = f"/api/v1/admin/wine-offers/{community['id']}"
+    assert admin.patch(community_url, json={"special": True}).status_code == 422
+    assert swiss.patch(url, json={"price": 1}).status_code == 403

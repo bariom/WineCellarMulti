@@ -4,6 +4,7 @@ import type { Locale } from "../types";
 import { ButtonBusyContent } from "./AppUi";
 import { formatDisplayDate } from "./panelSupport";
 import { offerMoney, vatChoice, vatFromChoice, vatLabel } from "./WishlistOffers";
+import AdminOfferEditor from "./AdminOfferEditor";
 import AdminOffersAiProgress, { completionRunning, sensoryRunning } from "./AdminOffersAiProgress";
 import type { CompletionJob, SensoryProgress } from "./AdminOffersAiProgress";
 import "./AdminOffersPanel.css";
@@ -41,6 +42,7 @@ type PublishedOffer = {
   price: string;
   currency: string;
   merchant_name: string;
+  url?: string;
   valid_until: string;
   vat_included?: boolean | null;
   special?: boolean;
@@ -109,6 +111,7 @@ export default function AdminOffersPanel({ locale }: { locale: Locale }) {
   const [market, setMarket] = useState("CH");
   const [merchant, setMerchant] = useState("");
   const [special, setSpecial] = useState(false);
+  const [editing, setEditing] = useState("");
   const [validUntil, setValidUntil] = useState(isoInDays(7));
   const [text, setText] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
@@ -493,10 +496,26 @@ export default function AdminOffersPanel({ locale }: { locale: Locale }) {
                   <small>{[offer.merchant_name, offer.market_country, it ? `fino al ${formatDisplayDate(offer.valid_until)}` : `until ${formatDisplayDate(offer.valid_until)}`, offer.special ? (it ? "Offerta speciale" : "Special offer") : offer.source === "curated" ? (it ? "Selezione Vinaris" : "Vinaris selection") : (it ? "Community" : "Community")].join(" · ")}</small>
                 </div>
                 <span>{offerMoney(offer.price, offer.currency, locale)}{vatLabel(offer.vat_included, locale) ? <small className="offer-vat" data-included={String(offer.vat_included)}>{vatLabel(offer.vat_included, locale)}</small> : null}</span>
-                <button type="button" className="danger compact" disabled={Boolean(busy)} onClick={() => void run(`delete-${offer.id}`, async () => {
-                  await api(`/api/v1/admin/wine-offers/${offer.id}`, { method: "DELETE" });
-                  await reload();
-                })}>{it ? "Elimina" : "Delete"}</button>
+                <div className="admin-offers-published-actions">
+                  <button type="button" className="secondary compact" disabled={Boolean(busy)} aria-expanded={editing === offer.id} onClick={() => setEditing(editing === offer.id ? "" : offer.id)}>{it ? "Modifica" : "Edit"}</button>
+                  <button type="button" className="danger compact" disabled={Boolean(busy)} onClick={() => void run(`delete-${offer.id}`, async () => {
+                    await api(`/api/v1/admin/wine-offers/${offer.id}`, { method: "DELETE" });
+                    await reload();
+                  })}>{it ? "Elimina" : "Delete"}</button>
+                </div>
+                {editing === offer.id ? (
+                  <AdminOfferEditor
+                    offer={offer}
+                    markets={MARKETS}
+                    it={it}
+                    onCancel={() => setEditing("")}
+                    onSaved={async () => {
+                      setEditing("");
+                      setMessage(it ? "Offerta aggiornata." : "Offer updated.");
+                      await reload();
+                    }}
+                  />
+                ) : null}
               </li>
             ))}
           </ul>

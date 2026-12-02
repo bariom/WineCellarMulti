@@ -26,6 +26,7 @@ from app.models import (
 from app.schemas.catalog_completion import CatalogCompletionStart
 from app.schemas.wine_offer import (
     AdminOfferItem,
+    AdminOfferUpdate,
     CuratedOfferBatch,
     CuratedOfferExtraction,
     CuratedOfferRow,
@@ -197,18 +198,63 @@ def list_offers_for_moderation(
         query = query.where(
             SharedWineOffer.valid_until >= date.today(), SharedWineOffer.sold_out_at.is_(None)
         )
-    return [
-        {
-            **offer_payload(offer, context, reveal_merchant=True),
-            "name": identity.name,
-            "producer": identity.producer,
-            "vintage": identity.vintage,
-            "format": offer.format_label,
-            "source": offer.source,
-            "sold_out": offer.sold_out_at is not None,
-        }
-        for offer, identity in db.execute(query).all()
-    ]
+    return [_admin_item(offer, identity, context) for offer, identity in db.execute(query).all()]
+
+
+def _admin_item(
+    offer: SharedWineOffer, identity: SharedWineIdentity, context: CurrentContext
+) -> dict:
+    return {
+        **offer_payload(offer, context, reveal_merchant=True),
+        "name": identity.name,
+        "producer": identity.producer,
+        "vintage": identity.vintage,
+        "format": offer.format_label,
+        "source": offer.source,
+        "sold_out": offer.sold_out_at is not None,
+    }
+
+
+@router.patch("/{offer_id}", response_model=AdminOfferItem)
+def update_offer(
+    offer_id: UUID,
+    payload: AdminOfferUpdate,
+    db: Session = Depends(get_db),
+    context: CurrentContext = Depends(require_app_admin_context),
+) -> dict:
+    """Correct an offer already on the market: price, merchant, link, dates, VAT, special.
+
+    The wine itself is not changed here: a different wine is a different offer.
+    """
+    offer = db.get(SharedWineOffer, offer_id)
+    if offer is None or offer.visibility != "shared":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Offer not found")
+    changes = payload.model_dump(exclude_unset=True)
+    for name in ("price", "currency", "market_country", "merchant_name", "url", "valid_until"):
+        if changes.get(name) is None and name in changes:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"{name} cannot be empty")
+    today = date.today()
+    if "valid_until" in changes and not (
+        today <= changes["valid_until"] <= today + timedelta(days=MAX_VALIDITY_DAYS)
+    ):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            f"The end date must be within {MAX_VALIDITY_DAYS} days",
+        )
+    if changes.get("special") and offer.source != "curated":
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, "Only Vinaris offers can be special"
+        )
+    if "special" in changes and changes["special"] is None:
+        changes.pop("special")
+    for name, value in changes.items():
+        setattr(offer, name, value)
+    offer.updated_at = datetime.now(UTC)
+    db.commit()
+    identity = db.get(SharedWineIdentity, offer.identity_id)
+    if identity is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Offer not found")
+    return _admin_item(offer, identity, context)
 
 
 @router.delete("/{offer_id}", status_code=status.HTTP_204_NO_CONTENT)

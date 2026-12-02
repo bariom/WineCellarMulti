@@ -372,7 +372,7 @@
     justify-self: start;
   }
 
-  .admin-offers-published li > button {
+  .admin-offers-published li > .admin-offers-published-actions {
     grid-column: 1 / -1;
     justify-self: start;
   }
@@ -531,6 +531,22 @@
   margin-top: 3px;
 }
 
+/* A plain checkbox and its text side by side, whatever the panel's field styles. */
+:root .admin-offers-panel .admin-offers-special,
+:root .admin-offers-special {
+  display: flex;
+  flex-direction: row;
+}
+
+:root .admin-offers-special input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
 .admin-offers-special span {
   display: grid;
   gap: 2px;
@@ -540,4 +556,60 @@
 .admin-offers-special small {
   color: var(--text-muted);
   font-size: 0.8rem;
+}
+
+.admin-offers-published li > .admin-offers-published-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.admin-offers-published .admin-offer-editor :is(strong, small) {
+  overflow: visible;
+  white-space: normal;
+}
+
+/* Editing a published offer: the form opens under its row. */
+.admin-offer-editor {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  border-radius: 12px;
+  background: var(--surface-muted);
+}
+
+.admin-offer-editor-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  gap: 8px 10px;
+}
+
+.admin-offer-editor-fields label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.admin-offer-editor-fields input,
+.admin-offer-editor-fields select {
+  width: 100%;
+  min-width: 0;
+}
+
+.admin-offer-editor-fields .field-wide {
+  grid-column: span 2;
+}
+
+.admin-offer-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+@media (max-width: 520px) {
+  .admin-offer-editor-fields .field-wide {
+    grid-column: 1 / -1;
+  }
 }

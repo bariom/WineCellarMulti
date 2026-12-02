@@ -101,6 +101,14 @@ async function openOffers(page: Page, width: number, height: number, theme = "li
       }
       if (url.pathname === "/api/v1/catalog-completion/cancel") { log({ method, path: url.pathname }); return json({ incomplete_count: 0, not_found_count: 0, job: null }); }
       if (url.pathname.startsWith("/api/v1/admin/wine-offers/enrichment/")) { log({ method, path: url.pathname, body }); return json(url.pathname.endsWith("sensory") ? { run_id: "run-1", total: 2 } : { started: true }, 202); }
+      if (url.pathname.startsWith("/api/v1/admin/wine-offers/") && method === "PATCH") {
+        log({ method, path: url.pathname, body });
+        const id = url.pathname.split("/").at(-1);
+        const current = JSON.parse(sessionStorage.getItem("published") || "[]");
+        const next = current.map((item: { id: string }) => item.id === id ? { ...item, ...body, price: Number(body.price).toFixed(2) } : item);
+        sessionStorage.setItem("published", JSON.stringify(next));
+        return json(next.find((item: { id: string }) => item.id === id));
+      }
       if (url.pathname.startsWith("/api/v1/admin/wine-offers/") && method === "DELETE") { log({ method, path: url.pathname }); sessionStorage.setItem("published", "[]"); return json(null, 204); }
       return original(input, init);
     };
@@ -499,6 +507,43 @@ for (const [width, height] of [[390, 844], [1440, 900]] as const) {
     await mail.getByRole("button", { name: "Controlla ora" }).click();
     await expect(panel).toContainText("Controllo della casella avviato");
     expect(await noOverflow(page)).toBe(true);
+  });
+}
+
+const curatedOffer = { ...market[0].offers[0], name: "Sassicaia", producer: "Tenuta San Guido", vintage: "2020", format: "75 cl", source: "curated", sold_out: false, vat_included: null, special: false };
+
+for (const [width, height] of [[390, 844], [1440, 900]] as const) {
+  test(`an admin corrects an offer already on the market (${width})`, async ({ page }, testInfo) => {
+    await page.addInitScript((offers) => {
+      if (!sessionStorage.getItem("published")) sessionStorage.setItem("published", JSON.stringify(offers));
+    }, [curatedOffer]);
+    await openOffers(page, width, height, "light", true);
+    await openSettings(page, width);
+    await page.getByRole("tab", { name: "Offerte", exact: true }).click();
+    const panel = page.getByRole("region", { name: "Pubblica le offerte di un'enoteca" });
+    const row = panel.locator(".admin-offers-published li").filter({ hasText: "Sassicaia" });
+    await row.getByRole("button", { name: "Modifica" }).click();
+    const editor = row.getByRole("form", { name: "Modifica offerta" });
+    // The form starts from the offer as it is.
+    await expect(editor.getByRole("spinbutton", { name: "Prezzo" })).toHaveValue("179");
+    await expect(editor.getByRole("textbox", { name: "Enoteca" })).toHaveValue("Enoteca Centrale");
+    await expect(editor.getByRole("textbox", { name: "Link" })).toHaveValue("https://merchant.example/sassicaia");
+    await editor.getByRole("spinbutton", { name: "Prezzo" }).fill("169.5");
+    await editor.getByRole("combobox", { name: "IVA" }).selectOption("yes");
+    await editor.getByRole("checkbox", { name: /Offerta speciale Vinaris/ }).check();
+    expect(await noOverflow(page)).toBe(true);
+    await editor.scrollIntoViewIfNeeded();
+    await row.screenshot({ path: testInfo.outputPath(`edit-offer-${width}.png`) });
+    await editor.getByRole("button", { name: "Salva modifiche" }).click();
+
+    await expect(panel).toContainText("Offerta aggiornata.");
+    await expect(editor).toHaveCount(0);
+    await expect(row).toContainText("CHF 169.50");
+    await expect(row).toContainText("IVA incl.");
+    await expect(row).toContainText("Offerta speciale");
+    const patch = (await calls(page)).find((call: { method: string }) => call.method === "PATCH");
+    expect(patch.path).toBe(`/api/v1/admin/wine-offers/${curatedOffer.id}`);
+    expect(patch.body).toEqual({ price: 169.5, currency: "CHF", market_country: "CH", merchant_name: "Enoteca Centrale", url: "https://merchant.example/sassicaia", valid_until: until, vat_included: true, special: true });
   });
 }
 

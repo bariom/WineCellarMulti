@@ -189,6 +189,39 @@ class AdminOfferItem(WineOfferResponse):
     sold_out: bool = False
 
 
+class AdminOfferUpdate(BaseModel):
+    """Changes an admin makes to an offer already published; omitted fields stay as they are."""
+
+    price: Decimal | None = Field(default=None, gt=0, le=Decimal("1000000"))
+    currency: str | None = Field(default=None, pattern="^[A-Z]{3}$")
+    market_country: str | None = Field(default=None, pattern="^[A-Z]{2}$")
+    merchant_name: str | None = Field(default=None, min_length=1, max_length=160)
+    url: str | None = Field(default=None, max_length=500)
+    valid_until: date | None = None
+    vat_included: bool | None = None
+    special: bool | None = None
+
+    @field_validator("merchant_name")
+    @classmethod
+    def clean_merchant(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        value = " ".join(value.split())
+        if not value:
+            raise ValueError("Merchant is required")
+        return value
+
+    @field_validator("url")
+    @classmethod
+    def clean_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        value = value.strip()
+        if value and not value.lower().startswith(("https://", "http://")):
+            raise ValueError("The link must start with http:// or https://")
+        return value
+
+
 class OfferSensoryResult(BaseModel):
     name: str
     producer: str = ""
