@@ -999,7 +999,8 @@ export function App() {
   const [winesLoaded, setWinesLoaded] = useState(false);
   const [merchants, setMerchants] = useState<Array<{ id: string; name: string }>>([]);
   const wineMerchantOptionsId = useId();
-  const [portfolioValueHistory, setPortfolioValueHistory] = useState<Array<{ recorded_at: string; value: string }>>([]);
+  // Each point also says how much of its change came from prices and how much from bottles in or out.
+  const [portfolioValueHistory, setPortfolioValueHistory] = useState<Array<{ recorded_at: string; value: string; price_change?: string; flow_change?: string }>>([]);
   const [wineCatalog, setWineCatalog] = useState<CatalogWine[]>([]);
   const [wineImageRecognitionResult, setWineImageRecognitionResult] = useState<WineImageRecognitionResult | null>(null);
   const [selectedWineImageCandidate, setSelectedWineImageCandidate] = useState<WineImageRecognitionCandidate | null>(null);
@@ -1977,7 +1978,7 @@ export function App() {
   }
 
   async function loadPortfolioValueHistory() {
-    setPortfolioValueHistory(await api<Array<{ recorded_at: string; value: string }>>("/api/v1/wines/value-history/portfolio"));
+    setPortfolioValueHistory(await api<Array<{ recorded_at: string; value: string; price_change?: string; flow_change?: string }>>("/api/v1/wines/value-history/portfolio"));
   }
 
   async function loadTastingArchive(offset = tastingArchiveOffset) {
@@ -6580,6 +6581,8 @@ export function App() {
       ...point,
       timestampMs: new Date(point.recorded_at).getTime(),
       numericValue: Number(point.value),
+      priceChange: Number(point.price_change || 0),
+      flowChange: Number(point.flow_change || 0),
     }))
     .filter((point) => Number.isFinite(point.timestampMs) && Number.isFinite(point.numericValue))
     .sort((first, second) => first.timestampMs - second.timestampMs);

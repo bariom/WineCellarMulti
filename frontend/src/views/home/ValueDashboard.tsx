@@ -15,7 +15,7 @@ type ValueGroup = { label: string; value: number; bottles?: number };
 type ValueDashboardProps = {
   locale: Locale;
   cellarStats: { missingValue: number; sharedBottles: number; valueSplit: CellarValueSplit };
-  portfolioValuePoints: Array<{ recorded_at: string; timestampMs: number; numericValue: number }>;
+  portfolioValuePoints: Array<{ recorded_at: string; timestampMs: number; numericValue: number; priceChange?: number; flowChange?: number }>;
   applyQuickWineFilter: (filter: QuickWineFilter) => void;
   valueByCanonicalType: Array<ValueGroup & { bottles: number }>;
   valueByRegion: ValueGroup[];
@@ -100,6 +100,18 @@ export default function ValueDashboard({
   const trendFirst = trendPoints[0];
   const trendLast = trendPoints[trendPoints.length - 1];
   const trendDelta = trendFirst && trendLast && trendPoints.length >= 2 ? trendLast.numericValue - trendFirst.numericValue : null;
+  // Why it moved: each change after the first point is either prices (the same bottles
+  // revalued) or bottles coming in and going out. The two add up to the period's change.
+  const periodChanges = trendPoints.slice(1);
+  const priceDelta = periodChanges.reduce((sum, point) => sum + (point.priceChange || 0), 0);
+  const flowDelta = periodChanges.reduce((sum, point) => sum + (point.flowChange || 0), 0);
+  // The same start, moved by prices only: the gap to the real line is what came in or went out.
+  let priceOnly = trendFirst?.numericValue ?? 0;
+  const priceOnlyPoints = trendPoints.map((point, index) => {
+    if (index > 0) priceOnly += point.priceChange || 0;
+    return { timestampMs: point.timestampMs, value: priceOnly };
+  });
+  const hasFlows = periodChanges.some((point) => Math.abs(point.flowChange || 0) >= 0.5);
 
   const groups: ValueGroup[] = dimension === "region" ? valueByRegion : valueByProducer;
   const groupsTotal = groups.reduce((sum, item) => sum + item.value, 0);
@@ -187,6 +199,20 @@ export default function ValueDashboard({
           <div>
             <h2>{it ? "Andamento nel tempo" : "Over time"}</h2>
             {trendDelta !== null ? <strong className={trendDelta < 0 ? "negative" : "positive"}>{signedMoney(trendDelta)} {it ? "nel periodo" : "over the period"}</strong> : null}
+            {trendDelta !== null ? (
+              <ul className="value-trend-causes" aria-label={it ? "Da cosa dipende" : "What it comes from"}>
+                <li data-cause="price">
+                  <i aria-hidden="true" />
+                  <span>{it ? "Prezzi" : "Prices"}</span>
+                  <b className={priceDelta < 0 ? "negative" : "positive"}>{signedMoney(priceDelta)}</b>
+                </li>
+                <li data-cause="flow">
+                  <i aria-hidden="true" />
+                  <span>{it ? "Bottiglie entrate e uscite" : "Bottles in and out"}</span>
+                  <b className={flowDelta < 0 ? "negative" : "positive"}>{signedMoney(flowDelta)}</b>
+                </li>
+              </ul>
+            ) : null}
           </div>
           <div className="value-segmented" role="group" aria-label={it ? "Periodo" : "Period"}>
             {periodButton("3", it ? "3 mesi" : "3 months")}
@@ -204,6 +230,9 @@ export default function ValueDashboard({
                 height={282}
                 mobileHeight={206}
                 points={trendPoints.map((point) => ({ timestampMs: point.timestampMs, value: point.numericValue }))}
+                primaryLabel={it ? "Valore" : "Value"}
+                secondaryPoints={hasFlows ? priceOnlyPoints : []}
+                secondaryLabel={it ? "Solo prezzi" : "Prices only"}
               />
             </div>
           </Suspense>
@@ -212,7 +241,10 @@ export default function ValueDashboard({
         )}
         <small className="value-caption">
           {trendFirst && trendLast ? `${it ? "Rilevazioni dal" : "Records from"} ${formatDisplayDate(trendFirst.recorded_at)} ${it ? "al" : "to"} ${formatDisplayDate(trendLast.recorded_at)} · ` : ""}
-          {it ? "sulle tue quote, con le quantità attuali" : "on your shares, at current quantities"}
+          {it
+            ? "sulle tue quote, con le bottiglie presenti a ogni data"
+            : "on your shares, with the bottles held at each date"}
+          {hasFlows ? (it ? " · tratteggio: solo variazioni di prezzo, a bottiglie invariate" : " · dashed: price changes only, with the same bottles") : ""}
         </small>
       </section>
 

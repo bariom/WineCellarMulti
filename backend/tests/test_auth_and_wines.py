@@ -11110,3 +11110,60 @@ def test_cellar_assistant_feedback_is_kept_for_the_app_admin_only(monkeypatch):
     assert user_client.post(
         "/api/v1/ai/cellar-assistant/feedback", json={"rating": "up", "question": "?", "answer": "!"}
     ).status_code == 402
+
+
+def test_portfolio_history_splits_each_change_into_prices_and_bottles_in_or_out():
+    from datetime import timedelta
+
+    from app.models.wine import WineStockMovement, WineValueHistory
+
+    client = TestClient(app)
+    assert register(client).status_code == 201
+    today = datetime.now(UTC).date()
+    bought, revalued, drunk = (today - timedelta(days=days) for days in (30, 20, 10))
+    created = client.post(
+        "/api/v1/wines",
+        json={"name": "Flow test", "quantity": 2, "price": 100, "order_date": bought.isoformat()},
+    )
+    assert created.status_code == 201, created.text
+    wine_id = uuid.UUID(created.json()["id"])
+    with TestingSessionLocal() as db:
+        wine = db.get(Wine, wine_id)
+        assert wine is not None
+        db.add(
+            WineValueHistory(
+                wine_id=wine_id,
+                value=Decimal("120"),
+                currency="CHF",
+                recorded_at=datetime.combine(revalued, datetime.min.time(), tzinfo=UTC),
+            )
+        )
+        db.add(
+            WineStockMovement(
+                wine_id=wine_id,
+                household_id=wine.household_id,
+                movement_type="consumption",
+                quantity_delta=-1,
+                occurred_on=drunk,
+            )
+        )
+        wine.quantity = 1
+        wine.current_value = Decimal("120")
+        db.commit()
+
+    points = client.get("/api/v1/wines/value-history/portfolio?currency=CHF").json()
+    summary = [
+        (
+            point["recorded_at"][:10],
+            Decimal(str(point["value"])),
+            Decimal(str(point["price_change"])),
+            Decimal(str(point["flow_change"])),
+        )
+        for point in points
+    ]
+    # Bought two at 100, revalued to 120 (+40 from prices), one drunk (-120 out).
+    assert summary == [
+        (bought.isoformat(), 200, 0, 0),
+        (revalued.isoformat(), 240, 40, 0),
+        (drunk.isoformat(), 120, 0, -120),
+    ]

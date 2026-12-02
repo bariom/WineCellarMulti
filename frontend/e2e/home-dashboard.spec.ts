@@ -225,3 +225,41 @@ test("value by type opens the cellar filtered by the chosen type", async ({ page
   await expect(page.locator(".value-composition")).toHaveCount(0);
   await expect(page.getByText(wine.name).first()).toBeVisible();
 });
+
+// Bought, revalued, more bottles in, some drunk: the change of the period is split by cause.
+const valueHistory = [
+  { recorded_at: "2026-09-01T12:00:00Z", value: "1000.00", price_change: "0", flow_change: "0" },
+  { recorded_at: "2026-10-01T12:00:00Z", value: "1100.00", price_change: "100.00", flow_change: "0" },
+  { recorded_at: "2026-10-15T12:00:00Z", value: "1400.00", price_change: "0", flow_change: "300.00" },
+  { recorded_at: "2026-11-20T12:00:00Z", value: "1250.00", price_change: "50.00", flow_change: "-200.00" },
+];
+
+for (const [width, height] of [[360, 800], [390, 844], [1440, 900]] as const) {
+  test(`value over time says how much came from prices and how much from bottles in and out (${width})`, async ({ page }, testInfo) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.clock.setFixedTime(new Date("2026-12-02T10:00:00Z"));
+    await page.setViewportSize({ width, height });
+    await mockApi(page, [], false, memberships, [wine], { ...session, dashboard_focus: "value" });
+    await page.addInitScript((history) => {
+      const original = window.fetch;
+      window.fetch = async (input, init) => String(input).includes("/value-history/portfolio")
+        ? new Response(JSON.stringify(history), { headers: { "Content-Type": "application/json" } })
+        : original(input, init);
+    }, valueHistory);
+    await page.goto("/");
+    const trend = page.locator(".value-trend");
+    await trend.getByRole("button", { name: "Tutto" }).click();
+    await expect(trend).toContainText("+CHF 250 nel periodo");
+    const causes = trend.getByRole("list", { name: "Da cosa dipende" });
+    await expect(causes.locator('[data-cause="price"]')).toContainText("Prezzi+CHF 150");
+    await expect(causes.locator('[data-cause="flow"]')).toContainText("Bottiglie entrate e uscite+CHF 100");
+    await expect(trend).toContainText("tratteggio: solo variazioni di prezzo");
+    // From the last revaluation only: prices, nothing in or out.
+    await trend.getByRole("button", { name: "3 mesi" }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    const box = (await causes.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    await trend.scrollIntoViewIfNeeded();
+    await trend.screenshot({ path: testInfo.outputPath(`value-causes-${width}.png`) });
+  });
+}

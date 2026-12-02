@@ -28168,3 +28168,46 @@ body,
     text-align: left;
   }
 }
+
+/* Value over time: what the period's change comes from, prices or bottles in and out. */
+.value-trend-causes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+}
+
+.value-trend-causes li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-muted);
+  font-weight: 650;
+}
+
+.value-trend-causes b {
+  font-variant-numeric: tabular-nums;
+}
+
+.value-trend-causes .positive { color: var(--drink-ideal); }
+.value-trend-causes .negative { color: var(--danger); }
+
+.value-trend-causes i {
+  flex: none;
+  display: block;
+  width: 16px;
+  height: 0;
+  border-top: 2px dashed color-mix(in srgb, var(--accent) 72%, var(--text-muted));
+}
+
+.value-trend-causes li[data-cause="flow"] i {
+  width: 8px;
+  height: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--primary);
+}
