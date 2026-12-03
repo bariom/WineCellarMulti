@@ -233,3 +233,29 @@ test("an answer read aloud shows the speaking panel and can be interrupted", asy
   await speaking.getByRole("button", { name: "Interrompi" }).click();
   await expect(speaking).toHaveCount(0);
 });
+
+// On a slow connection the assistant opens disabled until the AI settings arrive: the
+// question asked on the home must wait for it, not be dropped (it opened empty in CI).
+test("a home question survives AI settings that arrive late", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page, [], true, memberships, [wine], subscribed);
+  await answerAssistantQuestions(page);
+  await page.addInitScript(() => {
+    const previous = window.fetch;
+    window.fetch = async (input, init) => {
+      const path = new URL(String(input instanceof Request ? input.url : input), location.href).pathname;
+      if (path === "/api/v1/ai/settings" && (!init?.method || init.method === "GET")) {
+        await new Promise((resolve) => window.setTimeout(resolve, 2500));
+      }
+      return previous(input, init);
+    };
+  });
+  await page.goto("/");
+  const ask = page.getByRole("search", { name: "Chiedi all'assistente della cantina" });
+  await ask.getByRole("textbox", { name: "Chiedi alla tua cantina" }).fill("Quali vini sono al picco");
+  await ask.getByRole("button", { name: "Chiedi" }).click();
+  const conversation = page.getByRole("region", { name: "Conversazione con l'assistente" });
+  await expect(conversation.locator("li.is-user")).toHaveText("Quali vini sono al picco", { timeout: 15_000 });
+  await expect(conversation).toContainText("Il Nebbiolo di Test 2019 è al picco.");
+  expect(await page.evaluate(() => sessionStorage.getItem("asked"))).toContain("Quali vini sono al picco");
+});

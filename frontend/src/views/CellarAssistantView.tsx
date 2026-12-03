@@ -767,13 +767,16 @@ export default function CellarAssistantView({
     await send(text);
   }
 
-  // Send a question from the home once, even when effects run twice (development).
+  // Send a question from the home once, even when effects run twice (development). The
+  // assistant opens disabled until the AI settings arrive: wait for it to be ready instead
+  // of marking the question sent while send() would drop it (a slow phone lost it).
   const sentQuestionRef = useRef<number | null>(null);
   useEffect(() => {
     if (!initialQuestion?.text.trim() || sentQuestionRef.current === initialQuestion.id) return;
+    if (disabled || busy || listening) return;
     sentQuestionRef.current = initialQuestion.id;
     void send(initialQuestion.text);
-  }, [initialQuestion?.id]);
+  }, [initialQuestion?.id, disabled, busy, listening]);
 
   function sendCommand(commandText: string) {
     return api<CellarCommandResult>("/api/v1/ai/cellar-commands", {
