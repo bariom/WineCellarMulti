@@ -162,93 +162,154 @@
 
 :root .market-offers-view .market-offers-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 18px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* One wine on offer: the bottle on a stage in the wine's colour and who the wine is, then a
+   band with the offer (price, merchant, market, end date) and one row of actions. */
 .market-offer-card {
+  --offer-tone: var(--primary);
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  /* Affinity, wine and price, other offers, then the action pushed to the bottom. */
-  grid-template-rows: auto auto auto 1fr;
-  gap: 12px 16px;
+  grid-template-columns: minmax(0, 1fr);
+  /* The wine stretches, so the offer band and the actions line up across a row of cards. */
+  grid-template-rows: 1fr;
+  grid-auto-rows: auto;
   min-width: 0;
-  padding: 18px;
-  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
-  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border));
+  border-radius: 20px;
+  background: var(--surface-raised, var(--surface));
+  box-shadow: 0 16px 36px -28px color-mix(in srgb, var(--text) 50%, transparent);
+  transition: border-color 180ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+
+.market-offer-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 46%, var(--border));
+  box-shadow: 0 24px 46px -28px color-mix(in srgb, var(--text) 55%, transparent);
+  transform: translateY(-2px);
+}
+
+.market-offer-card.tone-red { --offer-tone: #7a1f2e; }
+.market-offer-card.tone-white { --offer-tone: #c2a13f; }
+.market-offer-card.tone-rose { --offer-tone: #cf8480; }
+.market-offer-card.tone-sparkling { --offer-tone: #b9a35a; }
+.market-offer-card.tone-sweet { --offer-tone: #b5741f; }
+
+/* A special offer brokered by Vinaris: a gold thread on top and a gold offer band. */
+.market-offer-card.is-special {
+  border-color: color-mix(in srgb, var(--accent) 58%, var(--border));
+}
+
+.market-offer-card.is-special::before {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 35%, transparent));
+  content: "";
+}
+
+.market-offer-top {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  min-width: 0;
+  padding: 18px 18px 16px;
+}
+
+.market-offer-stage {
+  display: grid;
+  place-items: center;
+  height: 164px;
+  border: 1px solid color-mix(in srgb, var(--offer-tone) 16%, var(--border));
+  border-radius: 14px;
   background:
-    radial-gradient(circle at right top, color-mix(in srgb, var(--accent) 10%, transparent), transparent 50%),
-    var(--surface-raised, var(--surface));
-  box-shadow: var(--vinaris-shadow-card, none);
+    radial-gradient(ellipse at 50% 90%, color-mix(in srgb, var(--offer-tone) 30%, transparent), transparent 66%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-muted) 60%, transparent), color-mix(in srgb, var(--offer-tone) 8%, var(--surface-muted)));
+}
+
+/* The shared bottle visual names a grid area only other layouts define, and its photo needs
+   a definite track for its 100% height. */
+.market-offer-stage .key-position-bottle-visual {
+  --wine-tone: var(--offer-tone);
+  grid-area: auto;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  width: 78px;
+  height: 140px;
+  color: color-mix(in srgb, var(--offer-tone) 55%, var(--text-muted));
+}
+
+.market-offer-wine {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
 }
 
 .market-offer-affinity {
   display: grid;
-  grid-column: 1 / -1;
-  gap: 6px;
+  gap: 5px;
+  margin-bottom: 4px;
+}
+
+:root .market-offer-card .market-offer-affinity > span {
+  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:root .market-offer-card .market-offer-affinity[data-known="false"] > span {
+  color: var(--text-muted);
 }
 
 .market-offer-affinity-meter {
-  height: 6px;
+  height: 3px;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--surface-muted);
+  background: color-mix(in srgb, var(--border) 80%, transparent);
 }
 
 .market-offer-affinity-meter i {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), var(--accent));
-}
-
-:root .market-offer-card .market-offer-affinity > span {
-  color: var(--accent);
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: none;
-}
-
-.market-offer-affinity[data-known="false"] > span {
-  color: var(--text-muted);
-}
-
-.market-offer-wine {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 50%, transparent), var(--accent));
 }
 
 .market-offer-wine h2 {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
   margin: 0;
   color: var(--text);
-  font: 500 1.2rem / 1.2 var(--font-display);
+  font: 500 1.3rem / 1.18 var(--font-display);
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 
 .market-offer-wine p {
-  margin: 0;
+  margin: 2px 0 0;
   color: var(--text);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+  line-height: 1.35;
 }
 
 .market-offer-wine small {
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
 }
 
 .market-offer-badges {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 :root .market-offer-card .market-offer-badges span {
@@ -256,58 +317,93 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
 }
 
 :root .market-offer-card .market-offer-badges span.is-curated {
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+:root .market-offer-card .market-offer-badges span.is-special {
+  border-color: var(--accent);
+  color: var(--surface);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 80%, #fff 20%), var(--accent));
+}
+
+/* The offer band: price and VAT on the left; merchant, market and end date on the right. */
+.market-offer-deal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px 16px;
+  min-width: 0;
+  padding: 14px 18px;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 16%, var(--border));
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface-muted));
+}
+
+.market-offer-card.is-special .market-offer-deal {
+  border-top-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 17%, var(--surface)), color-mix(in srgb, var(--accent) 6%, var(--surface)));
 }
 
 .market-offer-price {
   display: grid;
-  justify-items: end;
-  align-content: start;
-  gap: 2px;
-  text-align: right;
+  align-content: end;
+  gap: 3px;
+  /* Room for the VAT line even when an offer does not state it: every band the same height. */
+  min-height: 3.1rem;
 }
 
 .market-offer-price strong {
   color: var(--accent);
-  font-size: 1.45rem;
-  font-variant-numeric: tabular-nums;
+  font: 500 1.8rem / 1 var(--font-display);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.01em;
   white-space: nowrap;
 }
 
-:root .market-offer-card .market-offer-price > a,
-:root .market-offer-card .market-offer-price > span {
-  max-width: 150px;
+.market-offer-where {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+  text-align: right;
+}
+
+.market-offer-source {
   overflow: hidden;
+  max-width: 100%;
+  margin: 0;
   color: var(--text);
-  font-size: 0.82rem;
-  letter-spacing: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
   text-overflow: ellipsis;
-  text-transform: none;
   white-space: nowrap;
 }
 
-.market-offer-price > a {
-  text-decoration: underline;
-  text-underline-offset: 2px;
+.market-offer-card.is-special .market-offer-source {
+  color: var(--accent);
 }
 
-.market-offer-price small {
+.market-offer-meta {
+  margin: 0;
   color: var(--text-muted);
-  font-size: 0.74rem;
+  font-size: 0.76rem;
+  white-space: nowrap;
 }
 
-:root .market-offer-card .market-offer-price .market-offer-market {
-  color: var(--text);
-  font-weight: 700;
+.market-offer-meta > span + span::before {
+  margin: 0 5px;
+  content: "·";
 }
 
 .market-offer-others {
@@ -323,7 +419,7 @@
   border: 0;
   color: var(--accent);
   background: none;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -356,20 +452,26 @@
   white-space: nowrap;
 }
 
+:root .market-offer-card .market-offer-others li > a {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .market-offer-others li small {
   color: var(--text-muted);
 }
 
+/* One row: where the offer is taken, and the wishlist beside it. */
 .market-offer-actions {
   display: flex;
-  flex-wrap: wrap;
-  grid-column: 1 / -1;
-  align-self: end;
-  justify-content: flex-end;
+  align-items: stretch;
   gap: 8px;
+  min-width: 0;
+  padding: 14px 18px 18px;
 }
 
-/* The merchant's page is where the offer is bought: a full button, not a small link. */
 .market-offer-go {
   display: inline-flex;
   flex: 1 1 auto;
@@ -377,16 +479,15 @@
   justify-content: center;
   gap: 8px;
   min-width: 0;
-  max-width: 100%;
-  min-height: 38px;
-  padding: 7px 14px;
+  min-height: 44px;
+  padding: 8px 14px;
   border-radius: var(--radius-control);
   color: var(--primary-contrast);
   background: var(--primary);
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   font-weight: 750;
   text-decoration: none;
-  box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--primary) 70%, transparent);
+  box-shadow: 0 8px 16px -10px color-mix(in srgb, var(--primary) 75%, transparent);
   transition: background 160ms ease, box-shadow 180ms ease;
 }
 
@@ -411,16 +512,27 @@
   outline-offset: 2px;
 }
 
-:root .market-offer-card .market-offer-others li > a {
-  color: var(--accent);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+:root .market-offer-card .market-offer-save {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 0.86rem;
+  font-weight: 750;
+  white-space: nowrap;
 }
 
-.market-offer-list-choice {
+:root .market-offer-card .market-offer-save:only-child {
+  flex: 1 1 auto;
+}
+
+.market-offer-actions.market-offer-list-choice {
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
 }
 
@@ -432,53 +544,40 @@
 }
 
 @media (max-width: 420px) {
+  .market-offer-top {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px 16px 14px;
+  }
+
+  .market-offer-stage {
+    height: 136px;
+  }
+
+  .market-offer-stage .key-position-bottle-visual {
+    width: 62px;
+    height: 114px;
+  }
+
+  .market-offer-wine h2 {
+    font-size: 1.18rem;
+  }
+
+  .market-offer-deal {
+    padding: 12px 16px;
+  }
+
+  .market-offer-actions {
+    padding: 12px 16px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
   .market-offer-card {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
+    transition: none;
   }
 
-  .market-offer-price {
-    justify-items: start;
-    text-align: left;
+  .market-offer-card:hover {
+    transform: none;
   }
-
-  .market-offer-actions :is(button, .market-offer-go) {
-    width: 100%;
-  }
-}
-
-/* A special offer brokered by Vinaris: a gold badge, and a contact in place of the merchant. */
-:root .market-offer-card .market-offer-badges span.is-special {
-  border-color: var(--accent);
-  color: var(--surface);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 80%, #fff 20%), var(--accent));
-}
-
-.market-offer-contact {
-  display: grid;
-  grid-column: 1 / -1;
-  gap: 2px;
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
-  border-radius: 12px;
-  color: var(--text);
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-  text-decoration: none;
-}
-
-.market-offer-contact strong {
-  color: var(--accent);
-  font-size: 0.92rem;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.market-offer-contact small {
-  color: var(--text-muted);
-  font-size: 0.78rem;
-}
-
-.market-offer-contact:hover strong,
-.market-offer-contact:focus-visible strong {
-  text-decoration-thickness: 2px;
 }

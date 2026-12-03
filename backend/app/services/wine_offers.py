@@ -17,13 +17,15 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, func, or_, select, tuple_
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentContext
 from app.models import SharedWineIdentity, SharedWineOffer, Wine, WishlistItem
+from app.models.wine_catalog import WinePhotoLibraryEntry
 from app.services.shared_wine_data import identity_key, identity_parts, normalize_format
 from app.services.taste_profiles import calculate_wishlist_taste_match
+from app.services.wine_photo_library import library_photo_path, normalize_photo_identity
 
 MAX_VALIDITY_DAYS = 180
 OFFERS_PER_WINE = 20
@@ -315,7 +317,48 @@ def _market_wine(offer: SharedWineOffer, identity: SharedWineIdentity) -> dict:
         "region": offer.region,
         "appellation": offer.appellation,
         "country": offer.country,
+        "photo_thumbnail_url": "",
+        "photo_detail_url": "",
     }
+
+
+def add_library_photos(db: Session, wines: list[dict]) -> None:
+    """Give each wine the bottle of the shared photo library for its name and producer.
+
+    These photos are shared catalog assets, independent of any private cellar. One query
+    covers the whole list; the newest photo of an identity wins.
+    """
+    wanted = {
+        (normalize_photo_identity(wine["name"]), normalize_photo_identity(wine["producer"]))
+        for wine in wines
+        if wine["name"].strip() and wine["producer"].strip()
+    }
+    if not wanted:
+        return
+    photos: dict[tuple[str, str], WinePhotoLibraryEntry] = {}
+    for photo in db.scalars(
+        select(WinePhotoLibraryEntry)
+        .where(
+            tuple_(
+                WinePhotoLibraryEntry.normalized_name,
+                WinePhotoLibraryEntry.normalized_producer,
+            ).in_(sorted(wanted))
+        )
+        .order_by(WinePhotoLibraryEntry.created_at.desc(), WinePhotoLibraryEntry.id.desc())
+    ):
+        key = (photo.normalized_name, photo.normalized_producer)
+        if key not in photos and library_photo_path(photo, "thumbnail").is_file():
+            photos[key] = photo
+    for wine in wines:
+        found = photos.get(
+            (normalize_photo_identity(wine["name"]), normalize_photo_identity(wine["producer"]))
+        )
+        if found is None:
+            continue
+        base = f"/api/v1/wines/photo/library/{found.id}"
+        wine["photo_thumbnail_url"] = f"{base}/thumbnail?v={found.photo_version}"
+        if library_photo_path(found, "detail").is_file():
+            wine["photo_detail_url"] = f"{base}/detail?v={found.photo_version}"
 
 
 def market_offers(db: Session, context: CurrentContext, *, limit: int = 80) -> list[dict]:
@@ -359,6 +402,7 @@ def market_offers(db: Session, context: CurrentContext, *, limit: int = 80) -> l
             group["offers"].append(offer_payload(offer, context))
     if not groups:
         return []
+    add_library_photos(db, [group["wine"] for group in groups.values()])
 
     wishlist_keys = set()
     for item in db.scalars(

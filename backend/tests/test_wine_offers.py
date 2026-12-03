@@ -516,3 +516,36 @@ def test_an_admin_corrects_an_offer_already_on_the_market():
     community_url = f"/api/v1/admin/wine-offers/{community['id']}"
     assert admin.patch(community_url, json={"special": True}).status_code == 422
     assert swiss.patch(url, json={"price": 1}).status_code == 403
+
+
+def test_market_offers_carry_the_bottle_from_the_shared_photo_library():
+    from app.models.wine_catalog import WinePhotoLibraryEntry
+    from app.services.wine_photo_library import library_photo_path
+
+    admin, _ = _user("admin@example.com")
+    _make_admin("admin@example.com")
+    swiss, _ = _user("swiss@example.com")
+    batch = {"market_country": "CH", "merchant_name": "Enoteca Centrale", "rows": _curated_rows()}
+    assert admin.post("/api/v1/admin/wine-offers", json=batch).status_code == 201
+    with harness.TestingSessionLocal() as db:
+        photo = WinePhotoLibraryEntry(
+            name="Sassicaia",
+            producer="Tenuta San Guido",
+            normalized_name="sassicaia",
+            normalized_producer="tenuta san guido",
+            photo_version="v1",
+        )
+        db.add(photo)
+        db.commit()
+        photo_id = photo.id
+        thumbnail = library_photo_path(photo, "thumbnail")
+        thumbnail.parent.mkdir(parents=True, exist_ok=True)
+        thumbnail.write_bytes(b"thumbnail")
+
+    market = {e["wine"]["name"]: e["wine"] for e in swiss.get("/api/v1/wine-offers/market").json()}
+    expected = f"/api/v1/wines/photo/library/{photo_id}/thumbnail?v=v1"
+    assert market["Sassicaia"]["photo_thumbnail_url"] == expected
+    # Only the sizes on disk are offered, and a wine without a library photo has none.
+    assert market["Sassicaia"]["photo_detail_url"] == ""
+    assert market["Barolo Cannubi"]["photo_thumbnail_url"] == ""
+    assert swiss.get(expected).status_code == 200

@@ -711,7 +711,7 @@ export type WineOffer = {
 
 /** One wine on the viewer's market: offers cheapest first, and its affinity to the viewer's taste. */
 export type MarketOfferGroup = {
-  wine: { identity_id: string; name: string; producer: string; vintage: string; format: string; type: string; region: string; appellation: string; country: string };
+  wine: { identity_id: string; name: string; producer: string; vintage: string; format: string; type: string; region: string; appellation: string; country: string; photo_thumbnail_url?: string; photo_detail_url?: string };
   offers: WineOffer[];
   taste: { score: number | null; confidence: number; matching_traits: string[] };
   in_wishlist: boolean;

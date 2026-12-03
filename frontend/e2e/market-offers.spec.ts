@@ -7,7 +7,7 @@ const offer = (id: string, price: string, merchant: string, extra: Record<string
 });
 const market = [
   {
-    wine: { identity_id: "id-sassicaia", name: "Sassicaia", producer: "Tenuta San Guido", vintage: "2020", format: "75 cl", type: "Red", region: "Toscana", appellation: "Bolgheri Sassicaia DOC", country: "Italia" },
+    wine: { identity_id: "id-sassicaia", name: "Sassicaia", producer: "Tenuta San Guido", vintage: "2020", format: "75 cl", type: "Red", region: "Toscana", appellation: "Bolgheri Sassicaia DOC", country: "Italia", photo_thumbnail_url: wine.photo_thumbnail_url },
     offers: [offer("o-1", "179.00", "Enoteca Centrale", { url: "https://merchant.example/sassicaia", vat_included: true }), offer("o-2", "189.00", "Vini Lugano", { curated: false })],
     taste: { score: 0.82, confidence: 0.6, matching_traits: ["body"] }, in_wishlist: false, cellar_bottles: 0,
   },
@@ -164,6 +164,19 @@ for (const [width, height, theme] of [[360, 800, "light"], [390, 844, "dark"], [
     // Without a link there is nothing to open: no button, the merchant stays as text.
     await expect(cards.nth(1).locator(".market-offer-go")).toHaveCount(0);
     await expect(cards.nth(1).locator(".market-offer-merchant")).toHaveText("Cave du Lac");
+    // Every card shows a bottle on its stage: the library photo, or the illustration in the wine's colour.
+    await expect(cards.nth(0).locator(".market-offer-stage img")).toHaveAttribute("src", wine.photo_thumbnail_url);
+    await expect(cards.nth(1).locator(".market-offer-stage .key-position-wine-illustration")).toBeVisible();
+    for (const index of [0, 1, 2]) {
+      const stage = (await cards.nth(index).locator(".market-offer-stage").boundingBox())!;
+      const visual = (await cards.nth(index).locator(".market-offer-stage .key-position-bottle-visual > *").boundingBox())!;
+      expect(visual.y).toBeGreaterThanOrEqual(stage.y - 1);
+      expect(visual.y + visual.height).toBeLessThanOrEqual(stage.y + stage.height + 1);
+      // The offer band and the actions sit below the wine, inside the card.
+      const band = (await cards.nth(index).locator(".market-offer-deal").boundingBox())!;
+      expect(band.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
+    }
+    await expect(cards.nth(0).locator("h2")).toHaveCSS("font-family", /Newsreader/);
     // Each price says its market and, when the offer states it, whether VAT is included.
     await expect(cards.nth(0).locator(".market-offer-market")).toHaveText("Svizzera");
     await expect(cards.nth(0).locator(".offer-vat")).toHaveText("IVA incl.");

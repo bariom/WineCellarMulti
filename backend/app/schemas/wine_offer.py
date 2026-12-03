@@ -102,6 +102,9 @@ class MarketWine(BaseModel):
     region: str = ""
     appellation: str = ""
     country: str = ""
+    # The bottle from the shared photo library, when one matches the wine and producer.
+    photo_thumbnail_url: str = ""
+    photo_detail_url: str = ""
 
 
 class MarketTaste(BaseModel):

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CellarHomeBackdrop } from "../components/CellarHomeBackdrop";
+import { AppIcon } from "../components/AppIcon";
+import { KeyPositionBottleVisual } from "../components/KeyPositionCardParts";
 import { formatDisplayDate, wineTone } from "../components/panelSupport";
 import { offerMoney, specialOfferMail, vatLabel } from "../components/WishlistOffers";
 import { localizeCountry, localizeRegion } from "../domain/places";
@@ -51,11 +53,14 @@ export default function MarketOffersView({
   onOpenSettings,
   onOpenTasteProfile,
   wishlistLists = [],
+  canShowPhotos = true,
 }: {
   locale: Locale;
   marketCountry: string;
   canWrite: boolean;
   wishlistLists?: WishlistList[];
+  /** Bottle photos of the shared library need the photo permission, like elsewhere. */
+  canShowPhotos?: boolean;
   onWishlistChanged: () => void;
   onOpenSettings: () => void;
   onOpenTasteProfile?: () => void;
@@ -216,79 +221,108 @@ export default function MarketOffersView({
           const known = score !== null && group.taste.confidence >= 0.15;
           const inWishlist = group.in_wishlist || added.has(id);
           const origin = [localizeRegion(group.wine.region, locale), group.wine.appellation, localizeCountry(group.wine.country, locale)].filter(Boolean).join(" · ");
+          const tone = wineTone(group.wine.type);
+          const hasMainAction = Boolean(best.special || best.url);
           return (
-            <li key={`${id}-${group.wine.format}`} className={`market-offer-card tone-${wineTone(group.wine.type)}`}>
-              <div className="market-offer-affinity" data-known={known}>
-                <div className="market-offer-affinity-meter" aria-hidden="true"><i style={{ width: `${known ? Math.round((score || 0) * 100) : 0}%` }} /></div>
-                <span>{affinityLabel(score, group.taste.confidence, locale)}{known ? ` · ${Math.round((score || 0) * 100)}%` : ""}</span>
+            <li key={`${id}-${group.wine.format}`} className={`market-offer-card tone-${tone}${best.special ? " is-special" : ""}`}>
+              {/* The wine: its bottle on a stage in the wine's colour, then who it is and how
+                  close it is to the viewer's taste. */}
+              <div className="market-offer-top">
+                <div className={`market-offer-stage tone-${tone}`}>
+                  <KeyPositionBottleVisual
+                    photoUrl={canShowPhotos ? group.wine.photo_thumbnail_url || group.wine.photo_detail_url || "" : ""}
+                    detailUrl={canShowPhotos ? group.wine.photo_detail_url || undefined : undefined}
+                    sizes="110px"
+                    tone={tone}
+                  />
+                </div>
+                <div className="market-offer-wine">
+                  <div className="market-offer-affinity" data-known={known}>
+                    <span>{affinityLabel(score, group.taste.confidence, locale)}{known ? ` · ${Math.round((score || 0) * 100)}%` : ""}</span>
+                    <div className="market-offer-affinity-meter" aria-hidden="true"><i style={{ width: `${known ? Math.round((score || 0) * 100) : 0}%` }} /></div>
+                  </div>
+                  <h2>{group.wine.name}</h2>
+                  <p>{[group.wine.producer, group.wine.vintage, group.wine.format].filter(Boolean).join(" · ")}</p>
+                  {origin ? <small>{origin}</small> : null}
+                  <div className="market-offer-badges">
+                    {best.special ? <span className="is-special">{it ? "Offerta speciale" : "Special offer"}</span> : best.curated ? <span className="is-curated">{it ? "Selezione Vinaris" : "Vinaris selection"}</span> : <span>{it ? "Dalla community" : "From the community"}</span>}
+                    {inWishlist ? <span>{it ? "In wishlist" : "In wishlist"}</span> : null}
+                    {group.cellar_bottles ? <span>{it ? `In cantina: ${group.cellar_bottles}` : `In cellar: ${group.cellar_bottles}`}</span> : null}
+                  </div>
+                </div>
+                {/* Other merchants' prices stay with the wine, so the offer band lines up across cards. */}
+                {others.length ? (
+                  <div className="market-offer-others">
+                    <button type="button" className="market-offer-others-toggle" aria-expanded={expanded.has(id)} onClick={() => toggleExpanded(id)}>
+                      {it ? `${others.length} ${others.length === 1 ? "altra offerta" : "altre offerte"}` : `${others.length} more ${others.length === 1 ? "offer" : "offers"}`}
+                    </button>
+                    {expanded.has(id) ? (
+                      <ul>
+                        {others.map((offer) => (
+                          <li key={offer.id}>
+                            <strong>{offerMoney(offer.price, offer.currency, locale)}</strong>
+                            {offer.special ? <a href={specialOfferMail(group.wine, offer, locale)}>{it ? "Offerta speciale: contattaci" : "Special offer: contact us"}</a> : offer.url ? <a href={offer.url} target="_blank" rel="noopener noreferrer nofollow">{offer.merchant_name}</a> : <span>{offer.merchant_name}</span>}
+                            <small>{[vatLabel(offer.vat_included, locale), formatDisplayDate(offer.valid_until)].filter(Boolean).join(" · ")}</small>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
-              <div className="market-offer-wine">
-                <h2><i className={`wine-dot tone-${wineTone(group.wine.type)}`} />{group.wine.name}</h2>
-                <p>{[group.wine.producer, group.wine.vintage, group.wine.format].filter(Boolean).join(" · ")}</p>
-                {origin ? <small>{origin}</small> : null}
-                <div className="market-offer-badges">
-                  {best.special ? <span className="is-special">{it ? "Offerta speciale" : "Special offer"}</span> : best.curated ? <span className="is-curated">{it ? "Selezione Vinaris" : "Vinaris selection"}</span> : <span>{it ? "Dalla community" : "From the community"}</span>}
-                  {inWishlist ? <span>{it ? "In wishlist" : "In wishlist"}</span> : null}
-                  {group.cellar_bottles ? <span>{it ? `In cantina: ${group.cellar_bottles}` : `In cellar: ${group.cellar_bottles}`}</span> : null}
+              {/* The offer itself: the price with its VAT, and where, in which market, until when. */}
+              <div className="market-offer-deal">
+                <div className="market-offer-price">
+                  <strong>{offerMoney(best.price, best.currency, locale)}</strong>
+                  {vatLabel(best.vat_included, locale) ? <small className="offer-vat" data-included={String(best.vat_included)}>{vatLabel(best.vat_included, locale)}</small> : null}
+                </div>
+                <div className="market-offer-where">
+                  {best.special
+                    ? <p className="market-offer-source">{it ? "Riservata Vinaris" : "Vinaris reserve"}</p>
+                    : <p className="market-offer-source market-offer-merchant">{best.merchant_name}</p>}
+                  <p className="market-offer-meta">
+                    {best.market_country ? <span className="market-offer-market" title={it ? "Mercato dell'offerta" : "Market of the offer"}>{valuationMarketLabel(best.market_country, locale)}</span> : null}
+                    <span>{it ? `fino al ${formatDisplayDate(best.valid_until)}` : `until ${formatDisplayDate(best.valid_until)}`}</span>
+                  </p>
                 </div>
               </div>
-              <div className="market-offer-price">
-                <strong>{offerMoney(best.price, best.currency, locale)}</strong>
-                {vatLabel(best.vat_included, locale) ? <small className="offer-vat" data-included={String(best.vat_included)}>{vatLabel(best.vat_included, locale)}</small> : null}
-                {best.special ? null : <span className="market-offer-merchant">{best.merchant_name}</span>}
-                {best.market_country ? <small className="market-offer-market" title={it ? "Mercato dell'offerta" : "Market of the offer"}>{valuationMarketLabel(best.market_country, locale)}</small> : null}
-                <small>{it ? `Fino al ${formatDisplayDate(best.valid_until)}` : `Until ${formatDisplayDate(best.valid_until)}`}</small>
-              </div>
-              {best.special ? (
-                <a className="market-offer-contact" href={specialOfferMail(group.wine, best, locale)}>
-                  <strong>{it ? "Contattaci per usufruire di questa offerta" : "Contact us to take up this offer"}</strong>
-                  <small>{it ? "Un'offerta riservata che Vinaris ti procura: scrivici e ti diamo i dettagli." : "A reserved offer Vinaris obtains for you: write to us for the details."}</small>
-                </a>
-              ) : null}
-              {/* Always present, so every card has the same rows and the action sits at the bottom. */}
-              <div className="market-offer-others">
-              {others.length ? (
-                <>
-                  <button type="button" className="market-offer-others-toggle" aria-expanded={expanded.has(id)} onClick={() => toggleExpanded(id)}>
-                    {it ? `${others.length} ${others.length === 1 ? "altra offerta" : "altre offerte"}` : `${others.length} more ${others.length === 1 ? "offer" : "offers"}`}
-                  </button>
-                  {expanded.has(id) ? (
-                    <ul>
-                      {others.map((offer) => (
-                        <li key={offer.id}>
-                          <strong>{offerMoney(offer.price, offer.currency, locale)}</strong>
-                          {offer.special ? <a href={specialOfferMail(group.wine, offer, locale)}>{it ? "Offerta speciale: contattaci" : "Special offer: contact us"}</a> : offer.url ? <a href={offer.url} target="_blank" rel="noopener noreferrer nofollow">{offer.merchant_name}</a> : <span>{offer.merchant_name}</span>}
-                          <small>{[vatLabel(offer.vat_included, locale), formatDisplayDate(offer.valid_until)].filter(Boolean).join(" · ")}</small>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </>
-              ) : null}
-              </div>
-              {/* The merchant's page is where the offer is bought: the card's main action. */}
+              {/* One row of actions: where the offer is taken (the merchant's page, or Vinaris
+                  for a special offer), and the wishlist beside it. */}
               {canWrite && choosing === id && !inWishlist ? (
-                  <div className="market-offer-actions market-offer-list-choice" role="group" aria-label={it ? "In quale wishlist?" : "Which wishlist?"}>
-                    <span>{it ? "In quale wishlist?" : "Which wishlist?"}</span>
-                    {wishlistLists.map((list) => (
-                      <button key={list.id} type="button" className="compact" disabled={adding === id} onClick={() => void addToWishlist(group, list.id)}>{list.name}</button>
-                    ))}
-                    <button type="button" className="secondary compact" onClick={() => setChoosing("")}>{it ? "Annulla" : "Cancel"}</button>
-                  </div>
-              ) : canWrite || (best.url && !best.special) ? (
-                  <div className="market-offer-actions">
-                    {best.url && !best.special ? (
-                      <a className="market-offer-go" href={best.url} target="_blank" rel="noopener noreferrer nofollow">
-                        <span>{it ? `Vai all'offerta su ${best.merchant_name}` : `Go to the offer at ${best.merchant_name}`}</span>
-                        <b aria-hidden="true">↗</b>
-                      </a>
-                    ) : null}
-                    {canWrite ? (
-                      <button type="button" className={inWishlist || (best.url && !best.special) ? "secondary compact" : "compact"} disabled={inWishlist || adding === id} aria-haspopup={wishlistLists.length > 1 ? "true" : undefined} onClick={() => { if (wishlistLists.length > 1) setChoosing(id); else void addToWishlist(group, wishlistLists[0]?.id); }}>
-                        {inWishlist ? (it ? "Già in wishlist" : "Already in wishlist") : adding === id ? (it ? "Aggiunta…" : "Adding…") : (it ? "Aggiungi alla wishlist" : "Add to wishlist")}
-                      </button>
-                    ) : null}
-                  </div>
+                <div className="market-offer-actions market-offer-list-choice" role="group" aria-label={it ? "In quale wishlist?" : "Which wishlist?"}>
+                  <span>{it ? "In quale wishlist?" : "Which wishlist?"}</span>
+                  {wishlistLists.map((list) => (
+                    <button key={list.id} type="button" className="compact" disabled={adding === id} onClick={() => void addToWishlist(group, list.id)}>{list.name}</button>
+                  ))}
+                  <button type="button" className="secondary compact" onClick={() => setChoosing("")}>{it ? "Annulla" : "Cancel"}</button>
+                </div>
+              ) : canWrite || hasMainAction ? (
+                <div className="market-offer-actions">
+                  {best.special ? (
+                    <a className="market-offer-go" href={specialOfferMail(group.wine, best, locale)} aria-label={it ? "Contattaci per usufruire di questa offerta" : "Contact us to take up this offer"}>
+                      <span>{it ? "Richiedi a Vinaris" : "Ask Vinaris"}</span>
+                      <b aria-hidden="true">✉</b>
+                    </a>
+                  ) : best.url ? (
+                    <a className="market-offer-go" href={best.url} target="_blank" rel="noopener noreferrer nofollow" aria-label={it ? `Vai all'offerta su ${best.merchant_name}` : `Go to the offer at ${best.merchant_name}`}>
+                      <span>{it ? "Vai all'offerta" : "Go to the offer"}</span>
+                      <b aria-hidden="true">↗</b>
+                    </a>
+                  ) : null}
+                  {canWrite ? (
+                    <button
+                      type="button"
+                      className={`market-offer-save${hasMainAction || inWishlist ? " secondary" : ""}`}
+                      disabled={inWishlist || adding === id}
+                      aria-haspopup={wishlistLists.length > 1 ? "true" : undefined}
+                      aria-label={inWishlist ? (it ? "Già in wishlist" : "Already in wishlist") : adding === id ? (it ? "Aggiunta…" : "Adding…") : (it ? "Aggiungi alla wishlist" : "Add to wishlist")}
+                      onClick={() => { if (wishlistLists.length > 1) setChoosing(id); else void addToWishlist(group, wishlistLists[0]?.id); }}
+                    >
+                      <AppIcon name="wishlist" />
+                      <span>{inWishlist ? (it ? "In wishlist" : "In wishlist") : adding === id ? (it ? "Aggiunta…" : "Adding…") : hasMainAction ? "Wishlist" : (it ? "Aggiungi alla wishlist" : "Add to wishlist")}</span>
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
             </li>
           );

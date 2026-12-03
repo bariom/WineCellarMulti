@@ -10653,6 +10653,7 @@ export function App() {
             onOpenSettings={() => { toggleSettingsView(); setSettingsTab("profile"); }}
             onOpenTasteProfile={isRestaurant ? undefined : () => openFeature("taste")}
             wishlistLists={wishlistLists}
+            canShowPhotos={canAccessWinePhotos}
           /></Suspense> : null}
 
           {activeView === "intelligence" && !isRestaurant ? (
