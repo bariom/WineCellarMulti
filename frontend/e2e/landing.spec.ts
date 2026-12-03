@@ -176,7 +176,9 @@ for (const locale of ["it", "en"] as const) {
       if ([390, 1440].includes(viewport.width)) {
         await page.screenshot({ path: testInfo.outputPath(`landing-${locale}-${viewport.width}.png`) });
         await page.screenshot({ path: testInfo.outputPath(`full-landing-${locale}-${viewport.width}.png`), fullPage: true });
-        if (viewport.width === 390) await expect(page).toHaveScreenshot(`landing-${locale}-compact.png`, { fullPage: true, animations: "disabled" });
+        // The page shows downscaled product screenshots, whose resampling varies by a few
+        // hundred pixels between runs (743 of 5.8 million seen); a layout change moves far more.
+        if (viewport.width === 390) await expect(page).toHaveScreenshot(`landing-${locale}-compact.png`, { fullPage: true, animations: "disabled", maxDiffPixels: 1500 });
       }
       if (viewport.width < 1161) await page.getByRole("button", { name: locale === "it" ? "Apri menu" : "Open menu" }).click();
       const nav = page.locator("#marketing-navigation").getByRole("navigation");
