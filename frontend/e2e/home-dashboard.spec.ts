@@ -269,3 +269,27 @@ for (const [width, height] of [[360, 800], [390, 844], [1440, 900]] as const) {
     await trend.screenshot({ path: testInfo.outputPath(`value-causes-${width}.png`) });
   });
 }
+
+// "Bere bene oggi" on phones: tonight's bottle centred inside its box.
+test("tonight's pick fits a phone", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await mockApi(page, [], false, memberships, [wine, { ...wine, id: "wine-white", name: "Ombra Bianca", type: "White" }], { ...session, dashboard_focus: "daily" });
+  await page.goto("/");
+  const visual = page.locator(".daily-board-pick-visual");
+  await expect(visual).toBeVisible();
+  for (const width of [360, 390, 412, 430]) {
+    await page.setViewportSize({ width, height: 900 });
+    const box = (await visual.boundingBox())!;
+    const bottle = (await visual.locator(".key-position-bottle-visual").boundingBox())!;
+    const image = (await visual.locator("img").boundingBox())!;
+    expect(Math.abs(bottle.x + bottle.width / 2 - (box.x + box.width / 2))).toBeLessThan(2);
+    expect(image.y).toBeGreaterThanOrEqual(box.y - 1);
+    expect(image.y + image.height).toBeLessThanOrEqual(box.y + box.height + 1);
+    const copy = (await page.locator(".daily-board-pick-copy").boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(copy.y);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    if (width === 412) {
+      await page.locator(".daily-board-pick").screenshot({ path: testInfo.outputPath("pick-412.png") });
+    }
+  }
+});
