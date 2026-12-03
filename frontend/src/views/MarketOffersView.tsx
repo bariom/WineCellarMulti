@@ -235,7 +235,7 @@ export default function MarketOffersView({
               <div className="market-offer-price">
                 <strong>{offerMoney(best.price, best.currency, locale)}</strong>
                 {vatLabel(best.vat_included, locale) ? <small className="offer-vat" data-included={String(best.vat_included)}>{vatLabel(best.vat_included, locale)}</small> : null}
-                {best.special ? null : best.url ? <a href={best.url} target="_blank" rel="noopener noreferrer nofollow">{best.merchant_name}</a> : <span>{best.merchant_name}</span>}
+                {best.special ? null : <span className="market-offer-merchant">{best.merchant_name}</span>}
                 {best.market_country ? <small className="market-offer-market" title={it ? "Mercato dell'offerta" : "Market of the offer"}>{valuationMarketLabel(best.market_country, locale)}</small> : null}
                 <small>{it ? `Fino al ${formatDisplayDate(best.valid_until)}` : `Until ${formatDisplayDate(best.valid_until)}`}</small>
               </div>
@@ -266,8 +266,8 @@ export default function MarketOffersView({
                 </>
               ) : null}
               </div>
-              {canWrite ? (
-                choosing === id && !inWishlist ? (
+              {/* The merchant's page is where the offer is bought: the card's main action. */}
+              {canWrite && choosing === id && !inWishlist ? (
                   <div className="market-offer-actions market-offer-list-choice" role="group" aria-label={it ? "In quale wishlist?" : "Which wishlist?"}>
                     <span>{it ? "In quale wishlist?" : "Which wishlist?"}</span>
                     {wishlistLists.map((list) => (
@@ -275,13 +275,20 @@ export default function MarketOffersView({
                     ))}
                     <button type="button" className="secondary compact" onClick={() => setChoosing("")}>{it ? "Annulla" : "Cancel"}</button>
                   </div>
-                ) : (
+              ) : canWrite || (best.url && !best.special) ? (
                   <div className="market-offer-actions">
-                    <button type="button" className={inWishlist ? "secondary compact" : "compact"} disabled={inWishlist || adding === id} aria-haspopup={wishlistLists.length > 1 ? "true" : undefined} onClick={() => { if (wishlistLists.length > 1) setChoosing(id); else void addToWishlist(group, wishlistLists[0]?.id); }}>
-                      {inWishlist ? (it ? "Già in wishlist" : "Already in wishlist") : adding === id ? (it ? "Aggiunta…" : "Adding…") : (it ? "Aggiungi alla wishlist" : "Add to wishlist")}
-                    </button>
+                    {best.url && !best.special ? (
+                      <a className="market-offer-go" href={best.url} target="_blank" rel="noopener noreferrer nofollow">
+                        <span>{it ? `Vai all'offerta su ${best.merchant_name}` : `Go to the offer at ${best.merchant_name}`}</span>
+                        <b aria-hidden="true">↗</b>
+                      </a>
+                    ) : null}
+                    {canWrite ? (
+                      <button type="button" className={inWishlist || (best.url && !best.special) ? "secondary compact" : "compact"} disabled={inWishlist || adding === id} aria-haspopup={wishlistLists.length > 1 ? "true" : undefined} onClick={() => { if (wishlistLists.length > 1) setChoosing(id); else void addToWishlist(group, wishlistLists[0]?.id); }}>
+                        {inWishlist ? (it ? "Già in wishlist" : "Already in wishlist") : adding === id ? (it ? "Aggiunta…" : "Adding…") : (it ? "Aggiungi alla wishlist" : "Add to wishlist")}
+                      </button>
+                    ) : null}
                   </div>
-                )
               ) : null}
             </li>
           );

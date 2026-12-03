@@ -152,7 +152,18 @@ for (const [width, height, theme] of [[360, 800, "light"], [390, 844, "dark"], [
     await expect(cards.nth(0)).toContainText("Molto nel tuo stile · 82%");
     await expect(cards.nth(0)).toContainText("CHF 179");
     await expect(cards.nth(0)).toContainText("Selezione Vinaris");
-    await expect(cards.nth(0).getByRole("link", { name: "Enoteca Centrale" })).toHaveAttribute("href", "https://merchant.example/sassicaia");
+    // The merchant's page is the card's main action, beside the wishlist.
+    const go = cards.nth(0).getByRole("link", { name: "Vai all'offerta su Enoteca Centrale" });
+    await expect(go).toHaveAttribute("href", "https://merchant.example/sassicaia");
+    await expect(go).toHaveAttribute("target", "_blank");
+    const goBox = (await go.boundingBox())!;
+    const card0 = (await cards.nth(0).boundingBox())!;
+    expect(goBox.height).toBeGreaterThanOrEqual(36);
+    expect(goBox.x).toBeGreaterThanOrEqual(card0.x);
+    expect(goBox.x + goBox.width).toBeLessThanOrEqual(card0.x + card0.width);
+    // Without a link there is nothing to open: no button, the merchant stays as text.
+    await expect(cards.nth(1).locator(".market-offer-go")).toHaveCount(0);
+    await expect(cards.nth(1).locator(".market-offer-merchant")).toHaveText("Cave du Lac");
     // Each price says its market and, when the offer states it, whether VAT is included.
     await expect(cards.nth(0).locator(".market-offer-market")).toHaveText("Svizzera");
     await expect(cards.nth(0).locator(".offer-vat")).toHaveText("IVA incl.");

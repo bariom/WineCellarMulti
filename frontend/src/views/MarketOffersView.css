@@ -362,9 +362,60 @@
 
 .market-offer-actions {
   display: flex;
+  flex-wrap: wrap;
   grid-column: 1 / -1;
   align-self: end;
   justify-content: flex-end;
+  gap: 8px;
+}
+
+/* The merchant's page is where the offer is bought: a full button, not a small link. */
+.market-offer-go {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 38px;
+  padding: 7px 14px;
+  border-radius: var(--radius-control);
+  color: var(--primary-contrast);
+  background: var(--primary);
+  font-size: 0.86rem;
+  font-weight: 750;
+  text-decoration: none;
+  box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--primary) 70%, transparent);
+  transition: background 160ms ease, box-shadow 180ms ease;
+}
+
+.market-offer-go > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.market-offer-go > b {
+  flex: none;
+  font-size: 1rem;
+}
+
+.market-offer-go:hover {
+  background: color-mix(in srgb, var(--primary) 86%, #000);
+}
+
+.market-offer-go:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+:root .market-offer-card .market-offer-others li > a {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .market-offer-list-choice {
@@ -391,7 +442,7 @@
     text-align: left;
   }
 
-  .market-offer-actions button {
+  .market-offer-actions :is(button, .market-offer-go) {
     width: 100%;
   }
 }
