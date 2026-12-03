@@ -139,6 +139,14 @@
     gap: 10px; min-width: 0; overflow-x: auto; padding: 2px 1px 10px;
     scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--home-rule) transparent;
   }
+  /* A strip to swipe, not a cut card: the right edge fades over the strip's end padding,
+     so a figure passing under it reads as "more", and the last one shows whole once
+     scrolled to the end. */
+  :root .cellar-home-edition .home-dashboard-secondary .hero-kpis {
+    padding-inline-end: 28px; scroll-padding-inline-end: 28px;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
   :root .cellar-home-edition .home-dashboard-secondary .hero-kpi {
     display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr;
     align-content: start; gap: 8px; min-width: 0; padding: 12px;

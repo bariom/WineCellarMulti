@@ -270,8 +270,9 @@ for (const [width, height] of [[360, 800], [390, 844], [1440, 900]] as const) {
   });
 }
 
-// "Bere bene oggi" on phones: tonight's bottle centred inside its box.
-test("tonight's pick fits a phone", async ({ page }, testInfo) => {
+// "Bere bene oggi" on phones: tonight's bottle centred inside its box, and figures that
+// scroll sideways and show the last one whole at the end of the strip.
+test("tonight's pick and its figures fit a phone", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await mockApi(page, [], false, memberships, [wine, { ...wine, id: "wine-white", name: "Ombra Bianca", type: "White" }], { ...session, dashboard_focus: "daily" });
   await page.goto("/");
@@ -287,8 +288,17 @@ test("tonight's pick fits a phone", async ({ page }, testInfo) => {
     expect(image.y + image.height).toBeLessThanOrEqual(box.y + box.height + 1);
     const copy = (await page.locator(".daily-board-pick-copy").boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(copy.y);
+    // The figures scroll sideways; scrolled to the end, the last one shows whole.
+    const figures = page.locator(".home-dashboard-secondary .hero-kpis");
+    await figures.evaluate((strip) => { strip.scrollLeft = strip.scrollWidth; });
+    const strip = (await figures.boundingBox())!;
+    const last = (await figures.locator(".hero-kpi").last().boundingBox())!;
+    expect(last.x).toBeGreaterThanOrEqual(strip.x - 1);
+    expect(last.x + last.width).toBeLessThanOrEqual(strip.x + strip.width - 27);
+    await figures.evaluate((strip) => { strip.scrollLeft = 0; });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     if (width === 412) {
+      await figures.screenshot({ path: testInfo.outputPath("figures-412.png") });
       await page.locator(".daily-board-pick").screenshot({ path: testInfo.outputPath("pick-412.png") });
     }
   }
