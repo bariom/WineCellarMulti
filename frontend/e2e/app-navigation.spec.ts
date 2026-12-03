@@ -227,6 +227,8 @@ for (const [random, scene] of [
   [0.85, "evening-tasting"], [0.95, "wine-press"],
 ] as const) {
   test(`Home backdrop session ${scene}`, async ({ page }, testInfo) => {
+    // Three full reloads with large photographs: beyond a regular test's minute under load.
+    test.slow();
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.addInitScript(value => { Math.random = () => value; }, random);
     await mockApi(page, [], false, memberships, [wine], { ...session, dashboard_focus: "collector" }, [], undefined, undefined, null);
@@ -249,8 +251,12 @@ for (const [random, scene] of [
     await expect(backdrop).toHaveCount(0);
     await page.getByRole("button", { name: "Home", exact: true }).click();
     await expect(backdrop).toHaveAttribute("data-scene", scene);
+    // A full reload boots the app again: under parallel load that takes longer than
+    // the default wait, so the checks right after a reload allow for it.
+    const booted = { timeout: 30_000 };
     await page.reload();
-    await expect(backdrop).not.toHaveAttribute("data-scene", scene);
+    await expect(backdrop).toBeVisible(booted);
+    await expect(backdrop).not.toHaveAttribute("data-scene", scene, booted);
     const reloadedScene = await backdrop.getAttribute("data-scene");
     expect(await page.evaluate(() => sessionStorage.getItem("vinaris.home-backdrop.v1"))).toBe(reloadedScene);
     await page.getByRole("button", { name: /^Cantina/ }).first().click();
@@ -261,9 +267,9 @@ for (const [random, scene] of [
       page.waitForEvent("domcontentloaded"),
       cdp.send("Page.reload", { ignoreCache: true }),
     ]);
-    await expect(backdrop).toBeVisible();
-    await expect(backdrop).not.toHaveAttribute("data-scene", reloadedScene!);
-    await expect.poll(() => backdrop.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(1000);
+    await expect(backdrop).toBeVisible(booted);
+    await expect(backdrop).not.toHaveAttribute("data-scene", reloadedScene!, booted);
+    await expect.poll(() => backdrop.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth), booted).toBeGreaterThan(1000);
     await cdp.detach();
     await page.locator(".topbar-logout-button").click();
     await expect.poll(() => page.evaluate(() => sessionStorage.getItem("vinaris.home-backdrop.v1"))).toBeNull();

@@ -290,10 +290,30 @@ npm run test:e2e:personal-dashboard -- --grep "matching insight"
 
 ## Parallel execution and agent coordination
 
-Prefer one runner: tests are fully parallel and use two workers by default
-locally and in CI. Pass `-- --workers=1` to an npm feature command for a
-resource-constrained machine or serial diagnosis. Increasing process/agent
-counts without regard to CPU and memory can make tests slower or unstable.
+Prefer one runner: tests are fully parallel and use four workers locally and
+two in CI (`PLAYWRIGHT_WORKERS` overrides both). Pass `-- --workers=1` to an npm
+feature command for a resource-constrained machine or serial diagnosis.
+Increasing process/agent counts without regard to CPU and memory can make tests
+slower or unstable: on the development laptop six workers turned into timeouts.
+
+Two projects share the run. `app` runs on a fresh production build served by
+`vite preview` on `PLAYWRIGHT_PORT`+1 (`PLAYWRIGHT_PREVIEW_PORT` overrides it):
+nothing compiles on demand, so pages load in a stable time. `components` holds
+the specs that mount one component by importing `/src/…` and Vite's
+pre-bundled modules; they need the development server on `PLAYWRIGHT_PORT`.
+`e2e/global-setup.ts` opens the app there and transforms every source once
+before the tests start, so the first component pages are not slowed by a cold
+server. A new spec that imports `/src/…` in the browser belongs in
+`componentSpecs` in `playwright.config.ts`.
+
+Locally a failed test is retried once (twice in CI); a test that passes on its
+retry is flaky and shows as `≈ … (al secondo tentativo)` in
+`e2e-progress.log`. Do not edit `playwright.config.ts` or any spec while a run
+is going: new workers reload them and fail with "Project not found".
+
+`npm run test:e2e:shell` (navigation, Home, Wine Detail; about five minutes)
+covers shared shell and Home changes before a commit. The full suite takes about
+20–25 minutes with four workers.
 
 When parallel agents are requested, first assign disjoint features or checks.
 Each agent reports its exact command, scope, server/port, output directory,
@@ -307,13 +327,13 @@ servers and artifact directories. In separate PowerShell sessions:
 
 ```powershell
 # Agent A, frontend/
-$env:PLAYWRIGHT_PORT = "5181"
+$env:PLAYWRIGHT_PORT = "5181"   # its production build is served on 5182
 npm.cmd run test:e2e:wine-detail -- --workers=1 --output=test-results/agent-wine
 ```
 
 ```powershell
 # Agent B, frontend/
-$env:PLAYWRIGHT_PORT = "5182"
+$env:PLAYWRIGHT_PORT = "5191"   # its production build is served on 5192
 npm.cmd run test:e2e:personal-dashboard -- --workers=1 --output=test-results/agent-dashboard
 ```
 

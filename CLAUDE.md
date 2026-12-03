@@ -40,7 +40,8 @@ Do not run full suites by default. Inspect `git diff`, classify as frontend-only
 - Frontend-only: matching `test:e2e:<feature>` + `npm run build`; no pytest.
 - Backend-only: targeted pytest + ruff/pyright; no E2E.
 - Cross-stack (API contracts, `frontend/src/types.ts`, auth/tenancy, migrations): both, targeted.
-- E2E suites use mocked API fixtures (`e2e/fixtures/app.ts`) — no backend or credentials needed. Default 2 workers; use `--workers=1` to diagnose.
+- E2E suites use mocked API fixtures (`e2e/fixtures/app.ts`) — no backend or credentials needed. App specs run on a production build (`vite preview` on `PLAYWRIGHT_PORT`+1), component specs on the dev server; 4 workers locally (2 in CI), one local retry, flaky passes marked `≈` in `e2e-progress.log`. Use `--workers=1` to diagnose. Never edit `playwright.config.ts` or specs while a run is going.
+- Shared shell/Home changes: `npm run test:e2e:shell` (navigation, Home, Wine Detail, ~5 min) before the commit; the full suite (~20–25 min) before pushing.
 - UI changes: build passing is not enough — render at 390×844 (also 360×800, 430×932), check no overlap / horizontal overflow, and never update screenshot baselines (`--update-snapshots`) before visual review.
 
 ## Architecture

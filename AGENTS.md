@@ -138,7 +138,7 @@ default for an isolated UI change.
 
 Parallel test coordination
 
-Prefer one Playwright runner with its default two workers. Use `--workers=1`
+Prefer one Playwright runner with its default workers (4 locally, 2 in CI). Use `--workers=1`
 when resource contention or diagnosis requires serial execution. More agents
 do not create more CPU or memory: avoid multiplying runner worker counts.
 

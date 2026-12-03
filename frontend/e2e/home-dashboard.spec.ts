@@ -1,13 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { wine, session, memberships, mockApi } from "./fixtures/app";
 
+// One page per focus, measured at every width: loading the app once per focus instead of
+// once per width keeps the same checks at a quarter of the cost.
 for (const focus of ["daily", "balanced", "value", "readiness", "timeline", "data", "taste"]) {
-  for (const width of [360, 390, 430, 1440]) {
-    test(`editorial dashboard ${focus} ${width}`, async ({ page }, testInfo) => {
-      await page.emulateMedia({ reducedMotion: "reduce" });
+  test(`editorial dashboard ${focus}`, async ({ page }, testInfo) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 360, height: 844 });
+    await mockApi(page, [], false, memberships, [wine], { ...session, dashboard_focus: focus });
+    await page.goto("/");
+    for (const width of [360, 390, 430, 1440]) {
       await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
-      await mockApi(page, [], false, memberships, [wine], { ...session, dashboard_focus: focus });
-      await page.goto("/");
+      await page.evaluate(() => window.scrollTo(0, 0));
       const dashboard = page.locator(".home-dashboard-secondary");
       await expect(dashboard).toBeVisible();
       const heading = dashboard.locator(focus === "taste" ? ".taste-dashboard-carousel h2" : ".hero-copy h2").first();
@@ -71,22 +75,24 @@ for (const focus of ["daily", "balanced", "value", "readiness", "timeline", "dat
       if (focus === "balanced" && width === 390) {
         await expect(page).toHaveScreenshot("balanced-home-compact.png", { fullPage: true, animations: "disabled" });
       }
-    });
-  }
+    }
+  });
 }
 
 for (const theme of ["maison-champagne", "pietra-vigna", "cave-privee"]) {
-  for (const width of [360, 430, 1440]) {
-    test(`premium theme ${theme} fits ${width}`, async ({ page }, testInfo) => {
+  test(`premium theme ${theme} fits every width`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await mockApi(page, [], false, memberships, [wine], { ...session, theme_preference: theme });
+    await page.goto("/");
+    await expect(page.locator(".home-dashboard")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    for (const width of [360, 430, 1440]) {
       await page.setViewportSize({ width, height: width === 360 ? 800 : 932 });
-      await mockApi(page, [], false, memberships, [wine], { ...session, theme_preference: theme });
-      await page.goto("/");
-      await expect(page.locator(".home-dashboard")).toBeVisible();
-      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await page.evaluate(() => window.scrollTo(0, 0));
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
       await page.screenshot({ path: testInfo.outputPath(`premium-${theme}-${width}.png`), animations: "disabled" });
-    });
-  }
+    }
+  });
 }
 
 test("editorial surfaces respect every user theme", async ({ page }, testInfo) => {
