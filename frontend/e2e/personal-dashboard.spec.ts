@@ -828,9 +828,20 @@ test("today in the cellar widget proposes tonight's bottle and the one whose win
         const bounds = (await button.boundingBox())!;
         expect(bounds.x + bounds.width).toBeLessThanOrEqual(box.x + box.width + 0.5);
       }
+      // A bottle you can see, not a thumbnail, and its photo within its box.
+      const bottle = card.locator(".today-in-cellar-bottle");
+      if (await bottle.count()) {
+        const frame = (await bottle.boundingBox())!;
+        expect(frame.height).toBeGreaterThanOrEqual(width >= 1024 ? 124 : 108);
+        const picture = bottle.locator("img, svg");
+        const shown = (await picture.boundingBox())!;
+        expect(shown.y + shown.height).toBeLessThanOrEqual(frame.y + frame.height + 1);
+        expect(shown.height).toBeGreaterThanOrEqual(80);
+      }
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await page.screenshot({ path: test.info().outputPath(`today-widget-${width}.png`), fullPage: false });
+    if (width === 390 || width === 1440) await today.screenshot({ path: test.info().outputPath(`today-widget-card-${width}.png`) });
   }
   // The home stays as the user chose it: the strip lives only in the personal dashboard.
   await page.getByRole("tab", { name: "Bere bene oggi", exact: true }).click();
