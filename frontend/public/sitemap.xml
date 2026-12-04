@@ -139,6 +139,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://vinaris.app/it/blog/carta-dei-vini-al-ristorante/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://vinaris.app/it/blog/perche-ho-creato-vinaris/</loc>
     <lastmod>2026-12-04</lastmod>
     <changefreq>yearly</changefreq>
@@ -146,6 +152,12 @@
   </url>
   <url>
     <loc>https://vinaris.app/it/blog/scaffale-ai-quale-vino-comprare/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://vinaris.app/en/blog/restaurant-wine-list/</loc>
     <lastmod>2026-12-04</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
