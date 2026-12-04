@@ -40,6 +40,11 @@ export function readPost(locale, file, source, { today }) {
   }
   if (fields.draft && !["true", "false"].includes(fields.draft)) throw new Error(`${where}: draft is true or false.`);
   const draft = fields.draft === "true";
+  // Notes left for the author by a draft or an AI prompt must never go online.
+  const placeholder = body.match(/\[(?:DA COMPLETARE|DA VERIFICARE|TO COMPLETE|TO CHECK)[^\]]*\]/i);
+  if (placeholder && !draft) {
+    throw new Error(`${where}: "${placeholder[0].slice(0, 60)}" is still to be filled in; complete it or keep draft: true.`);
+  }
   // A post dated in the future waits for its day, like a scheduled publication.
   const scheduled = fields.date > today;
   const html = renderMarkdown(body);

@@ -48,6 +48,9 @@ test("a post needs its fields, and drafts or future dates wait", () => {
   assert.throws(() => readPost("it", "a.md", "Testo senza campi", { today: "2026-12-04" }), /between two "---"/);
   assert.throws(() => readPost("it", "a.md", `${fields("author: qualcuno\n")}Testo.`, { today: "2026-12-04" }), /unknown field/);
   assert.throws(() => readPost("it", "a.md", `${fields("updated: 2026-01-01\n")}Testo.`, { today: "2026-12-04" }), /not before date/);
+  // A placeholder for the author keeps the post a draft.
+  assert.throws(() => readPost("it", "a.md", `${fields()}Ho aperto [DA COMPLETARE: quale annata].`, { today: "2026-12-04" }), /still to be filled in/);
+  assert.equal(readPost("it", "a.md", `${fields("draft: true\n")}Ho aperto [DA VERIFICARE: anno].`, { today: "2026-12-04" }).draft, true);
 });
 
 test("translations must point at each other; a draft translation is left out", async () => {
