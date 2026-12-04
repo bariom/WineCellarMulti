@@ -243,6 +243,7 @@ export default function PublicLanding({
           <a href={locale === "it" ? "/it/funzioni/" : "/features/"}>{copy.footer.features}</a>
           <a href={pricingHref}>{copy.footer.pricing}</a>
           <a href={locale === "it" ? "/it/guide/" : "/en/guides/"}>{copy.footer.guides}</a>
+          <a href={locale === "it" ? "/it/blog/" : "/en/blog/"}>{copy.footer.blog}</a>
           <a href={locale === "it" ? "/it/chi-siamo/" : "/about/"}>{copy.footer.about}</a>
           <a href="mailto:info@vinaris.app">{copy.footer.contact}</a>
           <a href={`/privacy?lang=${locale}`}>{copy.footer.privacy}</a>

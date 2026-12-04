@@ -69,6 +69,7 @@ export default function LandingHeader({ copy, locale, onLocaleChange, onLogin, o
     ["#news", copy.nav.news],
     [locale === "it" ? "/it/prezzi/" : "/pricing/", copy.nav.pricing],
     [locale === "it" ? "/it/guide/" : "/en/guides/", copy.nav.guides],
+    [locale === "it" ? "/it/blog/" : "/en/blog/", copy.nav.blog],
   ];
 
   return (
