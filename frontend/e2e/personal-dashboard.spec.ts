@@ -97,9 +97,19 @@ test("tasting widgets preserve journal scales and rank mixed scales consistently
       const bounds = (await widget.boundingBox())!;
       expect(bounds.x).toBeGreaterThanOrEqual(0);
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+      // A bottle you can see beside each tasting, its picture within its box.
+      for (const bottle of await widget.locator(".summary-tastings .key-position-bottle-visual").all()) {
+        const frame = (await bottle.boundingBox())!;
+        expect(frame.height).toBeGreaterThanOrEqual(width < 640 ? 90 : 100);
+        const picture = (await bottle.locator("img, svg").first().boundingBox())!;
+        expect(picture.y + picture.height).toBeLessThanOrEqual(frame.y + frame.height + 1);
+      }
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-    if (width === 390 || width === 1440) await page.screenshot({ path: testInfo.outputPath(`tasting-scales-${width}.png`), fullPage: true });
+    if (width === 390 || width === 1440) {
+      await page.screenshot({ path: testInfo.outputPath(`tasting-scales-${width}.png`), fullPage: true });
+      await recent.screenshot({ path: testInfo.outputPath(`recent-tastings-${width}.png`) });
+    }
   }
 });
 

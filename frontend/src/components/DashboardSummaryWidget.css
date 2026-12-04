@@ -23,6 +23,8 @@
 .dashboard-summary .summary-bottle { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; width: 100%; padding: 12px 6px; border: 0; border-radius: var(--radius-card); color: var(--text); box-shadow: none; background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%); text-align: center; }
 .dashboard-summary .summary-bottle:hover { background-color: color-mix(in srgb, var(--primary) 5%, transparent); }
 .personal-dashboard .dashboard-summary .key-position-bottle-visual { width: 70px; height: 150px; grid-area: auto; flex-shrink: 0; margin: 0; }
+/* A definite track, so the photo's 100% height is the box and not its natural size. */
+.personal-dashboard .dashboard-summary .key-position-bottle-visual { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .dashboard-summary .key-position-bottle-visual img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .summary-bottle-copy { display: grid; gap: 5px; min-width: 0; width: 100%; }
 .summary-bottle-copy > strong { font-size: .89rem; line-height: 1.3; overflow-wrap: anywhere; }
@@ -82,7 +84,8 @@
 .summary-formats strong { font: 500 1.8rem var(--font-display); }
 .summary-tastings, .summary-wishes { display: grid; gap: 12px; }
 .dashboard-summary :is(.summary-tastings, .summary-wishes) > button { display: flex; align-items: center; gap: 16px; text-align: left; background: transparent; color: var(--text); border: 0; border-bottom: 1px solid var(--border); box-shadow: none; padding: 4px 0 10px; border-radius: 0; }
-.personal-dashboard .summary-tastings .key-position-bottle-visual { width: 35px; height: 65px; }
+/* A bottle you can see beside each tasting, as tall as its three lines of text. */
+.personal-dashboard .summary-tastings .key-position-bottle-visual { width: 56px; height: 104px; }
 .summary-tastings button > span, .summary-wishes button > span:not(.summary-rank) { display: grid; min-width: 0; gap: 4px; }
 .summary-tastings strong, .summary-wishes strong { font-size: .88rem; overflow-wrap: anywhere; }
 .summary-tastings small, .summary-wishes small { font-size: .7rem; font-weight: 400; color: var(--text-muted); }
@@ -111,5 +114,5 @@
   .summary-maturity { gap: 4px; font-size: .63rem; }
   .summary-columns { gap: 3px; }
   .summary-columns i { height: 110px; }
-  .personal-dashboard .summary-tastings .key-position-bottle-visual { width: 30px; height: 65px; }
+  .personal-dashboard .summary-tastings .key-position-bottle-visual { width: 50px; height: 92px; }
 }
