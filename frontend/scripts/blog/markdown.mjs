@@ -9,12 +9,13 @@ function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[character]);
 }
 
-// Only site-relative or http(s) links: no javascript:, data: or protocol-relative URLs.
+// Only site-relative, http(s) or mailto links: no javascript:, data: or protocol-relative URLs.
 function safeHref(url) {
   const value = url.trim();
   if (/^https?:\/\/[^\s]+$/i.test(value)) return value;
   if (/^\/(?!\/)[^\s]*$/.test(value)) return value;
-  throw new Error(`Link not allowed in a blog post: "${url}" (use https://… or a path starting with /)`);
+  if (/^mailto:[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(value)) return value;
+  throw new Error(`Link not allowed in a blog post: "${url}" (use https://…, mailto:… or a path starting with /)`);
 }
 
 export function inline(text) {

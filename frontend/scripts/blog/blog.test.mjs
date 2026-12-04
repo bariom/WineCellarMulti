@@ -29,6 +29,8 @@ test("links, emphasis, quotes and images", () => {
 });
 
 test("unsafe links and images are refused", () => {
+  assert.equal(inline("[scrivimi](mailto:info@vinaris.app)"), '<a href="mailto:info@vinaris.app">scrivimi</a>');
+  assert.throws(() => inline("[x](mailto:javascript:alert(1))"), /Link not allowed/);
   assert.throws(() => inline("[x](javascript:alert(1))"), /Link not allowed/);
   assert.throws(() => inline("[x](//evil.example)"), /Link not allowed/);
   assert.throws(() => renderMarkdown("![](/blog/a.jpg)"), /needs a description/);

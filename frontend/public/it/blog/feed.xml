@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Il blog di Vinaris: vino, cantina e collezione</title>
+    <link>https://vinaris.app/it/blog/</link>
+    <atom:link href="https://vinaris.app/it/blog/feed.xml" rel="self" type="application/rss+xml"/>
+    <description>Il blog di Vinaris: appunti di un collezionista su vino, annate, cantina e bottiglie da aprire, scritti in Ticino da Omar Bariffi. Nuovi articoli ogni mese.</description>
+    <language>it-CH</language>
+    <lastBuildDate>Fri, 04 Dec 2026 08:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Perché ho creato Vinaris, la mia cantina digitale</title>
+      <link>https://vinaris.app/it/blog/perche-ho-creato-vinaris/</link>
+      <guid isPermaLink="true">https://vinaris.app/it/blog/perche-ho-creato-vinaris/</guid>
+      <pubDate>Fri, 04 Dec 2026 08:00:00 GMT</pubDate>
+      <description>Fogli di calcolo e app generiche non bastavano più per seguire acquisti, attese, finestre di beva e ricordi: così è nato Vinaris, da una cantina vera.</description>
+    </item>
+  </channel>
+</rss>

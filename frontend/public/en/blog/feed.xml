@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>The Vinaris blog: wine, cellars and collecting</title>
+    <link>https://vinaris.app/en/blog/</link>
+    <atom:link href="https://vinaris.app/en/blog/feed.xml" rel="self" type="application/rss+xml"/>
+    <description>The Vinaris blog: a collector&#039;s notes on wine, vintages, cellars and which bottles to open, written in Ticino by Omar Bariffi. New articles every month.</description>
+    <language>en-GB</language>
+    <lastBuildDate>Fri, 04 Dec 2026 08:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Why I built Vinaris, a cellar app for collectors</title>
+      <link>https://vinaris.app/en/blog/why-i-built-vinaris/</link>
+      <guid isPermaLink="true">https://vinaris.app/en/blog/why-i-built-vinaris/</guid>
+      <pubDate>Fri, 04 Dec 2026 08:00:00 GMT</pubDate>
+      <description>Spreadsheets and generic apps could no longer follow purchases, waiting periods, drinking windows and memories: so Vinaris was born, from a real cellar.</description>
+    </item>
+  </channel>
+</rss>
