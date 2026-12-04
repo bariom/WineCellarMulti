@@ -721,6 +721,10 @@ Collection and AI curation run independently from the web process; deployment,
 source configuration and editorial safeguards are documented in
 [docs/WINE_PULSE.md](docs/WINE_PULSE.md).
 
+The public blog (`/it/blog/`, `/en/blog/`) is generated from Markdown posts in
+`frontend/content/blog/` with the other static pages, RSS feeds and sitemap; how to
+write, check and publish a post is in [docs/BLOG.md](docs/BLOG.md).
+
 Restaurant cellars can record bottle sales and review revenue, bottle cost and
 gross margin; see [docs/RESTAURANT_MODE.md](docs/RESTAURANT_MODE.md).
 

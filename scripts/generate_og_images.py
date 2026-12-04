@@ -41,6 +41,8 @@ def eyebrow_for(name: str, lang: str) -> str:
         return "Prezzi" if lang == "it" else "Pricing"
     if name.startswith("about-"):
         return "Chi siamo" if lang == "it" else "About"
+    if name.startswith("blog-"):
+        return "Il blog di Vinaris" if lang == "it" else "The Vinaris blog"
     return "Vinaris"
 
 

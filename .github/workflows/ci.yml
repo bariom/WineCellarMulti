@@ -61,6 +61,9 @@ jobs:
         run: npm ci
       - name: Build
         run: npm run build
+      # The public blog generator: Markdown, post fields, translations (docs/BLOG.md).
+      - name: Blog generator tests
+        run: npm run test:blog
 
   frontend-e2e:
     name: Frontend E2E (${{ matrix.shard }}/6)

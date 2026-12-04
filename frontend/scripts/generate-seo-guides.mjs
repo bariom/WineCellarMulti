@@ -1,12 +1,13 @@
 // Generates the static, crawlable public pages: the cellar guides (IT/EN), the
-// guide indexes, the about pages, the 404 page and sitemap.xml. Guide text
-// lives in scripts/seo-guides/<id>.mjs. Run `npm run generate:seo-guides`
+// guide indexes, the blog (IT/EN, with RSS), the about pages, the 404 page and
+// sitemap.xml. Guide text lives in scripts/seo-guides/<id>.mjs, blog posts in
+// content/blog/<locale>/<slug>.md (docs/BLOG.md). Run `npm run generate:seo-guides`
 // after editing any of them, then commit the generated files.
 //
 // Sitemap lastmod values are honest: the last commit that touched each page's
 // source, or today when that source has uncommitted changes.
 import { execFileSync } from "node:child_process";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import drinkNext from "./seo-guides/drink-next.mjs";
 import drinkingWindows from "./seo-guides/drinking-windows.mjs";
@@ -17,6 +18,7 @@ import spreadsheetImport from "./seo-guides/spreadsheet-import.mjs";
 // The features and about pages reuse the landing copy so the two never drift apart.
 import { landingStory } from "../src/views/landing/story.ts";
 import { landingCopy } from "../src/views/landing/content.ts";
+import { loadPosts } from "./blog/posts.mjs";
 
 const publicRoot = new URL("../public/", import.meta.url);
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
@@ -78,14 +80,17 @@ const guidesPath = (locale) => (locale === "it" ? "/it/guide/" : "/en/guides/");
 const pricingPath = (locale) => (locale === "it" ? "/it/prezzi/" : "/pricing/");
 const aboutPath = (locale) => (locale === "it" ? "/it/chi-siamo/" : "/about/");
 const featuresPath = (locale) => (locale === "it" ? "/it/funzioni/" : "/features/");
+const blogPath = (locale) => (locale === "it" ? "/it/blog/" : "/en/blog/");
+const postPath = (post) => `${blogPath(post.locale)}${post.slug}/`;
+const feedPath = (locale) => `${blogPath(locale)}feed.xml`;
 
 function pathFor(locale, guide) {
   return `${guidesPath(locale)}${guide[locale].slug}/`;
 }
 
 const chrome = {
-  it: { tagline: "Cantina digitale per collezionisti", guides: "Guide", pricing: "Prezzi", features: "Funzioni", about: "Chi siamo", contact: "Contatti", privacy: "Privacy", terms: "Condizioni", cta: "Crea la tua cantina", ogLocale: "it_IT" },
-  en: { tagline: "Digital cellar for collectors", guides: "Guides", pricing: "Pricing", features: "Features", about: "About", contact: "Contact", privacy: "Privacy", terms: "Terms", cta: "Build your cellar", ogLocale: "en_GB" },
+  it: { tagline: "Cantina digitale per collezionisti", guides: "Guide", blog: "Blog", pricing: "Prezzi", features: "Funzioni", about: "Chi siamo", contact: "Contatti", privacy: "Privacy", terms: "Condizioni", cta: "Crea la tua cantina", ogLocale: "it_IT" },
+  en: { tagline: "Digital cellar for collectors", guides: "Guides", blog: "Blog", pricing: "Pricing", features: "Features", about: "About", contact: "Contact", privacy: "Privacy", terms: "Terms", cta: "Build your cellar", ogLocale: "en_GB" },
 };
 
 // HeyCatch analytics for the static pages (no build step): the exact SDK version,
@@ -93,22 +98,28 @@ const chrome = {
 // until the visitor accepted analytics cookies in the app's banner.
 const heycatchScript = '<script type="module">import{analytics}from"https://esm.sh/@heycatch/sdk@0.8.5";let consent=null;try{consent=JSON.parse(localStorage.getItem("vinaris.cookie-consent")||"null")}catch{}const allowed=consent?.analytics===true;analytics.init({projectKey:"hck_pk_ReYnCnP_IDBPiL4ph4SBuNBMEk6Drc9y",install:{framework:"web",agent:"claude-code"},requestBatching:false,optOutCapturingByDefault:!allowed});if(allowed)analytics.optInCapturing();</script>';
 
-function head({ locale, title, description, path, alternatePath, ogType, image, structuredData }) {
+function head({ locale, title, description, path, alternatePath, ogType, image, structuredData, feed, article }) {
   const otherLocale = locale === "it" ? "en" : "it";
   const fullTitle = pageTitle(title);
   const imageUrl = `${siteUrl}${image}`;
-  return `<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="index,follow"><title>${escapeHtml(fullTitle)}</title><meta name="description" content="${escapeHtml(checkDescription(description, path))}"><link rel="canonical" href="${siteUrl}${path}"><link rel="alternate" hreflang="${locale}" href="${siteUrl}${path}"><link rel="alternate" hreflang="${otherLocale}" href="${siteUrl}${alternatePath}"><link rel="alternate" hreflang="x-default" href="${siteUrl}/"><meta property="og:type" content="${ogType}"><meta property="og:site_name" content="Vinaris"><meta property="og:locale" content="${chrome[locale].ogLocale}"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:url" content="${siteUrl}${path}"><meta property="og:image" content="${imageUrl}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(title)}"><meta name="twitter:description" content="${escapeHtml(description)}"><meta name="twitter:image" content="${imageUrl}"><link rel="icon" href="/icons/icon-192.png" type="image/png"><link rel="stylesheet" href="/guides.css">${heycatchScript}${structuredData ? `<script type="application/ld+json">${JSON.stringify(structuredData)}</script>` : ""}</head>`;
+  // A page without an equivalent in the other language names no alternate for it.
+  const alternate = alternatePath ? `<link rel="alternate" hreflang="${otherLocale}" href="${siteUrl}${alternatePath}">` : "";
+  const rss = feed ? `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(feed.title)}" href="${siteUrl}${feed.path}">` : "";
+  const articleMeta = article ? `<meta property="article:published_time" content="${article.published}"><meta property="article:modified_time" content="${article.modified}"><meta property="article:author" content="${author.url}">` : "";
+  return `<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="index,follow"><title>${escapeHtml(fullTitle)}</title><meta name="description" content="${escapeHtml(checkDescription(description, path))}"><link rel="canonical" href="${siteUrl}${path}"><link rel="alternate" hreflang="${locale}" href="${siteUrl}${path}">${alternate}<link rel="alternate" hreflang="x-default" href="${siteUrl}/">${rss}${articleMeta}<meta property="og:type" content="${ogType}"><meta property="og:site_name" content="Vinaris"><meta property="og:locale" content="${chrome[locale].ogLocale}"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:url" content="${siteUrl}${path}"><meta property="og:image" content="${imageUrl}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(title)}"><meta name="twitter:description" content="${escapeHtml(description)}"><meta name="twitter:image" content="${imageUrl}"><link rel="icon" href="/icons/icon-192.png" type="image/png"><link rel="stylesheet" href="/guides.css">${heycatchScript}${structuredData ? `<script type="application/ld+json">${JSON.stringify(structuredData)}</script>` : ""}</head>`;
 }
 
 function header(locale, alternatePath) {
   const copy = chrome[locale];
   const otherLocale = locale === "it" ? "en" : "it";
-  return `<header><a class="brand" href="/?lang=${locale}">Vinaris <span>· ${copy.tagline}</span></a><nav><a href="${guidesPath(locale)}">${copy.guides}</a><a href="${pricingPath(locale)}">${copy.pricing}</a><a href="${alternatePath}" lang="${otherLocale}">${otherLocale.toUpperCase()}</a><a class="header-cta" href="/?signup=1&amp;lang=${locale}">${copy.cta}</a></nav></header>`;
+  const blog = blogPosts[locale].length ? `<a href="${blogPath(locale)}">${copy.blog}</a>` : "";
+  return `<header><a class="brand" href="/?lang=${locale}">Vinaris <span>· ${copy.tagline}</span></a><nav><a href="${guidesPath(locale)}">${copy.guides}</a>${blog}<a href="${pricingPath(locale)}">${copy.pricing}</a><a href="${alternatePath}" lang="${otherLocale}">${otherLocale.toUpperCase()}</a><a class="header-cta" href="/?signup=1&amp;lang=${locale}">${copy.cta}</a></nav></header>`;
 }
 
 function footer(locale) {
   const copy = chrome[locale];
-  return `<footer><a href="${featuresPath(locale)}">${copy.features}</a><a href="${guidesPath(locale)}">${copy.guides}</a><a href="${pricingPath(locale)}">${copy.pricing}</a><a href="${aboutPath(locale)}">${copy.about}</a><a href="mailto:${contactEmail}">${copy.contact}</a><a href="/privacy?lang=${locale}">${copy.privacy}</a><a href="/terms?lang=${locale}">${copy.terms}</a><span>© ${new Date().getFullYear()} Vinaris · Omar Bariffi</span></footer>`;
+  const blog = blogPosts[locale].length ? `<a href="${blogPath(locale)}">${copy.blog}</a>` : "";
+  return `<footer><a href="${featuresPath(locale)}">${copy.features}</a><a href="${guidesPath(locale)}">${copy.guides}</a>${blog}<a href="${pricingPath(locale)}">${copy.pricing}</a><a href="${aboutPath(locale)}">${copy.about}</a><a href="mailto:${contactEmail}">${copy.contact}</a><a href="/privacy?lang=${locale}">${copy.privacy}</a><a href="/terms?lang=${locale}">${copy.terms}</a><span>© ${new Date().getFullYear()} Vinaris · Omar Bariffi</span></footer>`;
 }
 
 function sectionHtml(section) {
@@ -262,14 +273,126 @@ function featuresPage(locale) {
   return `<!doctype html><html lang="${locale}">${head({ locale, title: copy.title, description: copy.description, path: featuresPath(locale), alternatePath: featuresPath(otherLocale), ogType: "website", image: `/og/features-${locale}.jpg`, structuredData })}<body>${header(locale, featuresPath(otherLocale))}<main><article><p class="eyebrow">${copy.eyebrow}</p><h1>${copy.h1}</h1><p class="lead">${escapeHtml(story.hero.lead)}</p>${pillars}${essentials}<h2 class="features-divider">${copy.beyond}</h2>${beyond}${more}<aside class="disclaimer">${copy.plans} <a href="${pricingPath(locale)}">${copy.cta} →</a></aside></article></main>${footer(locale)}</body></html>`;
 }
 
-function notFoundPage() {
-  return `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><title>Pagina non trovata | Vinaris</title><link rel="icon" href="/icons/icon-192.png" type="image/png"><link rel="stylesheet" href="/guides.css">${heycatchScript}</head><body><header><a class="brand" href="/">Vinaris <span>· ${chrome.it.tagline}</span></a></header><main><article class="not-found"><p class="eyebrow">404</p><h1>Pagina non trovata</h1><p class="lead">Questo indirizzo non esiste. <span lang="en">This page does not exist.</span></p><ul><li><a href="/">Vinaris</a></li><li><a href="/it/guide/">Guide</a> · <a href="/en/guides/" lang="en">Guides</a></li><li><a href="/it/prezzi/">Prezzi</a> · <a href="/pricing/" lang="en">Pricing</a></li><li><a href="mailto:${contactEmail}">${contactEmail}</a></li></ul></article></main></body></html>`;
+const blogCopy = {
+  it: {
+    eyebrow: "Il blog di Vinaris",
+    indexTitle: "Il blog di Vinaris: vino, cantina e collezione",
+    indexH1: "Storie e appunti dalla cantina",
+    indexDescription: "Il blog di Vinaris: appunti di un collezionista su vino, annate, cantina e bottiglie da aprire, scritti in Ticino da Omar Bariffi. Nuovi articoli ogni mese.",
+    indexLead: "Annate, bottiglie aperte, viaggi in cantina e quello che si impara collezionando: appunti scritti da chi il vino lo vive, non da un catalogo.",
+    read: "Leggi l'articolo",
+    byline: "Di",
+    published: "Pubblicato il",
+    updated: "aggiornato il",
+    minutes: (count) => `${count} min di lettura`,
+    ctaTitle: "Tieni la tua cantina come un collezionista.",
+    ctaBody: "Bottiglie, posizioni, finestre di beva, valore e ricordi delle degustazioni in un unico spazio privato. Gratis fino a 15 etichette.",
+    more: "Altri articoli",
+    all: "Tutti gli articoli",
+    feed: "Feed RSS del blog di Vinaris",
+    rss: "Segui con RSS",
+  },
+  en: {
+    eyebrow: "The Vinaris blog",
+    indexTitle: "The Vinaris blog: wine, cellars and collecting",
+    indexH1: "Stories and notes from the cellar",
+    indexDescription: "The Vinaris blog: a collector's notes on wine, vintages, cellars and which bottles to open, written in Ticino by Omar Bariffi. New articles every month.",
+    indexLead: "Vintages, opened bottles, cellar visits and what collecting teaches you: notes from someone who lives with wine, not from a catalogue.",
+    read: "Read the article",
+    byline: "By",
+    published: "Published",
+    updated: "updated",
+    minutes: (count) => `${count} min read`,
+    ctaTitle: "Keep your cellar like a collector.",
+    ctaBody: "Bottles, locations, drinking windows, value and tasting memories in one private place. Free up to 15 labels.",
+    more: "More articles",
+    all: "All articles",
+    feed: "Vinaris blog RSS feed",
+    rss: "Follow with RSS",
+  },
+};
+
+const formatDay = (locale, value) => new Intl.DateTimeFormat(locale === "it" ? "it-CH" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
+const postImage = (post) => post.image || `/og/blog-${post.slug}.jpg`;
+const translationOf = (post) => (post.translation ? blogPosts[post.locale === "it" ? "en" : "it"].find((item) => item.slug === post.translation) : null);
+
+function blogIndex(locale) {
+  const copy = blogCopy[locale];
+  const otherLocale = locale === "it" ? "en" : "it";
+  const cards = blogPosts[locale].map((post) => `<article><p class="eyebrow">${escapeHtml(post.category || formatDay(locale, post.date))}</p><h2>${escapeHtml(post.title)}</h2><p>${escapeHtml(post.description)}</p><p class="post-meta"><time datetime="${post.date}">${formatDay(locale, post.date)}</time> · ${copy.minutes(post.minutes)}</p><a href="${postPath(post)}">${copy.read} <span aria-hidden="true">→</span></a></article>`).join("");
+  const alternatePath = blogPosts[otherLocale].length ? blogPath(otherLocale) : null;
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "Blog",
+    name: copy.indexTitle,
+    description: copy.indexDescription,
+    inLanguage: locale,
+    url: `${siteUrl}${blogPath(locale)}`,
+    publisher: organization,
+    blogPost: blogPosts[locale].map((post) => ({ "@type": "BlogPosting", headline: post.title, url: `${siteUrl}${postPath(post)}`, datePublished: post.date })),
+  };
+  return `<!doctype html><html lang="${locale}">${head({ locale, title: copy.indexTitle, description: copy.indexDescription, path: blogPath(locale), alternatePath, ogType: "website", image: `/og/blog-${locale}.jpg`, structuredData, feed: { title: copy.feed, path: feedPath(locale) } })}<body>${header(locale, alternatePath || `/?lang=${otherLocale}`)}<main><section class="guide-index-hero"><p class="eyebrow">${copy.eyebrow}</p><h1>${copy.indexH1}</h1><p class="lead">${copy.indexLead}</p><p class="blog-rss"><a href="${feedPath(locale)}">${copy.rss}</a></p></section><section class="guide-grid blog-grid">${cards}</section></main>${footer(locale)}</body></html>`;
 }
 
-const css = `:root{color:#171713;background:#f7f4ec;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 92% 0,rgba(173,131,57,.14),transparent 25rem),#f7f4ec}header,main,footer{width:min(1120px,calc(100% - 40px));margin:auto}header{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:84px;border-bottom:1px solid #d5c9aa}.brand{color:#171713;font-family:Georgia,"Times New Roman",serif;font-size:1.35rem;font-weight:700;text-decoration:none}.brand span{color:#586159;font-family:Inter,ui-sans-serif,system-ui;font-size:.62rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}nav{display:flex;align-items:center;gap:18px}nav a,footer a{color:#4e574f;font-size:.82rem;font-weight:750;text-decoration:none}.header-cta,.cta a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:999px;color:#fffaf1;background:#661d35;box-shadow:0 8px 20px rgba(102,29,53,.18);font-weight:850;text-decoration:none}.crumb{display:flex;gap:9px;margin:42px 0 20px;color:#586159}.crumb a{color:#586159;font-size:.8rem;text-decoration:none}.crumb span{color:#ad8339}article>h1,.guide-index-hero h1{max-width:14ch;margin:0;color:#280f18;font-family:Georgia,"Times New Roman",serif;font-size:clamp(2.65rem,6vw,5.4rem);font-weight:500;letter-spacing:-.055em;line-height:.96;text-wrap:balance}.eyebrow{margin:0 0 14px;color:#ad8339;font-size:.72rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase}.byline{margin:22px 0 0;color:#586159;font-size:.85rem}.byline a{color:#661d35;font-weight:750}.lead{max-width:680px;margin:26px 0 56px;color:#475148;font-size:clamp(1.1rem,2vw,1.35rem);line-height:1.65}article>section{max-width:720px;margin:0 0 42px}article>section h2,.cta h2,.guide-grid h2{margin:0 0 12px;color:#280f18;font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.75rem,3vw,2.35rem);font-weight:500;letter-spacing:-.035em;line-height:1.05}article>section p,.cta p,.guide-grid p{margin:0;color:#4e574f;font-size:1.05rem;line-height:1.75}article>section p+p{margin-top:14px}article>section ul,.not-found ul{margin:16px 0 0;padding-left:1.2em;color:#4e574f;font-size:1.02rem;line-height:1.7}article>section li+li{margin-top:6px}.compare-wrap{margin:22px 0 0;overflow-x:auto}.compare{width:100%;border-collapse:collapse;font-size:.95rem;line-height:1.5}.compare caption{padding:0 0 10px;color:#586159;font-size:.8rem;font-weight:750;text-align:left}.compare th,.compare td{padding:12px 14px;border-bottom:1px solid #d5c9aa;color:#4e574f;text-align:left;vertical-align:top}.compare thead th{color:#280f18;font-size:.78rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase}.compare tbody th{color:#280f18;font-weight:800}.table-note{margin-top:10px!important;font-size:.85rem!important;color:#586159!important}.faq{max-width:720px;margin:0 0 42px}.faq h2{margin:0 0 16px;color:#280f18;font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.75rem,3vw,2.35rem);font-weight:500;letter-spacing:-.035em}.faq details{border-top:1px solid #d5c9aa}.faq details:last-child{border-bottom:1px solid #d5c9aa}.faq summary{min-height:48px;padding:14px 0;color:#280f18;font-weight:800;cursor:pointer}.faq details p{margin:0 0 16px;color:#4e574f;line-height:1.7}.disclaimer{max-width:720px;margin:58px 0;padding:18px 20px;border-left:3px solid #ad8339;background:#eee8dc;color:#4e574f;font-size:.9rem;line-height:1.6}.cta{margin:72px 0 38px;padding:clamp(28px,6vw,58px);border-radius:26px;background:#280f18;color:#fffaf1}.cta h2{max-width:13ch;color:#fffaf1}.cta p{max-width:610px;margin:16px 0 24px;color:#e6dfd2}.cta a{background:#f5e7c6;color:#421021;box-shadow:none}.related{margin:0 0 78px}.related>div{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.related a{min-height:94px;padding:16px;border:1px solid #d5c9aa;border-radius:14px;color:#315f4c;font-family:Georgia,"Times New Roman",serif;font-size:1.05rem;line-height:1.2;text-decoration:none}.related .related-all{margin:16px 0 0}.related .related-all a{min-height:0;padding:0;border:0;color:#661d35;font-family:inherit;font-size:.86rem;font-weight:850}.guide-index-hero{padding:82px 0 58px}.guide-index-hero h1{max-width:12ch}.guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:78px}.guide-grid article{display:flex;flex-direction:column;align-items:flex-start;min-height:285px;padding:28px;border:1px solid #d5c9aa;border-radius:20px;background:rgba(255,255,255,.45)}.guide-grid article h2{font-size:clamp(1.7rem,3vw,2.25rem)}.guide-grid article a{margin-top:auto;padding-top:24px;color:#661d35;font-size:.86rem;font-weight:850;text-decoration:none}main>article:not(.not-found){padding-top:42px}.features-divider{max-width:720px;margin:72px 0 34px;padding-top:28px;border-top:1px solid #d5c9aa;color:#280f18;font-family:Georgia,"Times New Roman",serif;font-size:clamp(2rem,4vw,3rem);font-weight:500;letter-spacing:-.04em}.disclaimer a{color:#661d35;font-weight:750}.about-actions{display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin:8px 0 78px}.about-actions a:not(.header-cta){color:#661d35;font-weight:750}.not-found{padding:72px 0}.not-found a{color:#661d35;font-weight:750}footer{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;min-height:90px;padding:18px 0;border-top:1px solid #d5c9aa}footer span{margin-left:auto;color:#586159;font-size:.75rem}@media(max-width:700px){header,main,footer{width:min(100% - 28px,1120px)}header{align-items:flex-start;flex-direction:column;padding:18px 0}header nav{width:100%;justify-content:space-between;gap:10px}.brand span{display:block;margin-top:4px}.related>div,.guide-grid{grid-template-columns:1fr}.guide-index-hero{padding:52px 0 38px}.guide-grid article{min-height:0}.lead{margin-bottom:42px}footer a{min-height:44px;display:inline-flex;align-items:center}footer span{width:100%;margin-left:0}.compare thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.compare,.compare tbody,.compare tr,.compare th,.compare td{display:block;width:100%}.compare tr{padding:12px 0;border-bottom:1px solid #d5c9aa}.compare th,.compare td{padding:4px 0;border:0}.compare td::before{content:attr(data-label) ": ";color:#280f18;font-weight:800}}`;
+function blogPostPage(post) {
+  const { locale } = post;
+  const copy = blogCopy[locale];
+  const otherLocale = locale === "it" ? "en" : "it";
+  const pair = translationOf(post);
+  const alternatePath = pair ? postPath(pair) : null;
+  const image = postImage(post);
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: post.description,
+    image: [`${siteUrl}${image}`],
+    datePublished: post.date,
+    dateModified: post.updated,
+    author,
+    publisher: organization,
+    inLanguage: locale,
+    mainEntityOfPage: `${siteUrl}${postPath(post)}`,
+    isPartOf: { "@type": "Blog", name: copy.indexTitle, url: `${siteUrl}${blogPath(locale)}` },
+  };
+  const related = blogPosts[locale].filter((item) => item.slug !== post.slug).slice(0, 3).map((item) => `<a href="${postPath(item)}">${escapeHtml(item.title)}</a>`).join("");
+  const relatedSection = related ? `<section class="related"><p class="eyebrow">${copy.more}</p><div>${related}</div><p class="related-all"><a href="${blogPath(locale)}">${copy.all} →</a></p></section>` : `<section class="related"><p class="related-all"><a href="${blogPath(locale)}">${copy.all} →</a></p></section>`;
+  const updated = post.updated !== post.date ? `, ${copy.updated} <time datetime="${post.updated}">${formatDay(locale, post.updated)}</time>` : "";
+  return `<!doctype html>
+<html lang="${locale}">${head({ locale, title: post.title, description: post.description, path: postPath(post), alternatePath, ogType: "article", image, structuredData, feed: { title: copy.feed, path: feedPath(locale) }, article: { published: post.date, modified: post.updated } })}
+<body>${header(locale, alternatePath || (blogPosts[otherLocale].length ? blogPath(otherLocale) : `/?lang=${otherLocale}`))}<main><nav class="crumb" aria-label="Breadcrumb"><a href="/?lang=${locale}">Vinaris</a><span>/</span><a href="${blogPath(locale)}">${chrome[locale].blog}</a></nav><article class="blog-post"><p class="eyebrow">${escapeHtml(post.category || copy.eyebrow)}</p><h1>${escapeHtml(post.title)}</h1><p class="byline">${copy.byline} <a href="${aboutPath(locale)}">Omar Bariffi</a> · ${copy.published} <time datetime="${post.date}">${formatDay(locale, post.date)}</time>${updated} · ${copy.minutes(post.minutes)}</p><p class="lead">${escapeHtml(post.description)}</p>${post.html}</article><section class="cta"><p class="eyebrow">Vinaris</p><h2>${copy.ctaTitle}</h2><p>${copy.ctaBody}</p><a href="/?signup=1&amp;lang=${locale}">${chrome[locale].cta}</a></section>${relatedSection}</main>${footer(locale)}</body></html>`;
+}
+
+function blogFeed(locale) {
+  const copy = blogCopy[locale];
+  const items = blogPosts[locale].slice(0, 30).map((post) => `    <item>\n      <title>${escapeHtml(post.title)}</title>\n      <link>${siteUrl}${postPath(post)}</link>\n      <guid isPermaLink="true">${siteUrl}${postPath(post)}</guid>\n      <pubDate>${new Date(`${post.date}T08:00:00Z`).toUTCString()}</pubDate>\n      <description>${escapeHtml(post.description)}</description>\n    </item>`).join("\n");
+  const latest = blogPosts[locale][0]?.updated || today();
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n  <channel>\n    <title>${escapeHtml(copy.indexTitle)}</title>\n    <link>${siteUrl}${blogPath(locale)}</link>\n    <atom:link href="${siteUrl}${feedPath(locale)}" rel="self" type="application/rss+xml"/>\n    <description>${escapeHtml(copy.indexDescription)}</description>\n    <language>${locale === "it" ? "it-CH" : "en-GB"}</language>\n    <lastBuildDate>${new Date(`${latest}T08:00:00Z`).toUTCString()}</lastBuildDate>\n${items}\n  </channel>\n</rss>\n`;
+}
+
+function notFoundPage() {
+  return `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><title>Pagina non trovata | Vinaris</title><link rel="icon" href="/icons/icon-192.png" type="image/png"><link rel="stylesheet" href="/guides.css">${heycatchScript}</head><body><header><a class="brand" href="/">Vinaris <span>· ${chrome.it.tagline}</span></a></header><main><article class="not-found"><p class="eyebrow">404</p><h1>Pagina non trovata</h1><p class="lead">Questo indirizzo non esiste. <span lang="en">This page does not exist.</span></p><ul><li><a href="/">Vinaris</a></li><li><a href="/it/guide/">Guide</a> · <a href="/en/guides/" lang="en">Guides</a></li>${blogPosts.it.length || blogPosts.en.length ? `<li>${blogPosts.it.length ? '<a href="/it/blog/">Blog</a>' : ""}${blogPosts.it.length && blogPosts.en.length ? " · " : ""}${blogPosts.en.length ? '<a href="/en/blog/" lang="en">Blog (EN)</a>' : ""}</li>` : ""}<li><a href="/it/prezzi/">Prezzi</a> · <a href="/pricing/" lang="en">Pricing</a></li><li><a href="mailto:${contactEmail}">${contactEmail}</a></li></ul></article></main></body></html>`;
+}
+
+const css = `:root{color:#171713;background:#f7f4ec;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 92% 0,rgba(173,131,57,.14),transparent 25rem),#f7f4ec}header,main,footer{width:min(1120px,calc(100% - 40px));margin:auto}header{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:84px;border-bottom:1px solid #d5c9aa}.brand{color:#171713;font-family:Georgia,"Times New Roman",serif;font-size:1.35rem;font-weight:700;text-decoration:none}.brand span{color:#586159;font-family:Inter,ui-sans-serif,system-ui;font-size:.62rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}nav{display:flex;align-items:center;gap:18px}nav a,footer a{color:#4e574f;font-size:.82rem;font-weight:750;text-decoration:none}.header-cta,.cta a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:999px;color:#fffaf1;background:#661d35;box-shadow:0 8px 20px rgba(102,29,53,.18);font-weight:850;text-decoration:none}.crumb{display:flex;gap:9px;margin:42px 0 20px;color:#586159}.crumb a{color:#586159;font-size:.8rem;text-decoration:none}.crumb span{color:#ad8339}article>h1,.guide-index-hero h1{max-width:14ch;margin:0;color:#280f18;font-family:Georgia,"Times New Roman",serif;font-size:clamp(2.65rem,6vw,5.4rem);font-weight:500;letter-spacing:-.055em;line-height:.96;text-wrap:balance}.eyebrow{margin:0 0 14px;color:#ad8339;font-size:.72rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase}.byline{margin:22px 0 0;color:#586159;font-size:.85rem}.byline a{color:#661d35;font-weight:750}.lead{max-width:680px;margin:26px 0 56px;color:#475148;font-size:clamp(1.1rem,2vw,1.35rem);line-height:1.65}article>section{max-width:720px;margin:0 0 42px}article>section h2,.cta h2,.guide-grid h2{margin:0 0 12px;color:#280f18;font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.75rem,3vw,2.35rem);font-weight:500;letter-spacing:-.035em;line-height:1.05}article>section p,.cta p,.guide-grid p{margin:0;color:#4e574f;font-size:1.05rem;line-height:1.75}article>section p+p{margin-top:14px}article>section ul,.not-found ul{margin:16px 0 0;padding-left:1.2em;color:#4e574f;font-size:1.02rem;line-height:1.7}article>section li+li{margin-top:6px}.compare-wrap{margin:22px 0 0;overflow-x:auto}.compare{width:100%;border-collapse:collapse;font-size:.95rem;line-height:1.5}.compare caption{padding:0 0 10px;color:#586159;font-size:.8rem;font-weight:750;text-align:left}.compare th,.compare td{padding:12px 14px;border-bottom:1px solid #d5c9aa;color:#4e574f;text-align:left;vertical-align:top}.compare thead th{color:#280f18;font-size:.78rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase}.compare tbody th{color:#280f18;font-weight:800}.table-note{margin-top:10px!important;font-size:.85rem!important;color:#586159!important}.faq{max-width:720px;margin:0 0 42px}.faq h2{margin:0 0 16px;color:#280f18;font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.75rem,3vw,2.35rem);font-weight:500;letter-spacing:-.035em}.faq details{border-top:1px solid #d5c9aa}.faq details:last-child{border-bottom:1px solid #d5c9aa}.faq summary{min-height:48px;padding:14px 0;color:#280f18;font-weight:800;cursor:pointer}.faq details p{margin:0 0 16px;color:#4e574f;line-height:1.7}.disclaimer{max-width:720px;margin:58px 0;padding:18px 20px;border-left:3px solid #ad8339;background:#eee8dc;color:#4e574f;font-size:.9rem;line-height:1.6}.cta{margin:72px 0 38px;padding:clamp(28px,6vw,58px);border-radius:26px;background:#280f18;color:#fffaf1}.cta h2{max-width:13ch;color:#fffaf1}.cta p{max-width:610px;margin:16px 0 24px;color:#e6dfd2}.cta a{background:#f5e7c6;color:#421021;box-shadow:none}.related{margin:0 0 78px}.related>div{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.related a{min-height:94px;padding:16px;border:1px solid #d5c9aa;border-radius:14px;color:#315f4c;font-family:Georgia,"Times New Roman",serif;font-size:1.05rem;line-height:1.2;text-decoration:none}.related .related-all{margin:16px 0 0}.related .related-all a{min-height:0;padding:0;border:0;color:#661d35;font-family:inherit;font-size:.86rem;font-weight:850}.guide-index-hero{padding:82px 0 58px}.guide-index-hero h1{max-width:12ch}.guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:78px}.guide-grid article{display:flex;flex-direction:column;align-items:flex-start;min-height:285px;padding:28px;border:1px solid #d5c9aa;border-radius:20px;background:rgba(255,255,255,.45)}.guide-grid article h2{font-size:clamp(1.7rem,3vw,2.25rem)}.guide-grid article a{margin-top:auto;padding-top:24px;color:#661d35;font-size:.86rem;font-weight:850;text-decoration:none}main>article:not(.not-found){padding-top:42px}.features-divider{max-width:720px;margin:72px 0 34px;padding-top:28px;border-top:1px solid #d5c9aa;color:#280f18;font-family:Georgia,"Times New Roman",serif;font-size:clamp(2rem,4vw,3rem);font-weight:500;letter-spacing:-.04em}.disclaimer a{color:#661d35;font-weight:750}.about-actions{display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin:8px 0 78px}.about-actions a:not(.header-cta){color:#661d35;font-weight:750}.not-found{padding:72px 0}.not-found a{color:#661d35;font-weight:750}article>section h3{margin:26px 0 8px;color:#280f18;font-family:Georgia,"Times New Roman",serif;font-size:1.35rem;font-weight:500;letter-spacing:-.02em}article>section a{color:#661d35;font-weight:750}article>section ol{margin:16px 0 0;padding-left:1.3em;color:#4e574f;font-size:1.02rem;line-height:1.7}article>section blockquote{margin:24px 0;padding:4px 0 4px 22px;border-left:3px solid #ad8339}article>section blockquote p{color:#280f18;font-family:Georgia,"Times New Roman",serif;font-size:1.3rem;font-style:italic;line-height:1.5}article>section figure{margin:28px 0}article>section figure img{display:block;width:100%;height:auto;border-radius:16px}article>section figcaption{margin-top:8px;color:#586159;font-size:.85rem}.blog-post .byline{display:flex;flex-wrap:wrap;gap:0 4px}.post-meta{margin-top:14px!important;color:#586159!important;font-size:.82rem!important}.blog-grid article p.eyebrow{margin:0 0 12px;color:#ad8339;font-size:.72rem;font-weight:900;letter-spacing:.14em;line-height:1.4}.blog-rss{margin:-30px 0 0}.blog-rss a{color:#661d35;font-size:.85rem;font-weight:800}footer{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;min-height:90px;padding:18px 0;border-top:1px solid #d5c9aa}footer span{margin-left:auto;color:#586159;font-size:.75rem}@media(max-width:700px){header,main,footer{width:min(100% - 28px,1120px)}header{align-items:flex-start;flex-direction:column;padding:18px 0}header nav{width:100%;justify-content:space-between;gap:10px}.brand span{display:block;margin-top:4px}.related>div,.guide-grid{grid-template-columns:1fr}.guide-index-hero{padding:52px 0 38px}.guide-grid article{min-height:0}.lead{margin-bottom:42px}footer a{min-height:44px;display:inline-flex;align-items:center}footer span{width:100%;margin-left:0}.compare thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.compare,.compare tbody,.compare tr,.compare th,.compare td{display:block;width:100%}.compare tr{padding:12px 0;border-bottom:1px solid #d5c9aa}.compare th,.compare td{padding:4px 0;border:0}.compare td::before{content:attr(data-label) ": ";color:#280f18;font-weight:800}}`;
 
 for (const guide of guides) {
   guide.dateModified = lastModified([`frontend/scripts/seo-guides/${guide.id}.mjs`]);
+}
+
+const { posts: blogPosts, skipped: unpublishedPosts } = await loadPosts(new URL("../content/blog/", import.meta.url), { today: today() });
+const publishedPosts = [...blogPosts.it, ...blogPosts.en];
+// A published post must not point at an image that is not there.
+for (const post of publishedPosts) {
+  const images = [...post.html.matchAll(/<img src="([^"]+)"/g)].map((match) => match[1]);
+  if (post.image) images.push(post.image);
+  for (const image of images) {
+    try {
+      await access(new URL(image.slice(1), publicRoot));
+    } catch {
+      throw new Error(`${post.source}: the image ${image} is not in frontend/public${image.slice(0, image.lastIndexOf("/") + 1)}`);
+    }
+  }
 }
 
 const sitemapUrls = [
@@ -279,12 +402,17 @@ const sitemapUrls = [
   ...["en", "it"].map((locale) => ({ path: featuresPath(locale), priority: "0.8", changefreq: "monthly", lastmod: lastModified(["frontend/scripts/generate-seo-guides.mjs", "frontend/src/views/landing/story.ts"]) })),
   ...["it", "en"].map((locale) => ({ path: guidesPath(locale), priority: "0.8", changefreq: "weekly", lastmod: guides.map((guide) => guide.dateModified).sort().at(-1) })),
   ...guides.flatMap((guide) => ["it", "en"].map((locale) => ({ path: pathFor(locale, guide), priority: "0.7", changefreq: "monthly", lastmod: guide.dateModified }))),
+  ...["it", "en"].filter((locale) => blogPosts[locale].length).map((locale) => ({ path: blogPath(locale), priority: "0.7", changefreq: "weekly", lastmod: blogPosts[locale][0].updated })),
+  ...publishedPosts.map((post) => ({ path: postPath(post), priority: "0.6", changefreq: "yearly", lastmod: post.updated })),
 ];
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls.map(({ path, priority, changefreq, lastmod }) => `  <url>\n    <loc>${siteUrl}${path}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`).join("\n")}\n</urlset>\n`;
 
 await rm(new URL("it/guide/", publicRoot), { recursive: true, force: true });
 await rm(new URL("en/guides/", publicRoot), { recursive: true, force: true });
+// The blog is rebuilt from its posts: a deleted or unpublished post leaves no page behind.
+await rm(new URL("it/blog/", publicRoot), { recursive: true, force: true });
+await rm(new URL("en/blog/", publicRoot), { recursive: true, force: true });
 for (const directory of ["it/guide/", "en/guides/", "about/", "it/chi-siamo/", "features/", "it/funzioni/"]) await mkdir(new URL(directory, publicRoot), { recursive: true });
 await writeFile(new URL("guides.css", publicRoot), withFinalNewline(css), "utf8");
 await writeFile(new URL("sitemap.xml", publicRoot), sitemap, "utf8");
@@ -303,4 +431,21 @@ for (const guide of guides) {
   }
 }
 
-console.log(`Generated ${guides.length * 2 + 7} public pages and sitemap.xml in ${fileURLToPath(publicRoot)}`);
+for (const locale of ["it", "en"]) {
+  if (!blogPosts[locale].length) continue;
+  const directory = new URL(blogPath(locale).slice(1), publicRoot);
+  await mkdir(directory, { recursive: true });
+  await writeFile(new URL("index.html", directory), withFinalNewline(blogIndex(locale)), "utf8");
+  await writeFile(new URL("feed.xml", directory), blogFeed(locale), "utf8");
+  for (const post of blogPosts[locale]) {
+    const postDirectory = new URL(postPath(post).slice(1), publicRoot);
+    await mkdir(postDirectory, { recursive: true });
+    await writeFile(new URL("index.html", postDirectory), withFinalNewline(blogPostPage(post)), "utf8");
+  }
+}
+
+const blogPages = publishedPosts.length + ["it", "en"].filter((locale) => blogPosts[locale].length).length;
+console.log(`Generated ${guides.length * 2 + 7 + blogPages} public pages and sitemap.xml in ${fileURLToPath(publicRoot)}`);
+for (const post of unpublishedPosts) {
+  console.log(`Not published: ${post.source} (${post.draft ? "draft: true" : `dated ${post.date}`})`);
+}
