@@ -27904,6 +27904,9 @@ body,
 .value-segmented { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--surface-subtle) 85%, var(--accent)); }
 .value-segmented button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--text); font-size: 0.82rem; font-weight: 750; box-shadow: none; }
 .value-segmented button.active { background: var(--primary); color: var(--primary-contrast); }
+.value-trend-window { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--text-muted); font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.value-trend-window button { width: 40px; height: 40px; min-height: 0; padding: 0; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 1.2rem; line-height: 1; box-shadow: none; }
+.value-trend-window button:disabled { opacity: 0.35; cursor: default; }
 .value-where-bar { display: flex; height: 16px; overflow: hidden; border-radius: 999px; background: var(--bar-muted); }
 .value-where-bar span, .value-where-legend i { display: block; }
 .value-where-bar .is-cellar, .value-where-legend .is-cellar { background: var(--primary); }
@@ -28188,6 +28191,10 @@ body,
   color: var(--text-muted);
   font-weight: 650;
 }
+
+.value-trend-causes li[data-cause="flow"] { flex-wrap: wrap; }
+
+.value-trend-causes li > * { white-space: nowrap; }
 
 .value-trend-causes b {
   font-variant-numeric: tabular-nums;

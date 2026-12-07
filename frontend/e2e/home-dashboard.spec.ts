@@ -278,6 +278,17 @@ for (const [width, height] of [[360, 800], [390, 844], [1440, 900]] as const) {
     expect(box.x + box.width).toBeLessThanOrEqual(width);
     await trend.scrollIntoViewIfNeeded();
     await trend.screenshot({ path: testInfo.outputPath(`value-causes-${width}.png`) });
+    // The window moves back by its own length, and not past the first record.
+    const window = trend.getByRole("group", { name: "Sposta il periodo" });
+    await expect(window).toContainText("02/09/2026 – 02/12/2026");
+    await expect(window.getByRole("button", { name: "Periodo successivo" })).toBeDisabled();
+    await window.getByRole("button", { name: "Periodo precedente" }).click();
+    await expect(window).toContainText("02/06/2026 – 02/09/2026");
+    await expect(window.getByRole("button", { name: "Periodo precedente" })).toBeDisabled();
+    await window.getByRole("button", { name: "Periodo successivo" }).click();
+    await trend.getByRole("button", { name: "1 mese" }).click();
+    await expect(window).toContainText("02/11/2026 – 02/12/2026");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   });
 }
 

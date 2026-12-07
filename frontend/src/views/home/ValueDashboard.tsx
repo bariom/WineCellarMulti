@@ -33,7 +33,7 @@ type ValueDashboardProps = {
 };
 
 type Basis = "mine" | "all";
-type Period = "3" | "6" | "all";
+type Period = "1" | "3" | "6" | "all";
 type Dimension = "type" | "region" | "producer";
 
 /**
@@ -61,6 +61,8 @@ export default function ValueDashboard({
   const it = locale === "it";
   const [basis, setBasis] = useState<Basis>("mine");
   const [period, setPeriod] = useState<Period>("all");
+  // How many windows of the chosen length back from today the chart shows: 0 is the latest.
+  const [windowOffset, setWindowOffset] = useState(0);
   const [dimension, setDimension] = useState<Dimension>("type");
   const { valueSplit } = cellarStats;
   const [movements, setMovements] = useState<StockMovement[]>([]);
@@ -90,13 +92,16 @@ export default function ValueDashboard({
   const primeurDelta = parts.primeurCost > 0 ? parts.primeurPricedValue - parts.primeurCost : null;
   const primeurDeltaPct = primeurDelta !== null ? (primeurDelta / parts.primeurCost) * 100 : null;
 
-  // The trend over the chosen period; the recorded range becomes the chart's caption.
-  const since = period === "all" ? null : (() => {
+  // The trend over the chosen window; the recorded range becomes the chart's caption.
+  const monthsBack = (months: number) => {
     const date = new Date();
-    date.setMonth(date.getMonth() - Number(period));
+    date.setMonth(date.getMonth() - months);
     return date.getTime();
-  })();
-  const trendPoints = portfolioValuePoints.filter((point) => since === null || point.timestampMs >= since);
+  };
+  const since = period === "all" ? null : monthsBack(Number(period) * (windowOffset + 1));
+  const until = period === "all" || windowOffset === 0 ? null : monthsBack(Number(period) * windowOffset);
+  const trendPoints = portfolioValuePoints.filter((point) => (since === null || point.timestampMs >= since) && (until === null || point.timestampMs <= until));
+  const hasEarlier = since !== null && portfolioValuePoints.some((point) => point.timestampMs < since);
   const trendFirst = trendPoints[0];
   const trendLast = trendPoints[trendPoints.length - 1];
   const trendDelta = trendFirst && trendLast && trendPoints.length >= 2 ? trendLast.numericValue - trendFirst.numericValue : null;
@@ -141,7 +146,7 @@ export default function ValueDashboard({
     <button type="button" aria-pressed={basis === value} className={basis === value ? "active" : ""} onClick={() => setBasis(value)}>{label}</button>
   );
   const periodButton = (value: Period, label: string) => (
-    <button type="button" aria-pressed={period === value} className={period === value ? "active" : ""} onClick={() => setPeriod(value)}>{label}</button>
+    <button type="button" aria-pressed={period === value} className={period === value ? "active" : ""} onClick={() => { setPeriod(value); setWindowOffset(0); }}>{label}</button>
   );
   const dimensionTab = (value: Dimension, label: string) => (
     <button type="button" role="tab" aria-selected={dimension === value} className={dimension === value ? "active" : ""} onClick={() => setDimension(value)}>{label}</button>
@@ -239,11 +244,19 @@ export default function ValueDashboard({
             ) : null}
           </div>
           <div className="value-segmented" role="group" aria-label={it ? "Periodo" : "Period"}>
+            {periodButton("1", it ? "1 mese" : "1 month")}
             {periodButton("3", it ? "3 mesi" : "3 months")}
             {periodButton("6", it ? "6 mesi" : "6 months")}
             {periodButton("all", it ? "Tutto" : "All")}
           </div>
         </div>
+        {since !== null ? (
+          <div className="value-trend-window" role="group" aria-label={it ? "Sposta il periodo" : "Move the period"}>
+            <button type="button" disabled={!hasEarlier} onClick={() => setWindowOffset(windowOffset + 1)} aria-label={it ? "Periodo precedente" : "Previous period"}>‹</button>
+            <span>{formatDisplayDate(new Date(since).toISOString())} – {formatDisplayDate(new Date(until ?? Date.now()).toISOString())}</span>
+            <button type="button" disabled={windowOffset === 0} onClick={() => setWindowOffset(windowOffset - 1)} aria-label={it ? "Periodo successivo" : "Next period"}>›</button>
+          </div>
+        ) : null}
         {trendPoints.length >= 2 ? (
           <Suspense fallback={<div className="portfolio-value-chart-loading" aria-label={t("valueEvolution")} />}>
             <div className="portfolio-value-chart">
