@@ -1286,6 +1286,23 @@ export function WineDetail({
   const [saleDraft, setSaleDraft] = useState<WineSaleDraft>({ sold_at: new Date().toISOString().slice(0, 10), quantity: "1", unit_sale_price: wine.sale_price || "", note: "", sale_kind: "bottle" });
   const [glassSaleDraft, setGlassSaleDraft] = useState<WineSaleDraft>({ sold_at: new Date().toISOString().slice(0, 10), quantity: "1", unit_sale_price: wine.glass_price || "", note: "", sale_kind: "glass" });
   const [aiToolsOpen, setAiToolsOpen] = useState(false);
+  // When AI notes finish generating, open 06 Notes and history and bring the new note into view.
+  const notesGrid = useRef<HTMLDivElement | null>(null);
+  const notesBeforeGenerate = useRef<string | null>(null);
+  useEffect(() => {
+    if (generating === "notes") {
+      notesBeforeGenerate.current ??= wine.ai_notes;
+      return;
+    }
+    if (notesBeforeGenerate.current === null) return;
+    const changed = wine.ai_notes && wine.ai_notes !== notesBeforeGenerate.current;
+    notesBeforeGenerate.current = null;
+    const grid = notesGrid.current;
+    if (!changed || !grid) return;
+    const history = grid.closest("details");
+    if (history) history.open = true;
+    window.requestAnimationFrame(() => grid.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }, [generating, wine.ai_notes]);
   const [activeOperation, setActiveOperation] = useState<"consume" | "sale" | "glass" | "exit" | null>(null);
   const [drinkNotesExpanded, setDrinkNotesExpanded] = useState(false);
   const [originMapOpenRequest, setOriginMapOpenRequest] = useState(0);
@@ -1921,7 +1938,7 @@ export function WineDetail({
 
       {(wine.ai_notes || wine.ai_value_notes || wine.notes || coOwnershipSection || (!restaurantMode && wine.tasting_history?.length)) ? <details className="detail-section wine-detail-group wine-detail-group--history" data-wine-detail-section="06" tabIndex={-1}>
         <summary className="wine-detail-structured-summary"><div><span>06</span><strong>{locale === "it" ? "Note e storia" : "Notes and history"}</strong></div><small>{locale === "it" ? "Degustazioni, appunti e propriet\u00e0" : "Tastings, notes and ownership"}</small></summary>
-        {wine.ai_notes || wine.ai_value_notes || wine.notes ? <div className="notes-grid">
+        {wine.ai_notes || wine.ai_value_notes || wine.notes ? <div className="notes-grid" ref={notesGrid}>
           {wine.notes ? <DetailNote title={t("notes")}>{wine.notes}</DetailNote> : null}
           {wine.ai_notes ? <DetailNote title={t("aiNotes")}>{wine.ai_notes}</DetailNote> : null}
           {wine.ai_value_notes ? <DetailNote title={t("value")}>{wine.ai_value_notes}</DetailNote> : null}

@@ -768,3 +768,37 @@ for (const [width, height] of [[390, 844], [1440, 900]] as const) {
     expect(first).toBeLessThan(second);
   });
 }
+
+// The new AI note lives in the collapsed 06 section: once generated, the detail opens it and shows it.
+for (const [width, height] of [[390, 844], [1440, 900]] as const) {
+  test(`generated AI notes open Notes and history and scroll into view (${width})`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await mockApi(page, [], true);
+    await page.addInitScript((base) => {
+      const original = window.fetch;
+      window.fetch = async (input, init) => {
+        const path = new URL(String(input instanceof Request ? input.url : input), location.href).pathname;
+        if (path === "/api/v1/ai/settings" && !init?.method) {
+          const response = await original(input, init);
+          return Response.json({ ...await response.json(), ai_notes_model: "gpt-6-luna" });
+        }
+        if (path === `/api/v1/ai/wines/${base.id}/notes` && init?.method === "POST") {
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          return Response.json({ ...base, ai_notes: "Nota AI appena generata: frutto rosso, tannino fine." });
+        }
+        return original(input, init);
+      };
+    }, wine);
+    await page.goto("/");
+    await page.getByRole("button", { name: /^Cantina/ }).first().click();
+    await page.locator(`[data-wine-row-id="${wine.id}"] article`).click();
+    const detail = page.locator(".wine-detail:visible").first();
+    const tools = detail.locator("details.wine-ai-tools");
+    if (await tools.getAttribute("open") === null) await tools.locator("summary").click();
+    await tools.getByRole("button", { name: "Note AI", exact: true }).click();
+    const history = detail.locator('[data-wine-detail-section="06"]');
+    await expect(history).toHaveAttribute("open", "");
+    const note = history.getByText("Nota AI appena generata", { exact: false });
+    await expect(note).toBeInViewport();
+  });
+}
