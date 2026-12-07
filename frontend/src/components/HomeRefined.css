@@ -70,12 +70,14 @@
     min-height: var(--control-height);
     padding: 0 14px;
     border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
+    /* Tiles, not pills: two-line labels ("Focus collezionista") sit badly in a full pill. */
+    border-radius: var(--radius-card);
     background: var(--surface);
     box-shadow: none;
     color: var(--text);
     font: 500 var(--text-sm)/1.15 var(--font-ui);
     text-align: left;
+    text-wrap: balance;
   }
 
   :root .authenticated-app-shell.cellar-home-edition .home-dashboard-editorial .focus-switcher-primary button[aria-selected="true"] {

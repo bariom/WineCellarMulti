@@ -25,13 +25,13 @@
   align-items: center;
   gap: 7px;
   color: var(--text-muted);
-  font-size: .67rem;
+  font-size: .75rem;
   font-weight: 700;
   letter-spacing: .11em;
   line-height: 1.5;
   text-transform: uppercase;
 }
-.tasting-memory-optional { color: var(--text-soft); font-size: .7rem; }
+.tasting-memory-optional { color: var(--text-soft); font-size: .75rem; }
 .tasting-memory-intro strong { display: block; font-family: var(--font-display); font-size: clamp(1.25rem, 2vw, 1.5rem); font-weight: 400; line-height: 1.25; }
 .tasting-memory-photo .tasting-memory-intro p { margin: 8px 0 0; color: var(--text-muted); font-size: .8rem; line-height: 1.6; }
 .tasting-memory-frame {
@@ -51,13 +51,13 @@
 .tasting-memory-photo .tasting-memory-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 10px 8px; max-width: 100%; min-width: 0; white-space: normal; font-size: .8rem; box-shadow: none; }
 .tasting-memory-camera { --icon-primary: var(--primary-contrast); background: var(--primary); color: var(--primary-contrast); border: 1px solid var(--primary); }
 .tasting-memory-footer { padding-top: 10px; border-top: 1px solid var(--memory-edge); }
-.tasting-memory-footer small { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: .7rem; line-height: 1.5; }
-.tasting-memory-photo .tasting-memory-remove { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 0; color: var(--text-muted); background: transparent; border: 0; box-shadow: none; font-size: .72rem; }
+.tasting-memory-footer small { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: .75rem; line-height: 1.5; }
+.tasting-memory-photo .tasting-memory-remove { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 0; color: var(--text-muted); background: transparent; border: 0; box-shadow: none; font-size: .75rem; }
 .tasting-memory-photo .tasting-memory-remove:hover { color: var(--danger); }
 .tasting-memory-story { gap: 12px; max-width: 720px; }
 .tasting-memory-photo .tasting-memory-open { display: grid; gap: 10px; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--text); box-shadow: none; text-align: left; }
 .tasting-memory-open:hover .tasting-memory-frame { border-color: var(--accent); }
-.tasting-memory-view-hint { display: inline-flex; align-items: center; gap: 6px; justify-self: end; color: var(--text-muted); font-size: .7rem; font-weight: 400; }
+.tasting-memory-view-hint { display: inline-flex; align-items: center; gap: 6px; justify-self: end; color: var(--text-muted); font-size: .75rem; font-weight: 400; }
 .tasting-memory-story figcaption { padding: 14px 0 0; border-top: 1px solid var(--memory-edge); }
 .tasting-memory-caption-heading time { color: var(--text-muted); font-size: .75rem; line-height: 1.5; }
 .tasting-memory-story .tasting-memory-note { margin: 10px 0 0; font-family: var(--font-display); font-size: 1.05rem; font-weight: 400; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }

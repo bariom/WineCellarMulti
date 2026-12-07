@@ -19,6 +19,7 @@
   --danger-surface: #fff0f2;
   --success-surface: #eef5f0;
   --accent: #c2ac66;
+  --accent-text: #846820;
   --icon-primary: var(--primary);
   --icon-secondary: color-mix(in srgb, var(--primary) 64%, var(--accent));
   --icon-accent: var(--accent);
@@ -74,14 +75,15 @@
   --text-soft: #91a99d;
   --border: #2b3b33;
   --border-strong: #3b5147;
-  --primary: #6bc29f;
-  --primary-contrast: #08110d;
+  --primary: #d9bc72;
+  --primary-contrast: #14110a;
   --secondary: #24352d;
   --danger: #d45a6e;
   --danger-text: #ffd7df;
   --danger-surface: #321820;
   --success-surface: #172820;
   --accent: #d7bd6d;
+  --accent-text: var(--accent);
   --icon-primary: var(--primary);
   --icon-secondary: color-mix(in srgb, var(--primary) 58%, var(--accent));
   --icon-accent: var(--accent);
@@ -99,10 +101,10 @@
   --collector-sheen: rgba(255, 255, 255, 0.08);
   --collector-depth: rgba(0, 0, 0, 0.22);
   --financial-text: #fff7ed;
-  --focus: rgba(107, 194, 159, 0.42);
+  --focus: rgba(217, 188, 114, 0.42);
   --hero-bg:
     radial-gradient(circle at top left, rgba(215, 189, 109, 0.18), transparent 38%),
-    radial-gradient(circle at bottom right, rgba(107, 194, 159, 0.12), transparent 34%),
+    radial-gradient(circle at bottom right, rgba(150, 38, 66, 0.16), transparent 34%),
     linear-gradient(135deg, #151d19 0%, #101713 100%);
 }
 
@@ -126,6 +128,7 @@
   --danger-surface: #3a1f1b;
   --success-surface: #1f231d;
   --accent: #8d6a35;
+  --accent-text: #d5b06b;
   --drink-young: #d0a64d;
   --drink-ideal: #7fa16f;
   --drink-past: #b65e64;
@@ -157,20 +160,21 @@
     --text-soft: #91a99d;
     --border: #2b3b33;
     --border-strong: #3b5147;
-    --primary: #6bc29f;
-    --primary-contrast: #08110d;
+    --primary: #d9bc72;
+    --primary-contrast: #14110a;
     --secondary: #24352d;
     --danger: #d45a6e;
     --danger-text: #ffd7df;
     --danger-surface: #321820;
     --success-surface: #172820;
     --accent: #d7bd6d;
+    --accent-text: var(--accent);
     --drink-young: #d7bd6d;
     --drink-ideal: #6bc29f;
     --drink-past: #d45a6e;
     --bar-muted: #26352e;
     --shadow-soft: 0 16px 36px rgba(0, 0, 0, 0.38);
-    --focus: rgba(107, 194, 159, 0.42);
+    --focus: rgba(217, 188, 114, 0.42);
     --wine-row-aura-radius: 3px;
     --wine-detail-aura-radius: 8px;
     --wine-row-shadow-y: 2px;
@@ -179,7 +183,7 @@
     --wine-detail-shadow-blur: 5px;
     --hero-bg:
       radial-gradient(circle at top left, rgba(215, 189, 109, 0.18), transparent 38%),
-      radial-gradient(circle at bottom right, rgba(107, 194, 159, 0.12), transparent 34%),
+      radial-gradient(circle at bottom right, rgba(150, 38, 66, 0.16), transparent 34%),
       linear-gradient(135deg, #151d19 0%, #101713 100%);
   }
 }
@@ -204,6 +208,7 @@
   --danger-surface: #fff0f3;
   --success-surface: #edf5ed;
   --accent: #a9782a;
+  --accent-text: #8a6526;
   --drink-young: #c29234;
   --drink-ideal: #3e8462;
   --drink-past: #b64d60;
@@ -507,7 +512,7 @@ summary:focus-visible {
   border-radius: var(--radius-pill);
   color: var(--primary-contrast);
   background: var(--danger);
-  font-size: 0.72rem;
+  font-size: .75rem;
   line-height: 1;
 }
 
@@ -1052,7 +1057,7 @@ summary:focus-visible {
 
 .settings-section-heading span {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -1087,7 +1092,7 @@ summary:focus-visible {
 
 .notification-heading > div:first-child > span {
   color: var(--text-muted);
-  font-size: 0.74rem;
+  font-size: .75rem;
 }
 
 .cellar-settings-section {
@@ -1133,7 +1138,7 @@ summary:focus-visible {
 .cellar-settings-section > summary > span,
 .cellar-settings-subsection > summary > span {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1693,7 +1698,7 @@ summary:focus-visible {
   border: 1px solid currentColor;
   border-radius: 50%;
   color: var(--accent);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 900;
   line-height: 1;
   vertical-align: text-bottom;
@@ -1774,7 +1779,7 @@ summary:focus-visible {
 }
 
 .onboarding-progress li > small {
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 700;
   line-height: 1.15;
 }
@@ -2989,7 +2994,7 @@ summary:focus-visible {
 
 .public-showcase-path article > span {
   color: color-mix(in srgb, var(--landing-burgundy) 70%, var(--text-muted));
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 900;
   letter-spacing: 0.12em;
 }
@@ -3192,7 +3197,7 @@ summary:focus-visible {
   display: block;
   margin-bottom: 8px;
   color: color-mix(in srgb, var(--landing-burgundy) 72%, var(--text-muted));
-  font-size: 0.73rem;
+  font-size: .75rem;
   font-weight: 900;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -3283,7 +3288,7 @@ summary:focus-visible {
 
 .showcase-donut small {
   color: color-mix(in srgb, var(--landing-burgundy) 72%, var(--text-muted));
-  font-size: 0.62rem;
+  font-size: .75rem;
   font-weight: 900;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -3505,7 +3510,7 @@ summary:focus-visible {
   border: 1px solid color-mix(in srgb, var(--landing-burgundy) 32%, var(--border));
   border-radius: var(--radius-pill);
   color: var(--landing-burgundy);
-  font-size: 0.7rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3530,7 +3535,7 @@ summary:focus-visible {
   padding: 4px 9px;
   border-radius: var(--radius-pill);
   color: var(--primary-contrast);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3601,7 +3606,7 @@ summary:focus-visible {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--accent) 12%, var(--panel));
   color: var(--text);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 750;
   line-height: 1.25;
 }
@@ -3765,7 +3770,7 @@ summary:focus-visible {
 
 .recognition-enrichment-choice small {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   line-height: 1.4;
 }
 
@@ -3916,7 +3921,7 @@ button.vintage-choice.is-selected {
 
 .catalog-template-choices > small {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   line-height: 1.35;
 }
 
@@ -3954,7 +3959,7 @@ button.catalog-template-choice strong {
 
 button.catalog-template-choice span {
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: .75rem;
   line-height: 1.25;
 }
 
@@ -4173,7 +4178,7 @@ textarea {
   color: var(--text-muted);
   background: transparent;
   box-shadow: none;
-  font-size: 0.74rem;
+  font-size: .75rem;
   font-weight: 800;
 }
 
@@ -4419,7 +4424,7 @@ textarea {
   border-radius: var(--radius-pill);
   color: var(--primary);
   background: color-mix(in srgb, var(--primary) 9%, var(--surface-muted));
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-weight: 800;
 }
 
@@ -4427,7 +4432,7 @@ textarea {
   gap: 5px;
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 0.74rem;
+  font-size: .75rem;
   font-weight: 750;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4477,7 +4482,7 @@ textarea {
   border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
   color: var(--text);
   background: color-mix(in srgb, var(--primary) 7%, var(--surface-raised));
-  font-size: 0.73rem;
+  font-size: .75rem;
   font-weight: 750;
 }
 
@@ -4506,7 +4511,7 @@ textarea {
   border: 0;
   color: var(--primary);
   background: transparent;
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
 }
 
@@ -4825,7 +4830,7 @@ textarea {
 
 .ownership-edit-row label > span {
   color: var(--text-soft);
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -5035,7 +5040,7 @@ textarea {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--accent) 18%, var(--surface-raised));
   color: var(--text);
-  font-size: 0.74rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -5437,7 +5442,7 @@ textarea {
 .status-chip small,
 .target-chip small {
   color: inherit;
-  font-size: 0.64rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   opacity: 0.72;
@@ -5455,7 +5460,7 @@ textarea {
 
 .wishlist-price-block span {
   color: var(--text-muted);
-  font-size: 0.62rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -5557,7 +5562,7 @@ textarea {
 
 .wishlist-market-estimate small {
   color: var(--text-soft);
-  font-size: 0.64rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   white-space: nowrap;
@@ -5900,7 +5905,7 @@ textarea {
 .hero-kpi span,
 .dashboard-card .card-heading span {
   color: #52635c;
-  font-size: 0.7rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -6010,7 +6015,7 @@ textarea {
 .dashboard-focus-lead > strong {
   max-width: 190px;
   color: var(--accent-strong);
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-weight: 900;
   letter-spacing: 0.065em;
   line-height: 1.2;
@@ -6039,7 +6044,7 @@ textarea {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--accent) 16%, var(--surface));
   color: var(--text-muted);
-  font-size: 0.64rem;
+  font-size: .75rem;
   font-style: normal;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -6074,7 +6079,7 @@ textarea {
   max-width: 150px;
   overflow: hidden;
   color: var(--primary);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -6158,7 +6163,7 @@ textarea {
 
 .daily-style-heading > small {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 700;
   text-align: right;
 }
@@ -6223,7 +6228,7 @@ textarea {
 
 .daily-premium-heading small {
   color: var(--text-muted);
-  font-size: 0.73rem;
+  font-size: .75rem;
   line-height: 1.3;
 }
 
@@ -6313,7 +6318,7 @@ textarea {
 
 .daily-tone-heading > small {
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: .75rem;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -6361,7 +6366,7 @@ textarea {
 
 .daily-tone-empty > span:not(.app-icon) {
   max-width: 260px;
-  font-size: 0.74rem;
+  font-size: .75rem;
   line-height: 1.35;
 }
 
@@ -6455,7 +6460,7 @@ textarea {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--key-card-positive) 11%, var(--surface-muted));
   color: color-mix(in srgb, var(--key-card-positive) 76%, var(--text));
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-weight: 850;
   line-height: 1;
   white-space: nowrap;
@@ -6482,7 +6487,7 @@ textarea {
   border-radius: var(--radius-pill);
   background: var(--surface-muted);
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
   line-height: 1;
   white-space: nowrap;
@@ -6504,7 +6509,7 @@ textarea {
 
 .daily-summary-kpis span {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -6557,7 +6562,7 @@ button.balance-indicator:focus-visible {
 
 .balance-indicator > span {
   color: var(--text-muted);
-  font-size: 0.69rem;
+  font-size: .75rem;
   font-weight: 850;
   letter-spacing: 0.055em;
   line-height: 1.2;
@@ -6575,13 +6580,13 @@ button.balance-indicator:focus-visible {
   margin-left: 3px;
   color: var(--text-muted);
   font-family: var(--font-body);
-  font-size: 0.68rem;
+  font-size: .75rem;
 }
 
 .balance-indicator > p {
   margin: auto 0 0;
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 650;
   line-height: 1.3;
 }
@@ -6797,7 +6802,7 @@ button.balance-indicator:focus-visible {
 
   .daily-slide-copy > span:not(.daily-slide-topline),
   .daily-slide-copy > small {
-    font-size: 0.74rem;
+    font-size: .75rem;
   }
 
   .daily-slide-budget {
@@ -7084,7 +7089,7 @@ button.balance-indicator:focus-visible {
 
 .wine-form .legal-consent a,
 .legal-links a {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
 }
 
@@ -7283,7 +7288,7 @@ button.balance-indicator:focus-visible {
 
 .recommendation-badge span {
   color: var(--text-muted);
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -7546,7 +7551,7 @@ button.balance-indicator:focus-visible {
 }
 
 .pairing-sidekick-heading span {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -7639,7 +7644,7 @@ button.balance-indicator:focus-visible {
 }
 
 .pairing-budget-head strong {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 1.28rem;
 }
 
@@ -7762,7 +7767,7 @@ button.balance-indicator:focus-visible {
   padding: 4px 9px;
   border: 1px solid color-mix(in srgb, var(--border) 70%, var(--collector-edge));
   border-radius: var(--radius-pill);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -7835,7 +7840,7 @@ button.balance-indicator:focus-visible {
 .priority-summary span,
 .priority-next-heading > span {
   color: var(--text-muted);
-  font-size: 0.62rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.075em;
   line-height: 1.2;
@@ -7880,7 +7885,7 @@ button.balance-indicator:focus-visible {
   border: 0;
   background: transparent;
   color: var(--primary);
-  font-size: 0.7rem;
+  font-size: .75rem;
   font-weight: 750;
 }
 
@@ -8032,14 +8037,14 @@ button.balance-indicator:focus-visible {
 
 .dashboard-bottle-copy span {
   color: var(--text-muted);
-  font-size: 0.68rem;
+  font-size: .75rem;
   line-height: 1.25;
   white-space: nowrap;
 }
 
 .dashboard-bottle-copy small {
   color: var(--accent-strong);
-  font-size: 0.66rem;
+  font-size: .75rem;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -8067,14 +8072,14 @@ button.balance-indicator:focus-visible {
 
 .dashboard-bottle-controls > span {
   color: var(--text-muted);
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
   text-align: center;
 }
 
 .dashboard-bottle-controls .dashboard-slideshow-pause {
-  font-size: 0.68rem;
+  font-size: .75rem;
   letter-spacing: -0.08em;
 }
 
@@ -8177,7 +8182,7 @@ button.balance-indicator:focus-visible {
 }
 
 .buying-advice-heading span {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -8235,7 +8240,7 @@ button.balance-indicator:focus-visible {
 
 .restaurant-wine-list-card h3 { margin: 4px 0 8px; }
 .restaurant-wine-list-card p { margin: 0; color: var(--text-muted); }
-.restaurant-wine-list-eyebrow { color: var(--accent); font-size: .74rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.restaurant-wine-list-eyebrow { color: var(--accent-text); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .restaurant-wine-list-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .restaurant-wine-list-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: center; }
 .restaurant-wine-list-choices button, .restaurant-wine-list-continue { min-height: 116px; padding: 16px; text-align: left; }
@@ -8279,36 +8284,36 @@ button.balance-indicator:focus-visible {
 .restaurant-wine-list-result { grid-column: 1 / -1; display: grid; gap: 10px; }
 .restaurant-wine-list-result { margin-top: 4px; padding: 18px; border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line)); border-radius: 16px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent-soft) 38%, var(--surface)), var(--surface)); }
 .restaurant-wine-list-result-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
-.restaurant-wine-list-result-heading > div:first-child > span { color: var(--accent); font-size: .72rem; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+.restaurant-wine-list-result-heading > div:first-child > span { color: var(--accent-text); font-size: .75rem; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
 .restaurant-wine-list-result-heading h4 { margin: 4px 0 0; font-size: 1.18rem; }
 .restaurant-wine-list-ai-meta { display: grid; justify-items: end; gap: 4px; }
-.restaurant-wine-list-ai-meta > span { padding: 5px 9px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent); font-size: .76rem; font-weight: 750; white-space: nowrap; }
+.restaurant-wine-list-ai-meta > span { padding: 5px 9px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent-text); font-size: .76rem; font-weight: 750; white-space: nowrap; }
 .restaurant-wine-list-ai-meta > .restaurant-wine-list-profile-applied { background: color-mix(in srgb, var(--success) 14%, var(--surface)); color: var(--success); }
-.restaurant-wine-list-ai-meta small { color: var(--text-muted); font-size: .72rem; }
+.restaurant-wine-list-ai-meta small { color: var(--text-muted); font-size: .75rem; }
 .restaurant-wine-list-ai-meta button { margin-top: 4px; }
 .restaurant-wine-list-summary { max-width: 920px; margin: 0; font-size: .96rem; line-height: 1.55; color: var(--text-muted); }
 .restaurant-wine-list-recommendations { display: grid; gap: 9px; }
 .restaurant-wine-list-recommendations > h4 { margin: 4px 0 1px; font-size: .88rem; letter-spacing: .03em; }
 .restaurant-wine-list-result article { display: grid; gap: 10px; padding: 14px 15px; border-radius: var(--radius-card); background: color-mix(in srgb, var(--surface) 94%, white); border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--line)); box-shadow: 0 8px 20px color-mix(in srgb, var(--text) 5%, transparent); }
 .restaurant-wine-list-recommendation-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
-.restaurant-wine-list-rank { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; background: var(--accent); color: var(--surface); font-size: .72rem; font-weight: 800; letter-spacing: .05em; }
+.restaurant-wine-list-rank { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; background: var(--accent); color: var(--surface); font-size: .75rem; font-weight: 800; letter-spacing: .05em; }
 .restaurant-wine-list-recommendation-head > div { display: grid; gap: 3px; min-width: 0; }
 .restaurant-wine-list-recommendation-head strong { font-size: 1.02rem; }
 .restaurant-wine-list-recommendation-head > div > span { color: var(--text-muted); font-size: .8rem; }
 .restaurant-wine-list-recommendation-head .restaurant-taste-affinity { display: flex; gap: 2px; margin-top: 2px; color: color-mix(in srgb, var(--accent) 26%, var(--line)); font-size: .76rem; line-height: 1; }
 .restaurant-wine-list-recommendation-head .restaurant-taste-affinity i { font-style: normal; }
 .restaurant-wine-list-recommendation-head .restaurant-taste-affinity i.filled { color: var(--accent); }
-.restaurant-wine-list-recommendation-head > b { padding: 6px 9px; border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line)); border-radius: var(--radius-control); color: var(--accent); font-size: .82rem; white-space: nowrap; }
+.restaurant-wine-list-recommendation-head > b { padding: 6px 9px; border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line)); border-radius: var(--radius-control); color: var(--accent-text); font-size: .82rem; white-space: nowrap; }
 .restaurant-wine-list-result article p { margin: 0; color: var(--text); line-height: 1.48; }
 .restaurant-wine-list-result article small { display: flex; gap: 7px; align-items: baseline; color: var(--text-muted); font-size: .82rem; }
-.restaurant-wine-list-result article small span { color: var(--accent); font-size: .7rem; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
+.restaurant-wine-list-result article small span { color: var(--accent-text); font-size: .75rem; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
 .restaurant-wine-list-result details { color: var(--text-muted); font-size: .84rem; }
 .restaurant-wine-list-result details p { white-space: pre-wrap; }
 .restaurant-wine-list-result ul { margin: 7px 0 0; padding-left: 18px; }
 .restaurant-wine-list-error { margin: 0; color: var(--danger); }
 .restaurant-wine-list-pages { grid-column: 1 / -1; display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .restaurant-wine-list-pages li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 6px 6px 12px; border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line)); border-radius: var(--radius-control); background: color-mix(in srgb, var(--accent-soft) 30%, var(--surface)); }
-.restaurant-wine-list-pages li > span { color: var(--accent); font-size: .7rem; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
+.restaurant-wine-list-pages li > span { color: var(--accent-text); font-size: .75rem; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
 .restaurant-wine-list-pages li > b { overflow: hidden; font-size: .84rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .restaurant-wine-list-pages li > button { display: grid; place-items: center; min-width: 34px; min-height: 34px; padding: 0; }
 .restaurant-wine-list-chat { display: grid; gap: 10px; padding: 14px 15px; border-radius: var(--radius-card); border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line)); background: color-mix(in srgb, var(--surface) 88%, var(--accent-soft)); }
@@ -8326,7 +8331,7 @@ button.balance-indicator:focus-visible {
 .restaurant-wine-list-chat-log > li.is-assistant p { color: var(--text); }
 .restaurant-wine-list-chat-log > li.is-pending p { color: var(--text-muted); font-style: italic; }
 .restaurant-wine-list-chat-log > li ul { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 0; padding: 0; list-style: none; }
-.restaurant-wine-list-chat-log > li ul li { padding: 3px 9px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent); font-size: .76rem; font-weight: 650; }
+.restaurant-wine-list-chat-log > li ul li { padding: 3px 9px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent-text); font-size: .76rem; font-weight: 650; }
 .restaurant-wine-list-chat-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .restaurant-wine-list-chat-form input { min-width: 0; }
 .restaurant-wine-list-chat > small { color: var(--text-muted); font-size: .8rem; }
@@ -8386,7 +8391,7 @@ button.balance-indicator:focus-visible {
   border: 1px solid color-mix(in srgb, #d8b366 70%, transparent);
   border-radius: var(--radius-pill);
   color: #d8b366;
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-style: normal;
   font-weight: 750;
   letter-spacing: 0.08em;
@@ -8469,7 +8474,7 @@ button.balance-indicator:focus-visible {
   border-radius: var(--radius-pill);
   color: var(--primary-contrast);
   background: var(--primary);
-  font-size: 0.62rem;
+  font-size: .75rem;
   font-weight: 850;
   letter-spacing: 0.04em;
   line-height: 1.2;
@@ -8496,8 +8501,8 @@ button.balance-indicator:focus-visible {
 
 .buying-availability-fields legend {
   padding: 0 6px;
-  color: var(--accent);
-  font-size: 0.72rem;
+  color: var(--accent-text);
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -8647,7 +8652,7 @@ button.balance-indicator:focus-visible {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--accent) 14%, var(--surface));
   color: var(--text);
-  font-size: 0.7rem;
+  font-size: .75rem;
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -8737,7 +8742,7 @@ button.balance-indicator:focus-visible {
 .action-row .chart-drilldown-row-text small,
 .bar-row .chart-drilldown-row-text small {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
@@ -8823,7 +8828,7 @@ button.balance-indicator:focus-visible {
 
 .auth-status-kicker {
   color: var(--primary) !important;
-  font-size: 0.68rem !important;
+  font-size: .75rem !important;
   font-weight: 900;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -8968,7 +8973,7 @@ button.balance-indicator:focus-visible {
 
 .maturity-heatmap-years span {
   color: var(--text-muted);
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-weight: 800;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -8998,7 +9003,7 @@ button.balance-indicator:focus-visible {
     color-mix(in srgb, var(--wine-tone, var(--accent)) var(--heatmap-weight), var(--surface-muted));
   color: var(--financial-text);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--collector-sheen) 62%, transparent);
-  font-size: 0.74rem;
+  font-size: .75rem;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
@@ -9049,7 +9054,7 @@ button.balance-indicator:focus-visible {
 
 .active-maturity-filter span {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 900;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -9152,7 +9157,7 @@ button.balance-indicator:focus-visible {
 
 .regional-target-grid label span {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 900;
 }
 
@@ -9202,7 +9207,7 @@ button.balance-indicator:focus-visible {
 
 .regional-target-total span {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -9250,7 +9255,7 @@ button.balance-indicator:focus-visible {
 
 .regional-ai-cost strong {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -9314,7 +9319,7 @@ button.balance-indicator:focus-visible {
 
 .regional-radar-scale text {
   fill: color-mix(in srgb, var(--text-muted) 86%, var(--accent));
-  font-size: 2.45px;
+  font-size: 12px;
   font-weight: 900;
   text-anchor: start;
   dominant-baseline: central;
@@ -9382,7 +9387,7 @@ button.balance-indicator:focus-visible {
 
 .regional-radar-label {
   fill: var(--text-muted);
-  font-size: 3.4px;
+  font-size: 12px;
   font-weight: 800;
   text-anchor: middle;
   dominant-baseline: central;
@@ -9502,7 +9507,7 @@ button.balance-indicator:focus-visible {
 
 .regional-gap-row > strong small {
   color: var(--text-muted);
-  font-size: 0.66rem;
+  font-size: .75rem;
   font-weight: 900;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -9621,7 +9626,7 @@ button.balance-indicator:focus-visible {
   .maturity-heatmap-cell {
     height: 30px;
     border-radius: var(--radius-control);
-    font-size: 0.7rem;
+    font-size: .75rem;
   }
 
   .active-maturity-filter {
@@ -9683,7 +9688,7 @@ button.balance-indicator:focus-visible {
 
 .timeline-kpis span {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -9938,7 +9943,7 @@ button.balance-indicator:focus-visible {
   border-radius: var(--radius-pill);
   background: var(--danger);
   color: #fff;
-  font-size: 0.74rem;
+  font-size: .75rem;
 }
 
 .delivery-event.is-missed {
@@ -9966,14 +9971,14 @@ button.balance-indicator:focus-visible {
   border-radius: var(--radius-pill);
   background: var(--danger);
   color: #fff;
-  font-size: 0.72rem;
+  font-size: .75rem;
   letter-spacing: 0.03em;
   white-space: nowrap;
 }
 
 .delivery-missed-badge small {
   color: var(--danger);
-  font-size: 0.74rem;
+  font-size: .75rem;
   font-weight: 700;
 }
 
@@ -10090,7 +10095,7 @@ button.stat-card:hover {
 
 .stat-card span {
   color: var(--text-soft);
-  font-size: 0.74rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -10199,7 +10204,7 @@ button.stat-card:hover {
 
 .breakdown-donut-hole span {
   margin-top: 0.18rem;
-  font-size: 0.58rem;
+  font-size: .75rem;
   letter-spacing: 0.08em;
 }
 
@@ -10250,7 +10255,7 @@ button.stat-card:hover {
 .chart-drilldown-head span,
 .chart-drilldown-kpis span {
   color: var(--text-soft);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -10759,7 +10764,7 @@ button.stat-card:hover {
   justify-content: space-between;
   gap: 8px;
   color: var(--text-muted);
-  font-size: 0.69rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
 }
@@ -10950,7 +10955,7 @@ button.stat-card:hover {
 
 .detail-hero-metric > span {
   color: var(--text-soft);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -11215,7 +11220,7 @@ button.stat-card:hover {
 .wishlist-flow-guide-head > span,
 .wishlist-flow-card-heading > span {
   color: var(--text-soft);
-  font-size: 0.69rem;
+  font-size: .75rem;
   font-weight: 900;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -11293,7 +11298,7 @@ button.stat-card:hover {
 .wishlist-flow-card small {
   margin-top: auto;
   color: var(--text-soft);
-  font-size: 0.74rem;
+  font-size: .75rem;
   font-weight: 700;
   line-height: 1.3;
 }
@@ -11366,7 +11371,7 @@ button.stat-card:hover {
   gap: 8px;
   align-items: center;
   color: var(--text-soft);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -11814,8 +11819,8 @@ button.stat-card:hover {
 
 .external-tasting-card span,
 .external-tasting-badge {
-  color: var(--accent);
-  font-size: 0.72rem;
+  color: var(--accent-text);
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -11836,7 +11841,7 @@ button.stat-card:hover {
 }
 
 .external-tasting-card small {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -12005,7 +12010,7 @@ button.stat-card:hover {
 
 .value-history-navigation-actions .value-history-range-button {
   min-width: auto;
-  font-size: 0.74rem;
+  font-size: .75rem;
 }
 
 @media (max-width: 500px) {
@@ -12136,7 +12141,7 @@ button.stat-card:hover {
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   color: var(--text-muted);
-  font-size: 0.74rem;
+  font-size: .75rem;
   font-weight: 700;
 }
 
@@ -12312,7 +12317,7 @@ button.stat-card:hover {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--surface-raised) 88%, transparent);
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -12409,7 +12414,7 @@ button.stat-card:hover {
   }
 
   .authenticated-app-shell .history-workspace .stat-card span {
-    font-size: .62rem;
+    font-size: .75rem;
     line-height: 1.25;
   }
 
@@ -12540,7 +12545,7 @@ button.stat-card:hover {
 
 .tasting-archive-summary .tasting-archive-ai-score small {
   color: var(--accent-strong);
-  font-size: 0.62rem;
+  font-size: .75rem;
   font-weight: 900;
   letter-spacing: 0.05em;
 }
@@ -12587,7 +12592,7 @@ button.stat-card:hover {
 }
 
 .archive-wines-explainer { margin: 8px 0 22px; max-width: 85ch; color: var(--text-muted); font-size: .86rem; line-height: 1.6; }
-.tasting-archive-unspecified-color { display: block; margin-top: 4px; color: var(--text-muted); font-size: .72rem; }
+.tasting-archive-unspecified-color { display: block; margin-top: 4px; color: var(--text-muted); font-size: .75rem; }
 
 :root.tablet-desktop-mode .authenticated-app-shell .topbar {
   grid-template-columns: minmax(0, 180px) minmax(0, calc(var(--tablet-short-side) - 480px)) max-content;
@@ -12662,7 +12667,7 @@ button.stat-card:hover {
   align-items: center;
   gap: 6px;
   color: var(--accent-strong);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -12751,7 +12756,7 @@ button.stat-card:hover {
 
 .tasting-sommelier-feedback-head > strong small {
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: .75rem;
 }
 
 .tasting-sommelier-advice {
@@ -12837,7 +12842,7 @@ button.stat-card:hover {
 
 .maturity-horizon-status span {
   color: var(--text-muted);
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-weight: 900;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -12927,7 +12932,7 @@ button.stat-card:hover {
   justify-content: space-between;
   gap: 8px;
   color: var(--text-muted);
-  font-size: 0.67rem;
+  font-size: .75rem;
   font-weight: 850;
   letter-spacing: 0.04em;
 }
@@ -13252,7 +13257,7 @@ textarea {
   }
 
   .onboarding-progress li > small {
-    font-size: 0.68rem;
+    font-size: .75rem;
   }
 
   .mobile-public-landing {
@@ -13889,7 +13894,7 @@ textarea {
 
   .eyebrow {
     margin-bottom: 2px;
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .topbar h1 {
@@ -13924,7 +13929,7 @@ textarea {
     border-radius: var(--radius-control);
   }
 
-  .session-pill strong {
+  .session-pill > strong {
     grid-column: 1 / 3;
     grid-row: 1;
     min-width: 0;
@@ -13944,7 +13949,7 @@ textarea {
     justify-self: start;
     align-self: center;
     white-space: nowrap;
-    font-size: 0.72rem;
+    font-size: .75rem;
     line-height: 1.1;
     opacity: 0.9;
   }
@@ -14047,7 +14052,7 @@ textarea {
     right: -6px;
     min-width: 18px;
     height: 18px;
-    font-size: 0.74rem;
+    font-size: .75rem;
   }
 
   .session-pill .topbar-settings-button {
@@ -14094,7 +14099,7 @@ textarea {
   }
 
   .detail-field span {
-    font-size: 0.72rem;
+    font-size: .75rem;
   }
 
   .detail-field strong {
@@ -14281,7 +14286,7 @@ textarea {
 
   .hero-kpi span {
     grid-column: 1 / -1;
-    font-size: 0.62rem;
+    font-size: .75rem;
     line-height: 1.1;
     letter-spacing: 0.04em;
   }
@@ -14786,7 +14791,7 @@ textarea {
 
 .topbar-brand .eyebrow {
   margin-bottom: 2px;
-  font-size: 0.68rem;
+  font-size: .75rem;
   line-height: 1;
 }
 
@@ -14810,7 +14815,7 @@ textarea {
   border-radius: var(--radius-pill);
   color: var(--accent-deep, var(--accent));
   background: color-mix(in srgb, var(--accent) 10%, var(--surface));
-  font-size: .61rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: .09em;
   line-height: 1;
@@ -15661,7 +15666,7 @@ textarea:hover {
 
 .wine-detail-modal-header span {
   color: var(--text-muted);
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -15786,7 +15791,7 @@ textarea:hover {
 
 .operational-workspace .stat-card span {
   color: var(--text-soft);
-  font-size: 0.68rem;
+  font-size: .75rem;
   letter-spacing: 0.04em;
 }
 
@@ -15886,7 +15891,7 @@ textarea:hover {
 .stacked-card-heading span,
 .collection-state-heading span {
   color: var(--text-soft);
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   line-height: 1.1;
@@ -16077,7 +16082,7 @@ textarea:hover {
 .collection-gauge span {
   max-width: 72px;
   color: var(--text-soft);
-  font-size: 0.62rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   line-height: 1.15;
@@ -16349,7 +16354,7 @@ textarea:hover {
   padding: 0 9px;
   border-radius: 5px;
   font-family: inherit;
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   transform: none;
@@ -16385,7 +16390,7 @@ textarea:hover {
   border-radius: var(--radius-control);
   border-color: color-mix(in srgb, var(--border) 70%, var(--collector-edge));
   background: color-mix(in srgb, var(--surface-muted) 86%, var(--surface));
-  font-size: 0.7rem;
+  font-size: .75rem;
 }
 
 .row-chip.row-sommelier-notice,
@@ -16486,7 +16491,7 @@ textarea:hover {
 
 .operational-workspace .wine-row:not(.wishlist-row) .row-price-block span {
   color: var(--text-muted);
-  font-size: 0.62rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.07em;
   line-height: 1.1;
@@ -16913,7 +16918,7 @@ textarea:hover {
 
 .hero-kpi-value-trend p {
   align-self: end;
-  font-size: 0.68rem;
+  font-size: .75rem;
   line-height: 1;
 }
 
@@ -17208,7 +17213,7 @@ textarea:hover {
   }
 
   .hero-kpi span {
-    font-size: 0.58rem;
+    font-size: .75rem;
   }
 
   .hero-kpi strong {
@@ -17216,7 +17221,7 @@ textarea:hover {
   }
 
   .hero-kpi p {
-    font-size: 0.7rem;
+    font-size: .75rem;
   }
 }
 
@@ -17420,7 +17425,7 @@ label > span,
 .detail-field > span,
 .section-heading > span {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -17780,7 +17785,7 @@ table {
 
 th {
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: .75rem;
   font-weight: 850;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -17936,7 +17941,7 @@ tbody tr:hover {
 
 .ai-settings-section-heading span {
   color: var(--primary);
-  font-size: 0.7rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -18063,7 +18068,7 @@ tbody tr:hover {
 
 .ai-model-advisor-comparison span {
   color: var(--text-muted);
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-weight: 850;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -18278,7 +18283,7 @@ tbody tr:hover {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--surface-muted) 82%, var(--surface));
   color: var(--text-soft);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -18356,7 +18361,7 @@ tbody tr:hover {
   padding: 5px 10px;
   border-color: transparent;
   box-shadow: none;
-  font-size: 0.72rem;
+  font-size: .75rem;
 }
 
 .notification-view-switch button.active {
@@ -18373,13 +18378,13 @@ tbody tr:hover {
   min-width: 82px;
   min-height: 36px;
   padding: 6px 28px 6px 9px;
-  font-size: 0.74rem;
+  font-size: .75rem;
 }
 
 .notification-read-all {
   min-height: 36px;
   padding-inline: 9px;
-  font-size: 0.7rem;
+  font-size: .75rem;
 }
 
 .notification-tabs {
@@ -18423,7 +18428,7 @@ tbody tr:hover {
   border-radius: var(--radius-pill);
   color: inherit;
   background: color-mix(in srgb, currentColor 13%, transparent);
-  font-size: 0.68rem;
+  font-size: .75rem;
 }
 
 .notification-tabs button.active b {
@@ -18442,7 +18447,7 @@ tbody tr:hover {
     gap: 4px;
     padding: 6px 4px;
     overflow: hidden;
-    font-size: 0.7rem;
+    font-size: .75rem;
   }
 
   .notification-tabs button span {
@@ -18457,7 +18462,7 @@ tbody tr:hover {
     min-width: 18px;
     height: 18px;
     padding-inline: 4px;
-    font-size: 0.64rem;
+    font-size: .75rem;
   }
 }
 
@@ -18492,7 +18497,7 @@ tbody tr:hover {
 
 .notification-feed-section-heading strong {
   color: var(--text);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 850;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -18500,7 +18505,7 @@ tbody tr:hover {
 
 .notification-feed-section-heading span {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   line-height: 1.4;
 }
 
@@ -18514,7 +18519,7 @@ tbody tr:hover {
   border-radius: var(--radius-pill);
   color: var(--primary);
   background: color-mix(in srgb, var(--primary) 12%, var(--surface));
-  font-size: 0.72rem;
+  font-size: .75rem;
 }
 
 .notification-feed-section-reminders {
@@ -18545,7 +18550,7 @@ tbody tr:hover {
 
 .operational-action-meta span {
   color: color-mix(in srgb, var(--accent) 72%, var(--text));
-  font-size: 0.64rem;
+  font-size: .75rem;
   font-weight: 850;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -18553,7 +18558,7 @@ tbody tr:hover {
 
 .operational-action-meta small {
   color: var(--text-muted);
-  font-size: 0.66rem;
+  font-size: .75rem;
   line-height: 1.3;
   text-align: right;
 }
@@ -18583,7 +18588,7 @@ tbody tr:hover {
 
 .notification-item-meta span {
   color: var(--primary);
-  font-size: 0.65rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -18591,7 +18596,7 @@ tbody tr:hover {
 
 .notification-item-meta time {
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: .75rem;
 }
 
 .notification-load-more {
@@ -18674,7 +18679,7 @@ tbody tr:hover {
   width: fit-content;
   max-width: 100%;
   margin-top: 4px;
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 900;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -18753,7 +18758,7 @@ tbody tr:hover {
 
 .coownership-detail-grid > div > span {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
 }
 
 .coownership-detail-grid > div > strong {
@@ -18853,7 +18858,7 @@ tbody tr:hover {
   padding: 3px 7px;
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.03em;
   line-height: 1;
@@ -18914,7 +18919,7 @@ tbody tr:hover {
 .coownership-ledger-totals span,
 .coownership-payment-form label > span {
   color: var(--text-muted);
-  font-size: 0.66rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -19134,7 +19139,7 @@ tbody tr:hover {
 
   .wishlist-strategy-preview-meta {
     gap: 5px 8px;
-    font-size: 0.68rem;
+    font-size: .75rem;
     letter-spacing: 0.035em;
   }
 
@@ -19654,7 +19659,7 @@ tbody tr:hover {
 
 .detail-photo-suggestion > div:nth-child(2) { display: grid; gap: 2px; min-width: 0; }
 .detail-photo-suggestion strong { font-size: .78rem; }
-.detail-photo-suggestion small { color: var(--text-muted); font-size: .69rem; line-height: 1.25; }
+.detail-photo-suggestion small { color: var(--text-muted); font-size: .75rem; line-height: 1.25; }
 .detail-photo-suggestion-actions { display: flex; align-items: center; gap: 6px; }
 
 @media (max-width: 560px) {
@@ -19696,7 +19701,7 @@ tbody tr:hover {
   background: color-mix(in srgb, var(--surface-muted) 84%, var(--surface));
   color: var(--text);
   font: inherit;
-  font-size: .72rem;
+  font-size: .75rem;
   font-weight: 800;
 }
 .wine-origin-preview > span:first-child { color: var(--accent-strong); font-size: 1rem; line-height: 1; }
@@ -19750,12 +19755,12 @@ tbody tr:hover {
   background: color-mix(in srgb, var(--primary) 6%, var(--surface-raised));
 }
 .wine-detail-quick-actions > div:first-child { display: grid; gap: 2px; }
-.wine-detail-quick-actions span { color: var(--accent-strong); font-size: .66rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+.wine-detail-quick-actions span { color: var(--accent-strong); font-size: .75rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
 .wine-detail-quick-actions strong { font-size: .9rem; }
 .wine-detail-quick-actions > div:last-child { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .wine-detail-quick-actions button { min-height: 2.3rem; padding: .48rem .72rem; }
 .wine-detail-group { display: grid; gap: 12px; }
-.wine-detail-group > summary small { color: var(--text-muted); font-size: .72rem; font-weight: 400; }
+.wine-detail-group > summary small { color: var(--text-muted); font-size: .75rem; font-weight: 400; }
 .wine-detail .wine-strategy-section,
 .wine-detail .wine-detail-group,
 .wine-detail .ai-audit-detail {
@@ -19833,7 +19838,7 @@ details[open] > .wine-detail-structured-summary::after { content: "−"; }
 .wine-editor-section-heading span,
 .wine-editor-disclosure-toggle div span {
   color: var(--accent-strong);
-  font-size: 0.66rem;
+  font-size: .75rem;
   font-weight: 850;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -19914,7 +19919,7 @@ details[open] > .wine-detail-structured-summary::after { content: "−"; }
 .wine-editor-section-heading small,
 .wine-editor-disclosure-toggle > small {
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: .75rem;
   margin-left: auto;
   text-align: right;
 }
@@ -20277,7 +20282,7 @@ details[open] > .wine-detail-structured-summary::after { content: "−"; }
     min-width: 0;
     min-height: 44px;
     padding: 7px 8px;
-    font-size: 0.72rem;
+    font-size: .75rem;
   }
 
   .mobile-wine-actions .action-icon,
@@ -20596,7 +20601,7 @@ details[open] > .wine-detail-structured-summary::after { content: "−"; }
 }
 .key-position-trend strong { grid-area: value; color: color-mix(in srgb, var(--trend-tone) 76%, var(--financial-text)); font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: clamp(0.86rem, 1.25vw, 1.02rem); font-variant-numeric: tabular-nums; letter-spacing: -0.035em; }
 .key-position-trend small { grid-area: period; color: var(--key-card-muted); font-size: clamp(0.58rem, 0.72vw, 0.67rem); font-variant-numeric: tabular-nums; }
-.key-position-trend em { grid-column: 1 / -1; align-self: center; color: var(--key-card-muted); font-size: 0.68rem; font-style: normal; line-height: 1.3; }
+.key-position-trend em { grid-column: 1 / -1; align-self: center; color: var(--key-card-muted); font-size: .75rem; font-style: normal; line-height: 1.3; }
 
 .recommendation-badge {
   grid-area: action;
@@ -20608,7 +20613,7 @@ details[open] > .wine-detail-structured-summary::after { content: "−"; }
   pointer-events: none;
 }
 
-.recommendation-badge span { font-size: 0.64rem; }
+.recommendation-badge span { font-size: .75rem; }
 .recommendation-badge strong { font-size: 0.82rem; font-weight: 750; }
 
 .key-position-maturity {
@@ -20655,7 +20660,7 @@ details[open] > .wine-detail-structured-summary::after { content: "−"; }
   left: 50%;
   color: var(--financial-text);
   font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-style: normal;
   font-variant-numeric: tabular-nums;
   transform: translateX(-50%);
@@ -20667,7 +20672,7 @@ details[open] > .wine-detail-structured-summary::after { content: "−"; }
   padding-top: 18px;
   color: var(--key-card-muted);
   font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -20682,9 +20687,9 @@ details[open] > .wine-detail-structured-summary::after { content: "−"; }
 }
 
 .shared-wine-data-notice strong { font-size: .76rem; }
-.shared-wine-data-notice span { color: var(--text-muted); font-size: .7rem; }
+.shared-wine-data-notice span { color: var(--text-muted); font-size: .75rem; }
 .shared-wine-data-notice span b { color: var(--text); font-weight: 750; }
-.shared-wine-data-notice small { max-width: 72ch; color: var(--text-muted); font-size: .66rem; line-height: 1.4; }
+.shared-wine-data-notice small { max-width: 72ch; color: var(--text-muted); font-size: .75rem; line-height: 1.4; }
 
 .key-position-maturity-years span { position: absolute; top: 18px; }
 .key-position-maturity-year-start { left: 0; }
@@ -20707,12 +20712,12 @@ details[open] > .wine-detail-structured-summary::after { content: "−"; }
   .key-position-metrics.has-value-trend { grid-template-columns: minmax(112px, 0.8fr) minmax(94px, 0.55fr) minmax(176px, 1.35fr); }
   .key-position-metric,
   .key-position-trend { min-height: 64px; padding: 7px 10px; border-radius: var(--radius-card); }
-  .key-position-metric > span { font-size: 0.58rem; }
+  .key-position-metric > span { font-size: .75rem; }
   .key-position-metrics strong { font-size: 1.05rem; }
   .key-position-trend svg { min-height: 42px; }
   .key-position-maturity { gap: 3px; }
   .key-position-maturity-track { height: 8px; }
-  .key-position-maturity-years { min-height: 1.8em; padding-top: 11px; font-size: 0.62rem; line-height: 1.3; }
+  .key-position-maturity-years { min-height: 1.8em; padding-top: 11px; font-size: .75rem; line-height: 1.3; }
   .key-position-maturity-years span { top: 11px; }
   .key-position-maturity-current { height: 18px; }
   .key-position-maturity-current i { display: none; }
@@ -20747,7 +20752,7 @@ details[open] > .wine-detail-structured-summary::after { content: "−"; }
   .key-position-head h2.key-position-title--long { max-width: none; max-height: none; font-size: clamp(1.1rem, 4.7vw, 1.32rem) !important; }
   .key-position-head p { overflow-wrap: normal; text-wrap: balance; white-space: normal; }
   .key-position-metric { width: 100%; padding: 10px 12px 9px; }
-  .key-position-metric > span { max-width: none; font-size: 0.55rem; letter-spacing: 0.06em; }
+  .key-position-metric > span { max-width: none; font-size: .75rem; letter-spacing: 0.06em; }
   .key-position-metrics strong { font-size: clamp(0.76rem, 3.1vw, 0.98rem); }
   .key-position-metric--positive strong { font-size: clamp(0.82rem, 3.3vw, 1.05rem); }
   .key-position-increase { min-height: 108px; gap: 7px; padding-inline: 2px; }
@@ -21004,7 +21009,7 @@ body,
 
 .top-value-showcase-rank {
   color: color-mix(in srgb, var(--wine-tone, var(--primary)) 75%, var(--text));
-  font-size: 0.66rem;
+  font-size: .75rem;
   font-weight: 900;
   letter-spacing: 0.1em;
 }
@@ -21056,7 +21061,7 @@ body,
 .top-value-showcase-copy em,
 .top-value-showcase-value small {
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: .75rem;
   font-style: normal;
   line-height: 1.25;
 }
@@ -21104,7 +21109,7 @@ body,
 .portfolio-value-explorer-summary span,
 .portfolio-value-insights span {
   color: var(--text-soft);
-  font-size: 0.69rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.07em;
   line-height: 1.15;
@@ -21244,7 +21249,7 @@ body,
 .wine-value-constellation-core span,
 .wine-value-constellation-detail span {
   color: var(--text-soft);
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-weight: 850;
   letter-spacing: 0.07em;
   line-height: 1.1;
@@ -21347,7 +21352,7 @@ body,
 
 .wine-value-constellation-density > span {
   color: var(--text-soft);
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-weight: 850;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -21539,7 +21544,7 @@ body,
 
   .wine-value-constellation-detail > small {
     grid-column: 2;
-    font-size: 0.71rem;
+    font-size: .75rem;
   }
 
   .wine-value-constellation-detail .secondary {
@@ -21563,7 +21568,7 @@ body,
 
   .wine-value-constellation-legend span,
   .wine-value-constellation-legend strong {
-    font-size: 0.73rem;
+    font-size: .75rem;
   }
 
   .wine-value-constellation-density {
@@ -21588,7 +21593,7 @@ body,
 
   .wine-value-constellation-density span,
   .wine-value-constellation-density strong {
-    font-size: 0.72rem;
+    font-size: .75rem;
   }
 }
 
@@ -21657,7 +21662,7 @@ body,
     justify-content: end;
   }
 
-  .session-pill strong {
+  .session-pill > strong {
     grid-column: 1 / 3;
   }
 
@@ -21878,7 +21883,7 @@ body,
     display: none !important;
   }
 }
-.restaurant-commercial-settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;align-items:start;margin-top:.75rem}.restaurant-commercial-settings>label:not(.restaurant-reorder-toggle){display:grid;align-content:start;gap:.35rem;min-width:0}.restaurant-commercial-settings>label:not(.restaurant-reorder-toggle)>small{min-height:2.6rem}.restaurant-reorder-toggle{display:flex!important;align-items:center;gap:.6rem;min-height:3rem;margin-top:1.72rem;padding:.75rem;border:1px solid var(--border);border-radius:var(--radius-lg);background:color-mix(in srgb,var(--surface) 96%,var(--accent))}.restaurant-reorder-toggle input{width:1.1rem;height:1.1rem;margin:0}.restaurant-clearing-out{display:grid;gap:.7rem;padding:.9rem;border:1px solid color-mix(in srgb,var(--accent) 38%,var(--border));border-radius:var(--radius-lg);background:color-mix(in srgb,var(--accent) 5%,var(--surface))}.restaurant-clearing-out>header{display:flex;align-items:end;justify-content:space-between}.restaurant-clearing-out>header span{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}.restaurant-clearing-out h3{margin:.15rem 0 0}.restaurant-clearing-out>header>strong{font-family:var(--font-display);font-size:1.5rem}.restaurant-clearing-out>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.5rem}.restaurant-clearing-out button{display:flex;justify-content:space-between;align-items:center;gap:.7rem;padding:.7rem .8rem;border:1px solid var(--border);background:var(--surface);color:inherit;text-align:left}.restaurant-clearing-out button span{display:grid;min-width:0}.restaurant-clearing-out button small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-muted)}.restaurant-clearing-out button b{white-space:nowrap;font-size:.82rem}@media(max-width:700px){.restaurant-commercial-settings{grid-template-columns:1fr}.restaurant-commercial-settings>label:not(.restaurant-reorder-toggle)>small{min-height:0}.restaurant-reorder-toggle{margin-top:0}.restaurant-clearing-out>div{grid-template-columns:1fr}}
+.restaurant-commercial-settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;align-items:start;margin-top:.75rem}.restaurant-commercial-settings>label:not(.restaurant-reorder-toggle){display:grid;align-content:start;gap:.35rem;min-width:0}.restaurant-commercial-settings>label:not(.restaurant-reorder-toggle)>small{min-height:2.6rem}.restaurant-reorder-toggle{display:flex!important;align-items:center;gap:.6rem;min-height:3rem;margin-top:1.72rem;padding:.75rem;border:1px solid var(--border);border-radius:var(--radius-lg);background:color-mix(in srgb,var(--surface) 96%,var(--accent))}.restaurant-reorder-toggle input{width:1.1rem;height:1.1rem;margin:0}.restaurant-clearing-out{display:grid;gap:.7rem;padding:.9rem;border:1px solid color-mix(in srgb,var(--accent) 38%,var(--border));border-radius:var(--radius-lg);background:color-mix(in srgb,var(--accent) 5%,var(--surface))}.restaurant-clearing-out>header{display:flex;align-items:end;justify-content:space-between}.restaurant-clearing-out>header span{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}.restaurant-clearing-out h3{margin:.15rem 0 0}.restaurant-clearing-out>header>strong{font-family:var(--font-display);font-size:1.5rem}.restaurant-clearing-out>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.5rem}.restaurant-clearing-out button{display:flex;justify-content:space-between;align-items:center;gap:.7rem;padding:.7rem .8rem;border:1px solid var(--border);background:var(--surface);color:inherit;text-align:left}.restaurant-clearing-out button span{display:grid;min-width:0}.restaurant-clearing-out button small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-muted)}.restaurant-clearing-out button b{white-space:nowrap;font-size:.82rem}@media(max-width:700px){.restaurant-commercial-settings{grid-template-columns:1fr}.restaurant-commercial-settings>label:not(.restaurant-reorder-toggle)>small{min-height:0}.restaurant-reorder-toggle{margin-top:0}.restaurant-clearing-out>div{grid-template-columns:1fr}}
 .restaurant-commercial-actions{display:flex;justify-content:flex-end;margin:0 0 .7rem}.restaurant-commercial-actions button{border-color:color-mix(in srgb,var(--accent) 48%,var(--border))}
 
 /* Keep collection editors self-contained: actions stay available before scrolling fields. */
@@ -21938,7 +21943,7 @@ body,
 
 .empty-detail-kpis .app-icon { color: var(--accent); font-size: 1.25rem; }
 .empty-detail-kpis strong { max-width: 100%; overflow: hidden; font-family: var(--font-display); font-size: 1rem; text-overflow: ellipsis; white-space: nowrap; }
-.empty-detail-kpis span { color: var(--text-muted); font-size: 0.68rem; line-height: 1.25; }
+.empty-detail-kpis span { color: var(--text-muted); font-size: .75rem; line-height: 1.25; }
 
 .wine-category-rail {
   display: flex;
@@ -21980,7 +21985,7 @@ body,
 }
 
 .wine-category-rail .wine-category-name { font-size: 0.78rem; font-weight: 850; white-space: nowrap; }
-.wine-category-rail small { color: var(--text-muted); font-size: 0.67rem; font-weight: 650; white-space: nowrap; }
+.wine-category-rail small { color: var(--text-muted); font-size: .75rem; font-weight: 650; white-space: nowrap; }
 .wine-category-rail > button.active { border-color: var(--primary); color: var(--primary); background: color-mix(in srgb, var(--primary) 7%, var(--surface-raised)); }
 .wine-category-rail > button.active small { color: color-mix(in srgb, var(--primary) 72%, var(--text-muted)); }
 .wine-category-rail .wine-dot { flex: 0 0 auto; width: 10px; height: 10px; }
@@ -22059,7 +22064,7 @@ body,
 @media (max-width: 820px) {
   .wine-category-rail { margin-inline: -2px; padding: 7px; }
   .wine-category-rail > button { min-width: 104px; min-height: 48px; padding: 7px 10px; }
-  .wine-category-rail small { font-size: 0.63rem; }
+  .wine-category-rail small { font-size: .75rem; }
   .empty-detail-kpis { display: none; }
 }
 
@@ -22077,7 +22082,7 @@ body,
 .cellar-stats-page-heading span,
 .cellar-analytics-heading > span {
   color: var(--accent-strong, var(--accent));
-  font-size: 0.66rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -22193,7 +22198,7 @@ body,
 }
 
 .breakdown-donut-hole strong { color: var(--financial-text); font-family: var(--font-display); font-size: 1.28rem; }
-.breakdown-donut-hole span { color: var(--text-muted); font-size: 0.62rem; text-transform: uppercase; }
+.breakdown-donut-hole span { color: var(--text-muted); font-size: .75rem; text-transform: uppercase; }
 
 .cellar-analytics-legend { display: grid; align-content: center; gap: 1px; min-width: 0; }
 .cellar-analytics-legend button {
@@ -22217,7 +22222,7 @@ body,
 .cellar-analytics-legend i { width: 9px; height: 9px; border-radius: 50%; }
 .cellar-analytics-legend span { overflow: hidden; font-size: 0.75rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .cellar-analytics-legend strong { font-size: 0.75rem; font-variant-numeric: tabular-nums; }
-.cellar-analytics-legend small { grid-column: 2 / -1; color: var(--text-muted); font-size: 0.68rem; font-weight: 500; }
+.cellar-analytics-legend small { grid-column: 2 / -1; color: var(--text-muted); font-size: .75rem; font-weight: 500; }
 
 .cellar-horizontal-bars { display: grid; align-content: center; gap: 7px; }
 .cellar-horizontal-bars button {
@@ -22236,8 +22241,8 @@ body,
 
 .cellar-horizontal-bars button:hover .cellar-bar-label { color: var(--primary); }
 .cellar-bar-label { overflow: hidden; font-size: 0.78rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.cellar-horizontal-bars strong { font-size: 0.74rem; font-variant-numeric: tabular-nums; }
-.cellar-horizontal-bars small { min-width: 64px; color: var(--text-muted); font-size: 0.68rem; text-align: right; white-space: nowrap; }
+.cellar-horizontal-bars strong { font-size: .75rem; font-variant-numeric: tabular-nums; }
+.cellar-horizontal-bars small { min-width: 64px; color: var(--text-muted); font-size: .75rem; text-align: right; white-space: nowrap; }
 .cellar-bar-track {
   grid-column: 1 / -1;
   height: 8px;
@@ -22279,7 +22284,7 @@ body,
   background: var(--success, #2f7d59);
 }
 .collection-health-list--compact > .needs-attention::before { background: var(--accent); }
-.collection-health-list--compact span { flex: 1; font-size: 0.7rem; font-weight: 600; }
+.collection-health-list--compact span { flex: 1; font-size: .75rem; font-weight: 600; }
 .collection-health-list--compact strong { font-size: 0.76rem; }
 
 .cellar-value-trend-card { grid-template-rows: auto minmax(0, 1fr); }
@@ -22336,7 +22341,7 @@ body,
 
 .admin-users-heading { justify-content: space-between; gap: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
 .admin-users-heading > div { display: grid; gap: 3px; }
-.admin-users-heading > div > span { color: var(--accent); font-size: 0.66rem; font-weight: 850; letter-spacing: 0.12em; }
+.admin-users-heading > div > span { color: var(--accent-text); font-size: .75rem; font-weight: 850; letter-spacing: 0.12em; }
 .admin-users-heading h2 { display: flex; align-items: baseline; gap: 14px; margin: 0; font-family: var(--font-display); font-size: clamp(1.6rem, 2.4vw, 2.2rem); }
 .admin-users-heading h2 small { color: var(--primary); font-family: var(--font-body); font-size: 0.78rem; font-weight: 750; }
 
@@ -22392,8 +22397,8 @@ body,
 .admin-user-identity { display: grid; min-width: 0; gap: 4px; }
 .admin-user-name-line { min-width: 0; gap: 10px; }
 .admin-user-name-line strong { overflow: hidden; font-size: 0.91rem; text-overflow: ellipsis; white-space: nowrap; }
-.admin-user-name-line small { color: var(--text-muted); font-size: 0.68rem; font-weight: 700; white-space: nowrap; }
-.admin-user-email { overflow: hidden; color: var(--text-muted); font-size: 0.72rem; text-overflow: ellipsis; white-space: nowrap; }
+.admin-user-name-line small { color: var(--text-muted); font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.admin-user-email { overflow: hidden; color: var(--text-muted); font-size: .75rem; text-overflow: ellipsis; white-space: nowrap; }
 .admin-user-feature-pills { display: flex; flex-wrap: wrap; gap: 5px; padding-top: 2px; }
 .admin-user-feature-pills i,
 .admin-user-row-status i,
@@ -22403,7 +22408,7 @@ body,
   border-radius: var(--radius-pill);
   color: var(--text-muted);
   background: var(--surface-muted);
-  font-size: 0.62rem;
+  font-size: .75rem;
   font-style: normal;
   font-weight: 750;
   line-height: 1.1;
@@ -22411,7 +22416,7 @@ body,
 }
 .admin-user-feature-pills i.configured { color: var(--primary); background: var(--success-surface); }
 .admin-user-row-status { display: grid; justify-items: end; gap: 7px; }
-.admin-user-row-status > strong { padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius-control); font-size: 0.72rem; }
+.admin-user-row-status > strong { padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius-control); font-size: .75rem; }
 .admin-user-row-status em { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); background: color-mix(in srgb, var(--danger) 8%, var(--surface-raised)); }
 .admin-user-row-chevron { color: var(--text-muted); font-size: 1.3rem; }
 
@@ -22420,18 +22425,18 @@ body,
 .admin-user-detail-identity { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 13px; padding: 24px 20px 20px; }
 .admin-user-detail-identity > div { display: grid; min-width: 0; gap: 4px; }
 .admin-user-detail-identity h3 { margin: 0; overflow: hidden; font-family: var(--font-display); font-size: 1.16rem; text-overflow: ellipsis; white-space: nowrap; }
-.admin-user-detail-identity strong { color: var(--primary); font-size: 0.72rem; }
-.admin-user-detail-identity span { overflow: hidden; color: var(--text-muted); font-size: 0.7rem; text-overflow: ellipsis; white-space: nowrap; }
-.admin-user-detail-identity i { justify-self: start; margin-top: 3px; padding: 3px 8px; border-radius: var(--radius-pill); font-size: 0.61rem; font-style: normal; font-weight: 800; }
+.admin-user-detail-identity strong { color: var(--primary); font-size: .75rem; }
+.admin-user-detail-identity span { overflow: hidden; color: var(--text-muted); font-size: .75rem; text-overflow: ellipsis; white-space: nowrap; }
+.admin-user-detail-identity i { justify-self: start; margin-top: 3px; padding: 3px 8px; border-radius: var(--radius-pill); font-size: .75rem; font-style: normal; font-weight: 800; }
 .admin-user-detail-identity i.approved { color: var(--primary); background: var(--success-surface); }
 .admin-user-detail-identity i.pending { color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, var(--surface-raised)); }
 
 .admin-user-detail-section { display: grid; gap: 10px; margin: 0 18px; padding: 17px 0; border-top: 1px solid var(--border); }
-.admin-user-detail-section h4 { margin: 0; font-size: 0.74rem; letter-spacing: 0.02em; }
+.admin-user-detail-section h4 { margin: 0; font-size: .75rem; letter-spacing: 0.02em; }
 .admin-user-detail-section dl { display: grid; gap: 8px; margin: 0; }
 .admin-user-detail-section dl > div { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
-.admin-user-detail-section dt { color: var(--text-muted); font-size: 0.69rem; }
-.admin-user-detail-section dd { max-width: 58%; margin: 0; color: var(--text); font-size: 0.69rem; font-weight: 750; text-align: right; }
+.admin-user-detail-section dt { color: var(--text-muted); font-size: .75rem; }
+.admin-user-detail-section dd { max-width: 58%; margin: 0; color: var(--text); font-size: .75rem; font-weight: 750; text-align: right; }
 .admin-user-detail-section dd.success { color: var(--primary); }
 .admin-user-detail-section dd.danger { color: var(--danger); }
 .admin-user-detail-section dd.muted { color: var(--text-muted); }
@@ -22440,19 +22445,19 @@ body,
 .admin-user-detail-accordion > summary { min-height: 58px; padding: 10px 25px 10px 0; }
 .admin-user-detail-accordion > summary > span { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 9px; align-items: center; }
 .admin-user-detail-accordion > summary .app-icon { grid-row: 1 / 3; color: var(--primary); }
-.admin-user-detail-accordion > summary strong { font-size: 0.74rem; }
-.admin-user-detail-accordion > summary small { color: var(--text-muted); font-size: 0.63rem; font-weight: 500; }
+.admin-user-detail-accordion > summary strong { font-size: .75rem; }
+.admin-user-detail-accordion > summary small { color: var(--text-muted); font-size: .75rem; font-weight: 500; }
 .admin-user-credit-editor,
 .admin-user-access-editor,
 .admin-user-permission-actions { display: grid; gap: 9px; padding: 3px 0 14px; }
 .admin-user-credit-editor label,
 .admin-user-access-editor label { display: grid; gap: 4px; }
 .admin-user-credit-editor label span,
-.admin-user-access-editor label span { color: var(--text-muted); font-size: 0.64rem; font-weight: 750; }
+.admin-user-access-editor label span { color: var(--text-muted); font-size: .75rem; font-weight: 750; }
 .admin-user-credit-editor input,
 .admin-user-access-editor input { min-height: 36px; padding: 6px 9px; }
 .admin-user-credit-balance { display: flex; align-items: center; justify-content: space-between; padding: 10px; border-radius: var(--radius-control); background: var(--surface-muted); }
-.admin-user-credit-balance span { color: var(--text-muted); font-size: 0.68rem; }
+.admin-user-credit-balance span { color: var(--text-muted); font-size: .75rem; }
 .admin-user-credit-balance strong { font-family: var(--font-display); }
 .admin-user-detail-actions { flex-wrap: wrap; gap: 8px; margin: 0 18px; padding: 17px 0 20px; border-top: 1px solid var(--border); }
 .admin-user-detail-actions > button { flex: 1 1 130px; }
@@ -22470,7 +22475,7 @@ body,
   .admin-users-workspace { gap: 12px; margin-inline: -2px; padding: 14px 12px; border-radius: var(--radius-card); }
   .admin-users-heading { align-items: flex-end; }
   .admin-users-heading h2 { display: grid; gap: 2px; }
-  .admin-users-heading h2 small { font-size: 0.68rem; }
+  .admin-users-heading h2 small { font-size: .75rem; }
   .admin-users-toolbar { align-items: stretch; }
   .admin-users-search { min-height: 40px; }
   .admin-users-filter > summary { min-height: 40px; padding-inline: 11px; }
@@ -22582,7 +22587,7 @@ body,
   }
 
   .stats-panel-wrapper:has(.wishlist-list-toolbar) .stat-card span{
-    font-size:.66rem;
+    font-size:.75rem;
   }
 
   .wishlist-portfolio-panel.wishlist-strategy-details{
@@ -22615,7 +22620,7 @@ body,
 
   .wishlist-strategy-summary .detail-title .wishlist-strategy-status{
     color:var(--text-muted);
-    font-size:.72rem;
+    font-size:.75rem;
     font-weight:700;
     letter-spacing:.03em;
     text-transform:none;
@@ -22674,7 +22679,7 @@ body,
   .wishlist-strategy-details[open] .compare-ai-cost{
     margin:0 12px 12px;
     padding:9px 10px;
-    font-size:.72rem;
+    font-size:.75rem;
   }
 
   .wishlist-row{
@@ -22727,7 +22732,7 @@ body,
     justify-content:center;
     gap:5px;
     border-radius: var(--radius-control);
-    font-size:.72rem;
+    font-size:.75rem;
     line-height:1.1;
   }
 
@@ -22781,7 +22786,7 @@ body,
     gap:3px;
   }
   .collection-workspace-shell .wishlist-list-select span{
-    font-size:.7rem;
+    font-size:.75rem;
   }
   .collection-workspace-shell .wishlist-list-toolbar .inline-actions{
     gap:6px;
@@ -22841,7 +22846,7 @@ body,
   .pairing-budget-fields { grid-template-columns: minmax(110px, 150px) minmax(0, 1fr); gap: 9px; }
   .pairing-budget-presets { gap: 6px; }
   .pairing-budget-presets button { min-height: 31px; padding: 5px 9px; font-size: 0.8rem; }
-  .pairing-budget-control small, .pairing-form > label > small { font-size: 0.72rem; line-height: 1.25; }
+  .pairing-budget-control small, .pairing-form > label > small { font-size: .75rem; line-height: 1.25; }
   .pairing-preferences-actions { margin-top: -2px; }
   .pairing-option { min-height: 25px; gap: 7px; font-size: 0.8rem; line-height: 1.2; }
   .pairing-sidekick { gap: 10px; }
@@ -22861,7 +22866,7 @@ body,
   .app-shell { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 
   .mobile-bottom-navigation { position: fixed; z-index: 180; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; min-height: calc(68px + env(safe-area-inset-bottom, 0px)); padding: 7px 8px calc(7px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid color-mix(in srgb, var(--border) 78%, var(--accent)); background: color-mix(in srgb, var(--surface-raised) 94%, transparent); box-shadow: 0 -12px 30px color-mix(in srgb, var(--collector-depth) 24%, transparent); backdrop-filter: blur(18px) saturate(125%); }
-  .mobile-bottom-navigation button { display: grid; min-width: 0; min-height: 52px; padding: 5px 3px; place-items: center; gap: 3px; border: 0; border-radius: var(--radius-card); color: var(--text-muted); background: transparent; box-shadow: none; font-size: 0.62rem; font-weight: 750; line-height: 1.1; }
+  .mobile-bottom-navigation button { display: grid; min-width: 0; min-height: 52px; padding: 5px 3px; place-items: center; gap: 3px; border: 0; border-radius: var(--radius-card); color: var(--text-muted); background: transparent; box-shadow: none; font-size: .72rem; font-weight: 750; white-space: nowrap; line-height: 1.1; }
   .mobile-bottom-navigation button .app-icon { font-size: 1.2rem; }
   .mobile-bottom-navigation button.active { color: var(--primary); background: color-mix(in srgb, var(--primary) 9%, transparent); }
   .mobile-bottom-navigation .mobile-bottom-navigation-add { width: 52px; height: 52px; min-height: 52px; margin: -20px auto 0; padding: 0; border: 3px solid var(--page); border-radius: 50%; color: #fff; background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 88%, var(--accent)), var(--primary)); box-shadow: 0 10px 20px color-mix(in srgb, var(--primary) 36%, transparent); font-size: 1.9rem; font-weight: 500; }
@@ -23066,7 +23071,7 @@ body,
     color: var(--text);
     background: var(--surface-raised);
     box-shadow: none;
-    font-size: 0.74rem;
+    font-size: .75rem;
     font-weight: 800;
   }
 
@@ -23079,7 +23084,7 @@ body,
     border-radius: var(--radius-pill);
     color: var(--primary-contrast);
     background: var(--primary);
-    font-size: 0.64rem;
+    font-size: .75rem;
   }
 
   .authenticated-app-shell .side-panel-actions:has(.mobile-redundant-add-wine:only-child) {
@@ -23146,7 +23151,7 @@ body,
   .home-mobile-experience .dashboard-focus-lead > strong {
     max-width: none;
     color: var(--text);
-    font-size: 0.72rem;
+    font-size: .75rem;
     letter-spacing: 0.1em;
   }
 
@@ -23268,7 +23273,7 @@ body,
     grid-column: 2;
     grid-row: 1 / 3;
     align-self: center;
-    font-size: 0.72rem;
+    font-size: .75rem;
   }
 
   .home-mobile-experience .hero-kpi--value {
@@ -23374,7 +23379,7 @@ body,
   }
 
   .home-mobile-experience .key-position-maturity-heading strong {
-    font-size: 0.7rem;
+    font-size: .75rem;
   }
 
   .home-mobile-experience .key-position-maturity-track {
@@ -23392,7 +23397,7 @@ body,
   .home-mobile-experience .key-position-maturity-years {
     min-height: 1.5em;
     padding-top: 9px;
-    font-size: 0.58rem;
+    font-size: .75rem;
   }
 
   .home-mobile-experience .key-position-maturity-years span {
@@ -23416,12 +23421,12 @@ body,
   .home-mobile-experience .regional-gap-card-compact .card-heading button {
     min-height: 32px;
     padding: 5px 8px;
-    font-size: 0.7rem;
+    font-size: .75rem;
   }
 
   .home-mobile-experience .regional-gap-card-compact > .regional-gap-help {
     margin: 0;
-    font-size: 0.72rem;
+    font-size: .75rem;
     line-height: 1.25;
   }
 
@@ -23434,7 +23439,7 @@ body,
   .home-mobile-experience .regional-gap-card-compact .regional-profile-status {
     min-width: 0;
     overflow: hidden;
-    font-size: 0.68rem;
+    font-size: .75rem;
     line-height: 1.2;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -23454,7 +23459,7 @@ body,
 
   .home-mobile-experience .regional-gap-card-compact .regional-radar-legend {
     gap: 7px;
-    font-size: 0.64rem;
+    font-size: .75rem;
   }
 
   .home-mobile-experience .regional-gap-card-compact .regional-radar-legend i {
@@ -23602,7 +23607,7 @@ body,
     color: var(--text);
     background: var(--surface-raised);
     box-shadow: none;
-    font-size: 0.74rem;
+    font-size: .75rem;
     font-weight: 800;
   }
 
@@ -23621,7 +23626,7 @@ body,
     border-radius: var(--radius-pill);
     color: var(--primary-contrast);
     background: var(--primary);
-    font-size: 0.64rem;
+    font-size: .75rem;
   }
 
   .authenticated-app-shell .cellar-filter-trigger-label-short {
@@ -23735,7 +23740,7 @@ body,
   color: var(--primary-contrast);
   background: var(--primary);
   font-family: var(--font-sans);
-  font-size: 0.72rem;
+  font-size: .75rem;
 }
 
 .pairing-card .pairing-dish-field,
@@ -23763,7 +23768,7 @@ body,
   right: 10px;
   bottom: 8px;
   color: var(--text-muted);
-  font-size: 0.68rem;
+  font-size: .75rem;
   pointer-events: none;
 }
 
@@ -24016,7 +24021,7 @@ body,
   .cellar-stats-dashboard .cellar-kpi-copy > span:first-child {
     min-height: 29px;
     padding-left: 32px;
-    font-size: 0.61rem;
+    font-size: .75rem;
     letter-spacing: 0.065em;
   }
 
@@ -24030,7 +24035,7 @@ body,
 
   .cellar-stats-dashboard .cellar-kpi-copy small {
     display: block;
-    font-size: 0.68rem;
+    font-size: .75rem;
     white-space: nowrap;
   }
 
@@ -24395,7 +24400,7 @@ body,
   .mobile-detail-sheet .detail-current-value > span {
     margin: 0;
     color: var(--text-muted);
-    font-size: 0.58rem;
+    font-size: .75rem;
     font-weight: 850;
     letter-spacing: 0.07em;
     line-height: 1.15;
@@ -24470,7 +24475,7 @@ body,
     background: transparent;
     box-shadow: none;
     color: var(--primary);
-    font-size: 0.72rem;
+    font-size: .75rem;
   }
 
   .mobile-detail-sheet .wine-detail-quick-actions {
@@ -24600,7 +24605,7 @@ body,
 
 .wine-detail-structured-summary > div > span {
   color: var(--accent-strong);
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-weight: 900;
   letter-spacing: 0.08em;
 }
@@ -24613,7 +24618,7 @@ body,
 
 .wine-detail-structured-summary > small {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
 }
 
 /* Audit uses the same three-column header geometry as the other detail
@@ -24733,7 +24738,7 @@ body,
   .wine-detail .detail-current-value > span {
     margin: 0;
     color: var(--text-muted);
-    font-size: 0.62rem;
+    font-size: .75rem;
     font-weight: 850;
     letter-spacing: 0.07em;
     line-height: 1.2;
@@ -24919,7 +24924,7 @@ body,
   .operational-workspace .wine-row:not(.wishlist-row) .row-chip {
     min-height: 24px;
     padding: 3px 7px;
-    font-size: 0.69rem;
+    font-size: .75rem;
   }
 
   .operational-workspace .wine-row:not(.wishlist-row) .mini-drink-window {
@@ -24927,7 +24932,7 @@ body,
   }
 
   .operational-workspace .wine-row:not(.wishlist-row) .mini-window-labels {
-    font-size: 0.62rem;
+    font-size: .75rem;
   }
 
   .operational-workspace .wine-row:not(.wishlist-row) .mini-window-track {
@@ -25473,7 +25478,7 @@ body,
     color: var(--text-muted);
     background: transparent;
     box-shadow: none;
-    font-size: 0.68rem;
+    font-size: .75rem;
     font-weight: 750;
     line-height: 1.1;
   }
@@ -25541,7 +25546,7 @@ body,
   }
 
 }
- .ai-pack-upgrade-notice{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 0 1rem;padding:1rem 1.15rem;border:1px solid #c89c42;border-radius:1rem;background:#fff8e8}.ai-pack-upgrade-notice>div{display:grid;gap:.2rem}.ai-pack-upgrade-notice span{font-size:.7rem;font-weight:900;letter-spacing:.08em;color:#9a6c14}.ai-pack-upgrade-notice strong{font-size:1rem}.ai-pack-upgrade-notice p{margin:0;max-width:46rem;color:var(--muted);font-size:.86rem;line-height:1.4}.ai-pack-upgrade-notice>.ai-pack-upgrade-actions{display:flex;flex:0 0 auto;align-items:center;gap:.4rem}.ai-pack-upgrade-notice button{white-space:nowrap}.ai-pack-upgrade-dismiss{display:grid;place-items:center;width:2rem;min-width:2rem;height:2rem;padding:0;border:0;background:transparent;color:var(--muted);font-size:1.3rem}.ai-pack-upgrade-dismiss:hover{background:var(--surface);color:var(--text)}.ai-pack-upgrade-notice.compact{padding:.65rem .8rem;border-color:var(--border);border-radius:.75rem;background:var(--surface-soft)}.ai-pack-upgrade-notice.compact p{font-size:.76rem}.ai-pack-upgrade-notice.compact strong{font-size:.86rem}.ai-pack-upgrade-notice.compact span{font-size:.62rem}@media(max-width:600px){.ai-pack-upgrade-notice{align-items:stretch;flex-direction:column}.ai-pack-upgrade-notice>.ai-pack-upgrade-actions{width:100%}.ai-pack-upgrade-notice button{width:100%}.ai-pack-upgrade-dismiss{width:2.5rem!important}}
+ .ai-pack-upgrade-notice{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 0 1rem;padding:1rem 1.15rem;border:1px solid #c89c42;border-radius:1rem;background:#fff8e8}.ai-pack-upgrade-notice>div{display:grid;gap:.2rem}.ai-pack-upgrade-notice span{font-size:.75rem;font-weight:900;letter-spacing:.08em;color:#9a6c14}.ai-pack-upgrade-notice strong{font-size:1rem}.ai-pack-upgrade-notice p{margin:0;max-width:46rem;color:var(--muted);font-size:.86rem;line-height:1.4}.ai-pack-upgrade-notice>.ai-pack-upgrade-actions{display:flex;flex:0 0 auto;align-items:center;gap:.4rem}.ai-pack-upgrade-notice button{white-space:nowrap}.ai-pack-upgrade-dismiss{display:grid;place-items:center;width:2rem;min-width:2rem;height:2rem;padding:0;border:0;background:transparent;color:var(--muted);font-size:1.3rem}.ai-pack-upgrade-dismiss:hover{background:var(--surface);color:var(--text)}.ai-pack-upgrade-notice.compact{padding:.65rem .8rem;border-color:var(--border);border-radius:.75rem;background:var(--surface-soft)}.ai-pack-upgrade-notice.compact p{font-size:.76rem}.ai-pack-upgrade-notice.compact strong{font-size:.86rem}.ai-pack-upgrade-notice.compact span{font-size:.75rem}@media(max-width:600px){.ai-pack-upgrade-notice{align-items:stretch;flex-direction:column}.ai-pack-upgrade-notice>.ai-pack-upgrade-actions{width:100%}.ai-pack-upgrade-notice button{width:100%}.ai-pack-upgrade-dismiss{width:2.5rem!important}}
 
 /* Premium visual pilot: editorial hierarchy without changing application flows. */
 .home-dashboard .hero-panel {
@@ -25639,7 +25644,7 @@ body,
   display: block;
   margin-bottom: 4px;
   color: var(--text-muted);
-  font-size: 0.62rem;
+  font-size: .75rem;
   font-weight: 850;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -25696,7 +25701,7 @@ body,
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--surface-raised) 88%, var(--accent) 5%);
   color: var(--text-muted);
-  font-size: 0.64rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.035em;
   line-height: 1;
@@ -25791,7 +25796,7 @@ body,
 .taste-profile-section-heading > span,
 .taste-profile-landmarks article > span {
   color: color-mix(in srgb, var(--accent) 78%, var(--text));
-  font-size: 0.74rem;
+  font-size: .75rem;
   font-weight: 780;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -25840,21 +25845,21 @@ body,
 .taste-profile-sample-seal span {
   margin-top: 4px;
   color: var(--text);
-  font-size: 0.73rem;
+  font-size: .75rem;
   font-weight: 720;
 }
 
 .taste-profile-sample-seal small {
   margin-top: 3px;
   color: var(--text-muted);
-  font-size: 0.62rem;
+  font-size: .75rem;
   line-height: 1.15;
 }
 
 .taste-profile-sample-seal em {
   margin-top: 3px;
   color: var(--text-muted);
-  font-size: 0.58rem;
+  font-size: .75rem;
   font-style: normal;
   line-height: 1.1;
 }
@@ -25891,7 +25896,7 @@ body,
 
 .taste-profile-evidence-summary span {
   color: var(--text-muted);
-  font-size: 0.67rem;
+  font-size: .75rem;
   font-weight: 720;
   line-height: 1.25;
 }
@@ -25901,7 +25906,7 @@ body,
   padding: 7px 12px;
   border-top: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
   color: color-mix(in srgb, var(--primary) 78%, var(--text));
-  font-size: 0.64rem;
+  font-size: .75rem;
   font-weight: 760;
   letter-spacing: 0.035em;
   text-align: center;
@@ -26089,9 +26094,9 @@ body,
   }
 
   .taste-profile-sample-seal strong { font-size: 1.85rem; }
-  .taste-profile-sample-seal span { font-size: 0.66rem; }
-  .taste-profile-sample-seal small { font-size: 0.56rem; }
-  .taste-profile-sample-seal em { font-size: 0.52rem; }
+  .taste-profile-sample-seal span { font-size: .75rem; }
+  .taste-profile-sample-seal small { font-size: .75rem; }
+  .taste-profile-sample-seal em { font-size: .75rem; }
 
   .taste-profile-evidence-summary {
     justify-self: stretch;
@@ -26161,7 +26166,7 @@ body,
 
 .taste-note-heading span {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.075em;
   text-transform: uppercase;
@@ -26240,7 +26245,7 @@ body,
 
 .admin-sensory-batch span {
   color: var(--primary);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -26407,7 +26412,7 @@ body,
 
 .taste-profile-existing-visuals header > span {
   color: color-mix(in srgb, var(--accent) 80%, var(--text));
-  font-size: 0.66rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -26451,7 +26456,7 @@ body,
 
 .sensory-signature-row > span {
   color: var(--text-muted);
-  font-size: .73rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: .045em;
   text-transform: uppercase;
@@ -26520,7 +26525,7 @@ body,
 }
 
 .sensory-signature-bars.is-compact .sensory-signature-row > span {
-  font-size: .68rem;
+  font-size: .75rem;
 }
 
 .sensory-signature-bars.is-compact .sensory-signature-track {
@@ -26540,7 +26545,7 @@ body,
   }
 
   .sensory-signature-row > span {
-    font-size: .66rem;
+    font-size: .75rem;
   }
 }
 
@@ -26561,7 +26566,7 @@ body,
 
 .taste-profile-signature-values > div > span {
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: .75rem;
   font-weight: 760;
   letter-spacing: 0.045em;
   text-transform: uppercase;
@@ -26586,7 +26591,7 @@ body,
 }
 
 .taste-profile-world-map .wine-geography-map { gap: 7px; }
-.taste-profile-world-map .wine-geography-map > p { font-size: 0.7rem; }
+.taste-profile-world-map .wine-geography-map > p { font-size: .75rem; }
 
 @media (max-width: 620px) {
   .taste-profile-radar-wrap,
@@ -26681,7 +26686,7 @@ body,
 .taste-profile-hero-copy > span,
 .taste-profile-panel--insight .taste-profile-section-heading > span {
   color: color-mix(in srgb, var(--accent) 80%, var(--text));
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -26708,7 +26713,7 @@ body,
 .taste-profile-hero-copy small {
   max-width: 580px;
   color: color-mix(in srgb, var(--text-muted) 86%, transparent);
-  font-size: 0.72rem;
+  font-size: .75rem;
 }
 
 .taste-profile-hero-data {
@@ -26737,7 +26742,7 @@ body,
 .taste-profile-hero-metrics article > span {
   min-height: 32px;
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: .75rem;
   font-weight: 760;
   line-height: 1.15;
 }
@@ -27049,7 +27054,7 @@ body,
   gap: 8px 16px;
   margin-bottom: 12px;
   color: var(--text-muted);
-  font-size: .68rem;
+  font-size: .75rem;
   font-weight: 700;
 }
 
@@ -27180,7 +27185,7 @@ body,
 
 .taste-profile-algorithm-heading span {
   color: var(--primary);
-  font-size: .68rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -27215,7 +27220,7 @@ body,
 
 .taste-profile-algorithm-validation > div:first-child span {
   color: var(--text-muted);
-  font-size: .68rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: .05em;
   text-transform: uppercase;
@@ -27244,7 +27249,7 @@ body,
 
 .taste-profile-algorithm-validation-metrics small {
   color: var(--text-muted);
-  font-size: .68rem;
+  font-size: .75rem;
 }
 
 .taste-profile-algorithm-validation-metrics strong {
@@ -27296,7 +27301,7 @@ body,
 .taste-profile-algorithm-categories article > header small,
 .taste-profile-algorithm-categories article > header span {
   color: var(--text-muted);
-  font-size: .72rem;
+  font-size: .75rem;
 }
 
 .taste-profile-algorithm-table {
@@ -27322,7 +27327,7 @@ body,
   min-height: 28px;
   border-top: 0;
   color: var(--text-muted);
-  font-size: .66rem;
+  font-size: .75rem;
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -27612,6 +27617,7 @@ body,
   --primary-contrast: #fffcf6;
   --secondary: #ece5d7;
   --accent: #9a753d;
+  --accent-text: #7d5f2f;
   --drink-young: #b39349;
   --drink-ideal: #657e57;
   --drink-past: #ac5562;
@@ -27653,6 +27659,7 @@ body,
   --primary-contrast: #f8f8f2;
   --secondary: #e1e7dc;
   --accent: #a26048;
+  --accent-text: #8f523c;
   --drink-young: #b08a39;
   --drink-ideal: #4a795f;
   --drink-past: #a54e57;
@@ -27694,6 +27701,7 @@ body,
   --primary-contrast: #191b1a;
   --secondary: #323a34;
   --accent: #c5aa76;
+  --accent-text: var(--accent);
   --drink-young: #c8ac70;
   --drink-ideal: #91b49a;
   --drink-past: #d68788;
@@ -27917,7 +27925,7 @@ body,
 .value-where-legend i { width: 10px; height: 10px; border-radius: 3px; }
 .value-where-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .value-where-cards > div { display: grid; gap: 3px; min-width: 0; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--border) 82%, transparent); border-radius: var(--radius-card); background: color-mix(in srgb, var(--surface-raised) 80%, transparent); }
-.value-where-cards span, .value-primeur-head span { color: var(--text-soft); font-size: 0.69rem; font-weight: 800; letter-spacing: 0.07em; line-height: 1.15; text-transform: uppercase; }
+.value-where-cards span, .value-primeur-head span { color: var(--text-soft); font-size: .75rem; font-weight: 800; letter-spacing: 0.07em; line-height: 1.15; text-transform: uppercase; }
 .value-where-cards strong { color: var(--financial-text); font-size: 1.25rem; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .value-where-cards small, .value-primeur small, .value-caption { color: var(--text-muted); font-size: 0.76rem; font-weight: 650; line-height: 1.3; }
 .value-primeur { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--border)); border-radius: var(--radius-card); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
@@ -27925,7 +27933,7 @@ body,
 .value-primeur-body { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .value-primeur-body > div { display: grid; gap: 1px; }
 .value-primeur-body strong { color: var(--financial-text); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
-.value-primeur-body > span { color: var(--accent); font-size: 1.1rem; }
+.value-primeur-body > span { color: var(--accent-text); font-size: 1.1rem; }
 .value-primeur-body > b { margin-left: auto; padding: 5px 12px; border-radius: 999px; background: color-mix(in srgb, var(--drink-ideal) 13%, var(--surface)); font-size: 0.9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .value-primeur-body > b.negative { background: color-mix(in srgb, var(--danger) 12%, var(--surface)); }
 .value-link { align-self: flex-start; min-height: 40px; padding: 0 2px; border: 0; background: none; color: var(--primary); font-size: 0.85rem; font-weight: 750; box-shadow: none; }
@@ -27954,14 +27962,14 @@ body,
 }
 .top-value-list-mobile .action-row > span { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .value-losses { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; width: 100%; min-height: 52px; padding: 12px 16px; border: 1px solid color-mix(in srgb, var(--danger) 26%, var(--border)); border-radius: var(--radius-card); background: color-mix(in srgb, var(--danger-surface) 70%, var(--surface)); color: var(--text); font: inherit; text-align: left; box-shadow: none; }
-.value-losses > span { color: var(--danger-text); font-size: 0.69rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
+.value-losses > span { color: var(--danger-text); font-size: .75rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
 .value-losses > strong { grid-row: span 2; color: var(--danger-text); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .value-losses > small { color: var(--text-muted); font-size: 0.76rem; font-weight: 650; }
 .wine-gift-toggle { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .wine-gift-toggle input { flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); box-shadow: none; }
 .wine-gift-toggle label { margin: 0; color: var(--text); font-size: 0.88rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
 .other-exit-types { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.other-exit-types legend { margin-bottom: 8px; padding: 0; color: var(--text-soft); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
+.other-exit-types legend { margin-bottom: 8px; padding: 0; color: var(--text-soft); font-size: .75rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
 .other-exit-types label { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); cursor: pointer; }
 .other-exit-types label.is-active { border-color: var(--primary); background: var(--primary); color: var(--primary-contrast); }
 .other-exit-types input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -27979,7 +27987,7 @@ body,
   }
   .authenticated-app-shell .history-workspace .history-section-tabs button {
     padding-inline: 2px;
-    font-size: .72rem;
+    font-size: .75rem;
     hyphens: auto;
     overflow-wrap: anywhere;
   }
@@ -28087,7 +28095,7 @@ body,
 .session-pill .demo-create-cellar:hover { filter: brightness(1.05); transform: translateY(-1px); }
 .demo-session-pill > .demo-create-cellar { grid-column: 1 / -1; grid-row: 1; }
 @media (max-width: 420px) {
-  .session-pill .demo-create-cellar { padding: 6px 12px; font-size: .74rem; }
+  .session-pill .demo-create-cellar { padding: 6px 12px; font-size: .75rem; }
 }
 @media (max-width: 520px) {
   .session-pill .demo-create-cellar .demo-create-free { display: none; }
@@ -28111,7 +28119,7 @@ body,
   border-radius: var(--radius-pill);
   color: #fff;
   background: var(--danger);
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1;

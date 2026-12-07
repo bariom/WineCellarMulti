@@ -64,7 +64,7 @@
 .dq-check-status { display: grid; justify-items: end; gap: 2px; text-align: right; }
 .dq-check-status b { padding: 4px 10px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--warning, #b7791f) 14%, var(--surface)); color: var(--warning, #b7791f); font-size: .78rem; white-space: nowrap; }
 .dq-check-status b.is-ok { background: color-mix(in srgb, var(--success) 14%, var(--surface)); color: var(--success); }
-.dq-check-status small { color: var(--text-muted); font-size: .74rem; }
+.dq-check-status small { color: var(--text-muted); font-size: .75rem; }
 .dq-check.is-done .dq-check-status small { display: none; }
 
 .dq-threshold { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: 52px; color: var(--text-muted); font-size: .82rem; }
@@ -73,7 +73,7 @@
 .dq-check-actions { display: grid; gap: 10px; margin-left: 52px; }
 .dq-check-actions > button { display: inline-flex; justify-self: start; align-items: center; gap: 8px; }
 .dq-check-actions > button .app-icon { color: currentColor; }
-.dq-check-actions details summary { color: var(--accent); cursor: pointer; font-size: .86rem; font-weight: 700; }
+.dq-check-actions details summary { color: var(--accent-text); cursor: pointer; font-size: .86rem; font-weight: 700; }
 .dq-wines { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
 .dq-wines li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid color-mix(in srgb, var(--border) 80%, transparent); border-radius: var(--radius-control); background: color-mix(in srgb, var(--surface) 92%, var(--accent-soft, transparent)); }
 .dq-wine-open { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text); text-align: left; }

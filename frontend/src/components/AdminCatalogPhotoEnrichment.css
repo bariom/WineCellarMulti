@@ -55,7 +55,7 @@
 .catalog-photo-item-body strong { overflow-wrap: anywhere; line-height: 1.35; }
 .catalog-photo-meta, .catalog-photo-note { font-size: .8rem; line-height: 1.45; color: var(--text-muted); overflow-wrap: anywhere; }
 .catalog-photo-note.is-warning { color: var(--text); }
-.catalog-photo-status { align-self: flex-start; padding: 2px 10px; border-radius: 999px; font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; border: 1px solid var(--border); color: var(--text-muted); }
+.catalog-photo-status { align-self: flex-start; padding: 2px 10px; border-radius: 999px; font-size: .75rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; border: 1px solid var(--border); color: var(--text-muted); }
 .catalog-photo-status.is-new, .catalog-photo-status.is-incomplete { color: var(--text); border-color: color-mix(in srgb, var(--accent, #c9a45c) 70%, var(--border)); background: color-mix(in srgb, var(--accent, #c9a45c) 18%, transparent); }
 .catalog-photo-status.is-uncertain { color: var(--text); border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
 .catalog-photo-footnote { margin: 0; font-size: .78rem; color: var(--text-muted); }
@@ -97,7 +97,7 @@
 .catalog-photo-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
 .catalog-photo-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .catalog-photo-field.is-wide { grid-column: 1 / -1; }
-.catalog-photo .catalog-photo-field > label { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+.catalog-photo .catalog-photo-field > label { display: block; font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
 .catalog-photo-field input, .catalog-photo-field select, .catalog-photo-field textarea { width: 100%; min-width: 0; box-sizing: border-box; min-height: 42px; }
 .catalog-photo-field textarea { resize: vertical; line-height: 1.45; }
 .catalog-photo-window, .catalog-photo-targets { margin: 0; padding: 10px 12px 12px; min-width: 0; border: 1px solid var(--border); border-radius: 10px; }

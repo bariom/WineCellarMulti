@@ -10,7 +10,7 @@
 
 .wine-shelf-intro { display: grid; gap: 6px; }
 .wine-shelf-intro > span,
-.wine-shelf-result-heading > div:first-child > span { color: var(--accent); font-size: .72rem; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+.wine-shelf-result-heading > div:first-child > span { color: var(--accent-text); font-size: .75rem; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
 .wine-shelf-intro h3 { margin: 0; font-size: 1.22rem; }
 .wine-shelf-intro p { margin: 0; color: var(--text-muted); line-height: 1.5; }
 
@@ -60,7 +60,7 @@
 .wine-shelf-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .wine-shelf-fields label { display: grid; gap: 5px; min-width: 0; }
 .wine-shelf-fields label > span { color: var(--text-muted); font-size: .78rem; }
-.wine-shelf-fields label > small { color: var(--text-muted); font-size: .74rem; line-height: 1.4; }
+.wine-shelf-fields label > small { color: var(--text-muted); font-size: .75rem; line-height: 1.4; }
 .wine-shelf-fields .is-wide { grid-column: 1 / -1; }
 .wine-shelf-submit { min-height: 50px; font-size: 1rem; }
 .wine-shelf-progress { margin: 0; color: var(--text-muted); font-size: .84rem; }
@@ -74,9 +74,9 @@
 .wine-shelf-result-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
 .wine-shelf-result-heading h3 { margin: 4px 0 0; font-size: 1.2rem; }
 .wine-shelf-result-meta { display: grid; justify-items: end; gap: 4px; }
-.wine-shelf-result-meta > span { padding: 5px 9px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent); font-size: .76rem; font-weight: 750; white-space: nowrap; }
+.wine-shelf-result-meta > span { padding: 5px 9px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent-text); font-size: .76rem; font-weight: 750; white-space: nowrap; }
 .wine-shelf-result-meta > .is-profile { background: color-mix(in srgb, var(--success) 14%, var(--surface)); color: var(--success); }
-.wine-shelf-result-meta small { color: var(--text-muted); font-size: .72rem; }
+.wine-shelf-result-meta small { color: var(--text-muted); font-size: .75rem; }
 .wine-shelf-summary { margin: 0; color: var(--text-muted); line-height: 1.55; }
 
 .wine-shelf-photos { display: grid; gap: 10px; }
@@ -277,12 +277,12 @@
 .wine-shelf-choice-head .restaurant-taste-affinity { display: flex; gap: 2px; color: color-mix(in srgb, var(--accent) 26%, var(--line)); font-size: .76rem; line-height: 1; }
 .wine-shelf-choice-head .restaurant-taste-affinity i { font-style: normal; }
 .wine-shelf-choice-head .restaurant-taste-affinity i.filled { color: var(--accent); }
-.wine-shelf-choice-head > b { padding: 6px 9px; border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line)); border-radius: var(--radius-control); color: var(--accent); font-size: .84rem; white-space: nowrap; }
-.wine-shelf-choice-head > b.is-missing { max-width: 150px; border-style: dashed; color: var(--text-muted); font-size: .74rem; font-weight: 650; white-space: normal; text-align: center; }
+.wine-shelf-choice-head > b { padding: 6px 9px; border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line)); border-radius: var(--radius-control); color: var(--accent-text); font-size: .84rem; white-space: nowrap; }
+.wine-shelf-choice-head > b.is-missing { max-width: 150px; border-style: dashed; color: var(--text-muted); font-size: .75rem; font-weight: 650; white-space: normal; text-align: center; }
 .wine-shelf-choice p { margin: 0; color: var(--text); line-height: 1.5; }
 .wine-shelf-choice-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.wine-shelf-choice-badges > span { padding: 4px 9px; border-radius: var(--radius-pill); font-size: .74rem; font-weight: 700; }
-.wine-shelf-choice-badges > .is-owned { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent); }
+.wine-shelf-choice-badges > span { padding: 4px 9px; border-radius: var(--radius-pill); font-size: .75rem; font-weight: 700; }
+.wine-shelf-choice-badges > .is-owned { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent-text); }
 .wine-shelf-choice-badges > .is-uncertain { background: color-mix(in srgb, var(--warning, #b7791f) 16%, var(--surface)); color: var(--warning, #b7791f); }
 .wine-shelf-choice-badges > button { margin-left: auto; }
 .wine-shelf-empty { margin: 0; padding: 14px; border: 1px dashed var(--line); border-radius: var(--radius-card); color: var(--text-muted); }

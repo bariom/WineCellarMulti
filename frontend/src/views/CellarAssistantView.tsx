@@ -1015,10 +1015,10 @@ export default function CellarAssistantView({
             {turn.role === "assistant" && (turn.meta || canSpeak) ? <div className="cellar-assistant-turn-footer">
               {turn.meta ? <small>{turn.meta}</small> : <span />}
               {turn.model ? <span className="cellar-assistant-rating" role="group" aria-label={isItalian ? "Valuta la risposta" : "Rate the answer"}>
-                <button type="button" aria-pressed={turn.rating === "up"} aria-label={isItalian ? "Risposta utile" : "Helpful answer"} title={isItalian ? "Risposta utile" : "Helpful answer"} onClick={() => void rate(index, "up")} disabled={Boolean(turn.rating)}>👍</button>
-                <button type="button" aria-pressed={turn.rating === "down"} aria-label={isItalian ? "Risposta da migliorare" : "Answer to improve"} title={isItalian ? "Risposta da migliorare" : "Answer to improve"} onClick={() => { setCritiqueIndex(index); setCritique(""); }} disabled={Boolean(turn.rating)}>👎</button>
+                <button type="button" aria-pressed={turn.rating === "up"} aria-label={isItalian ? "Risposta utile" : "Helpful answer"} title={isItalian ? "Risposta utile" : "Helpful answer"} onClick={() => void rate(index, "up")} disabled={Boolean(turn.rating)}><AppIcon name="thumbs-up" /></button>
+                <button type="button" aria-pressed={turn.rating === "down"} aria-label={isItalian ? "Risposta da migliorare" : "Answer to improve"} title={isItalian ? "Risposta da migliorare" : "Answer to improve"} onClick={() => { setCritiqueIndex(index); setCritique(""); }} disabled={Boolean(turn.rating)}><AppIcon name="thumbs-down" /></button>
               </span> : null}
-              {canSpeak ? <button type="button" className={`cellar-assistant-speak${speakingIndex === index ? " is-speaking" : ""}`} aria-pressed={speakingIndex === index} aria-label={speakingIndex === index ? (isItalian ? "Ferma la lettura" : "Stop reading") : (isItalian ? "Leggi ad alta voce" : "Read aloud")} title={speakingIndex === index ? (isItalian ? "Ferma la lettura" : "Stop reading") : (isItalian ? "Leggi ad alta voce" : "Read aloud")} onClick={() => toggleSpeech(index, turn.content)}><span aria-hidden="true">{speakingIndex === index ? "■" : "🔊"}</span></button> : null}
+              {canSpeak ? <button type="button" className={`cellar-assistant-speak${speakingIndex === index ? " is-speaking" : ""}`} aria-pressed={speakingIndex === index} aria-label={speakingIndex === index ? (isItalian ? "Ferma la lettura" : "Stop reading") : (isItalian ? "Leggi ad alta voce" : "Read aloud")} title={speakingIndex === index ? (isItalian ? "Ferma la lettura" : "Stop reading") : (isItalian ? "Leggi ad alta voce" : "Read aloud")} onClick={() => toggleSpeech(index, turn.content)}><AppIcon name={speakingIndex === index ? "stop" : "speaker"} /></button> : null}
             </div> : turn.meta ? <small>{turn.meta}</small> : null}
             {critiqueIndex === index && !turn.rating ? <form className="cellar-assistant-critique" onSubmit={(event) => { event.preventDefault(); void rate(index, "down", critique.trim()); }}>
               <label>
@@ -1044,7 +1044,7 @@ export default function CellarAssistantView({
         <label htmlFor="cellar-assistant-command">{isItalian ? "Chiedi o racconta" : "Ask or tell"}</label>
         {/* Examples on demand: closed by default so the composer stays clear. */}
         <details className="cellar-assistant-examples" open={examplesOpen} onToggle={(event) => setExamplesOpen(event.currentTarget.open)}>
-          <summary><span aria-hidden="true">💡</span>{isItalian ? "Esempi di domande e comandi" : "Question and command examples"}</summary>
+          <summary><AppIcon name="idea" />{isItalian ? "Esempi di domande e comandi" : "Question and command examples"}</summary>
           <div className="cellar-assistant-command-examples" aria-label={isItalian ? "Esempi di domande" : "Question examples"}>
             <span>{isItalian ? "Chiedi:" : "Ask:"}</span>
             <div>
@@ -1134,7 +1134,7 @@ export default function CellarAssistantView({
                   aria-label={listening ? (isItalian ? "Ferma dettatura" : "Stop dictation") : (isItalian ? "Detta il comando" : "Dictate command")}
                   title={listening ? (isItalian ? "Ferma dettatura" : "Stop dictation") : (isItalian ? "Parla" : "Speak")}
                 >
-                  <span aria-hidden="true">🎙</span>
+                  <AppIcon name="microphone" />
                   {listening
                     ? (isItalian ? "Ferma" : "Stop")
                     : voicePreparing
@@ -1150,12 +1150,12 @@ export default function CellarAssistantView({
         </div>
         {voiceSupported && canSpeak ? <div className="cellar-assistant-voice-mode-row">
           <button type="button" className={`cellar-assistant-voice-mode${voiceMode ? " is-active" : ""}`} aria-pressed={voiceMode} disabled={disabled || (!voiceMode && (busy || voicePreparing))} onClick={() => (voiceMode ? stopVoiceMode(isItalian ? "Conversazione a voce terminata." : "Voice conversation ended.") : void startVoiceMode())}>
-            <span aria-hidden="true">{voiceMode ? "■" : "🎧"}</span>
+            <AppIcon name={voiceMode ? "stop" : "headphones"} />
             {voiceMode ? (isItalian ? "Termina la conversazione a voce" : "End the voice conversation") : (isItalian ? "Conversazione a voce" : "Voice conversation")}
           </button>
           <small>{isItalian ? "Parla liberamente: ti rispondo a voce. Di' «sì» per confermare, «no» per lasciar stare, «basta» per finire." : "Just talk: I answer aloud. Say “yes” to confirm, “no” to skip, “stop” to finish."}</small>
         </div> : null}
-        {canSpeak ? <label className="cellar-assistant-read-aloud"><input type="checkbox" checked={readAloud} onChange={(event) => changeReadAloud(event.target.checked)} aria-label={isItalian ? "Leggi le risposte ad alta voce" : "Read answers aloud"} /><span className="cellar-assistant-read-aloud-long">{isItalian ? "Leggi le risposte ad alta voce" : "Read answers aloud"}</span><span className="cellar-assistant-read-aloud-short" aria-hidden="true">🔊 {isItalian ? "Leggi" : "Read"}</span></label> : null}
+        {canSpeak ? <label className="cellar-assistant-read-aloud"><input type="checkbox" checked={readAloud} onChange={(event) => changeReadAloud(event.target.checked)} aria-label={isItalian ? "Leggi le risposte ad alta voce" : "Read answers aloud"} /><span className="cellar-assistant-read-aloud-long">{isItalian ? "Leggi le risposte ad alta voce" : "Read answers aloud"}</span><span className="cellar-assistant-read-aloud-short" aria-hidden="true"><AppIcon name="speaker" /> {isItalian ? "Leggi" : "Read"}</span></label> : null}
         {voiceMessage && !activityPhase ? <p className={`cellar-assistant-voice-status${listening ? " is-listening" : ""}`} aria-live="polite">{voiceMessage}</p> : null}
         <small className="cellar-assistant-voice-note">{isItalian
           ? voiceSupported

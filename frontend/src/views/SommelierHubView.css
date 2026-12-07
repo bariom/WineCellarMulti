@@ -11,7 +11,7 @@
     linear-gradient(135deg, #0f1c17, #1f3128);
   color: #f6efe2;
 }
-.sommelier-hub-header p { margin: 0; color: #e6c27a; font-size: .74rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.sommelier-hub-header p { margin: 0; color: #e6c27a; font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
 .sommelier-hub-header h1 { margin: 0; font-family: var(--font-display); font-size: clamp(1.8rem, 4vw, 2.4rem); font-weight: 500; }
 .sommelier-hub-header span { max-width: 60ch; color: #d9e4da; line-height: 1.5; }
 
@@ -43,9 +43,9 @@
 .sommelier-hub-icon .app-icon { color: #e6c27a; }
 .sommelier-hub-text { display: grid; gap: 4px; min-width: 0; }
 .sommelier-hub-text strong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; }
-.sommelier-hub-text strong em { padding: 2px 8px; border: 1px solid color-mix(in srgb, #b8964c 60%, transparent); border-radius: 999px; color: #8a6a2c; font-family: var(--font-ui); font-size: .66rem; font-style: normal; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.sommelier-hub-text strong em { padding: 2px 8px; border: 1px solid color-mix(in srgb, #b8964c 60%, transparent); border-radius: 999px; color: #8a6a2c; font-family: var(--font-ui); font-size: .75rem; font-style: normal; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .sommelier-hub-text > span { color: var(--text-muted); font-size: .9rem; line-height: 1.45; }
-.sommelier-hub-go { color: var(--accent); font-size: 1.2rem; }
+.sommelier-hub-go { color: var(--accent-text); font-size: 1.2rem; }
 
 @media (max-width: 620px) {
   .sommelier-hub { gap: 14px; }

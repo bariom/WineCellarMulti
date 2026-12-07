@@ -7,7 +7,7 @@
 .memory-atlas-marker:focus-visible { outline: 2px solid var(--primary); outline-offset: 5px; }
 .memory-atlas-map .leaflet-control-zoom { border: 1px solid var(--border); border-radius: var(--radius-control); overflow: hidden; box-shadow: 0 3px 10px #4d302315; }
 .memory-atlas-map .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; background: var(--surface-raised); color: var(--memory-wine); border-color: var(--border); }
-.memory-atlas-map .leaflet-control-attribution { background: var(--surface-raised); font-size: 10px; }
+.memory-atlas-map .leaflet-control-attribution { background: var(--surface-raised); font-size: 12px; }
 .memory-atlas-previews { display: flex; gap: 10px; overflow-x: auto; padding: 4px 0; scroll-snap-type: x proximity; }
 .memory-book .memory-atlas-previews button { flex: 0 0 148px; display: grid; gap: 5px; padding: 6px; border: 1px solid var(--border); border-radius: 3px; text-align: left; scroll-snap-align: start; white-space: normal; background: var(--surface-raised); }
 .memory-atlas-previews img { display: block; width: 100%; height: 72px; object-fit: cover; border-radius: 0; }

@@ -13,7 +13,7 @@
   content: ""; position: absolute; inset: auto -40px -60px auto; width: 220px; height: 220px; border-radius: 50%;
   border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); opacity: .5; pointer-events: none;
 }
-.event-welcome-kicker { margin: 0; font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.event-welcome-kicker { margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
 .event-welcome-hero h1 { margin: 0; font: normal clamp(1.8rem, 4.2vw, 2.9rem)/1.1 var(--font-display); letter-spacing: -.02em; max-width: 18ch; }
 .event-welcome-lead { margin: 0; max-width: 56ch; font-size: 1rem; line-height: 1.55; color: color-mix(in srgb, #f4ecd8 82%, transparent); }
 
@@ -33,23 +33,23 @@
 .event-welcome-text { grid-area: text; display: grid; gap: 6px; min-width: 0; }
 .event-welcome-text strong { font: normal 1.3rem/1.2 var(--font-display); letter-spacing: -.01em; }
 .event-welcome-text span { font-size: .88rem; line-height: 1.5; color: var(--text-muted); }
-.event-welcome-action { grid-area: action; margin-top: 4px; font-size: .85rem; font-weight: 700; color: var(--accent); }
+.event-welcome-action { grid-area: action; margin-top: 4px; font-size: .85rem; font-weight: 700; color: var(--accent-text); }
 .event-welcome-action i { font-style: normal; }
 
 .event-welcome-bottles { display: grid; gap: 14px; padding: 22px 24px; border: 1px solid var(--border); border-radius: var(--radius-card, 18px); background: var(--surface); }
 .event-welcome-bottles > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .event-welcome-bottles > header div { display: grid; gap: 6px; min-width: 0; }
 .event-welcome-bottles h2 { margin: 0; font: normal 1.35rem/1.2 var(--font-display); }
-.event-welcome-bottles-count { flex: none; padding: 4px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); white-space: nowrap; }
+.event-welcome-bottles-count { flex: none; padding: 4px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700; color: var(--accent-text); background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); white-space: nowrap; }
 .event-welcome-bottles ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .event-welcome-bottles li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-raised, var(--surface)); }
 .event-welcome-bottle-text { display: grid; gap: 2px; min-width: 0; min-height: 0; margin: -6px -8px; padding: 6px 8px; border: 0; border-radius: 10px; color: inherit; background: transparent; box-shadow: none; text-align: left; font: inherit; cursor: pointer; }
 .event-welcome-bottle-text:hover, .event-welcome-bottle-text:focus-visible { background: color-mix(in srgb, var(--accent) 8%, transparent); }
-.event-welcome-bottle-text small { font-size: .78rem; font-weight: 700; color: var(--accent); }
+.event-welcome-bottle-text small { font-size: .78rem; font-weight: 700; color: var(--accent-text); }
 .event-welcome-bottle-text small i { font-style: normal; }
 .event-welcome-bottle-text strong { font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .event-welcome-bottle-text span { font-size: .8rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.event-welcome-bottle-quantity { font-size: .9rem; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.event-welcome-bottle-quantity { font-size: .9rem; font-weight: 700; color: var(--accent-text); white-space: nowrap; }
 .event-welcome-bottles-note { margin: 0; font-size: .85rem; line-height: 1.5; color: var(--text-muted); max-width: 64ch; }
 .event-welcome-bottles > button { justify-self: start; min-height: 44px; padding: 10px 20px; }
 
@@ -73,7 +73,7 @@
 .event-welcome-demo p:not(.event-welcome-kicker) { margin: 0; font-size: .9rem; line-height: 1.5; color: var(--text-muted); max-width: 60ch; }
 .event-welcome-demo > button { min-height: 46px; padding: 10px 20px; white-space: nowrap; }
 
-.event-welcome-footnote { margin: 0; font-size: .72rem; line-height: 1.5; color: var(--text-muted); text-align: center; }
+.event-welcome-footnote { margin: 0; font-size: .75rem; line-height: 1.5; color: var(--text-muted); text-align: center; }
 
 @media (max-width: 720px) {
   .event-welcome { gap: 16px; padding-bottom: 24px; }

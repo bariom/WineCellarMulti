@@ -25,5 +25,5 @@
 @media (max-width: 900px) {
   .collector-evolution-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .evolution-columns { gap: 4px; }
-  .collector-evolution .evolution-columns button { font-size: .67rem; }
+  .collector-evolution .evolution-columns button { font-size: .75rem; }
 }

@@ -42,7 +42,7 @@
 }
 
 .wishlist-wine-profile a {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
   text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
   text-underline-offset: 3px;

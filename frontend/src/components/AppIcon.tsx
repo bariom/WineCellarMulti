@@ -13,9 +13,12 @@ import { CheckCircle } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { DownloadSimple } from "@phosphor-icons/react/dist/csr/DownloadSimple";
 import { Funnel } from "@phosphor-icons/react/dist/csr/Funnel";
 import { GearSix } from "@phosphor-icons/react/dist/csr/GearSix";
+import { Headphones } from "@phosphor-icons/react/dist/csr/Headphones";
+import { Lightbulb } from "@phosphor-icons/react/dist/csr/Lightbulb";
 import { HeartStraight } from "@phosphor-icons/react/dist/csr/HeartStraight";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
 import { MapPin } from "@phosphor-icons/react/dist/csr/MapPin";
+import { Microphone } from "@phosphor-icons/react/dist/csr/Microphone";
 import { NewspaperClipping } from "@phosphor-icons/react/dist/csr/NewspaperClipping";
 import { Martini } from "@phosphor-icons/react/dist/csr/Martini";
 import { List } from "@phosphor-icons/react/dist/csr/List";
@@ -29,11 +32,16 @@ import { Receipt } from "@phosphor-icons/react/dist/csr/Receipt";
 import { SignOut } from "@phosphor-icons/react/dist/csr/SignOut";
 import { Smiley } from "@phosphor-icons/react/dist/csr/Smiley";
 import { SmileySad } from "@phosphor-icons/react/dist/csr/SmileySad";
+import { SpeakerHigh } from "@phosphor-icons/react/dist/csr/SpeakerHigh";
 import { Sparkle } from "@phosphor-icons/react/dist/csr/Sparkle";
 import { StarFour } from "@phosphor-icons/react/dist/csr/StarFour";
+import { Stop } from "@phosphor-icons/react/dist/csr/Stop";
+import { ThumbsDown } from "@phosphor-icons/react/dist/csr/ThumbsDown";
+import { ThumbsUp } from "@phosphor-icons/react/dist/csr/ThumbsUp";
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
 import { Truck } from "@phosphor-icons/react/dist/csr/Truck";
 import { UploadSimple } from "@phosphor-icons/react/dist/csr/UploadSimple";
+import { UserCircle } from "@phosphor-icons/react/dist/csr/UserCircle";
 import { UsersThree } from "@phosphor-icons/react/dist/csr/UsersThree";
 import { Warehouse } from "@phosphor-icons/react/dist/csr/Warehouse";
 import { Wine } from "@phosphor-icons/react/dist/csr/Wine";
@@ -43,7 +51,8 @@ export type AppIconName =
   | "bottle" | "cellar" | "dashboard" | "dashboard-cards" | "wishlist" | "search" | "filter" | "sort"
   | "edit" | "delete" | "import" | "export" | "compare" | "camera" | "chevron-left" | "chevron-right"
   | "sentiment-positive" | "sentiment-negative" | "status-delivered" | "status-pickup" | "status-shipped" | "status-ordered"
-  | "glass-sparkle" | "tasting" | "assistant" | "buying" | "calendar" | "chart" | "star" | "users" | "settings" | "logout" | "bell" | "location" | "grapes" | "menu" | "newspaper" | "pulse" | "archive" | "sales";
+  | "glass-sparkle" | "tasting" | "assistant" | "buying" | "calendar" | "chart" | "star" | "users" | "settings" | "logout" | "bell" | "location" | "grapes" | "menu" | "newspaper" | "pulse" | "archive" | "sales"
+  | "thumbs-up" | "thumbs-down" | "speaker" | "stop" | "microphone" | "headphones" | "idea" | "account";
 
 type IconVariant = "action" | "navigation" | "feature" | "premium" | "ai" | "status";
 type IconTone = "default" | "muted" | "accent" | "success" | "warning" | "danger" | "ai";
@@ -67,6 +76,7 @@ const icons: Record<AppIconName, typeof Wine> = {
   "status-shipped": Truck, "status-ordered": CalendarBlank, "glass-sparkle": Martini, assistant: Robot, buying: ShoppingBag,
   tasting: Wine, calendar: CalendarBlank, chart: ChartLineUp, star: StarFour, users: UsersThree, settings: GearSix,
   logout: SignOut, bell: BellRinging, location: MapPin, grapes: Wine, menu: List, newspaper: NewspaperClipping, pulse: Pulse, archive: Archive, sales: Receipt,
+  "thumbs-up": ThumbsUp, "thumbs-down": ThumbsDown, speaker: SpeakerHigh, stop: Stop, microphone: Microphone, headphones: Headphones, idea: Lightbulb, account: UserCircle,
 };
 
 /** Vinaris adapter over Phosphor: duotone section icons and precise operational controls. */

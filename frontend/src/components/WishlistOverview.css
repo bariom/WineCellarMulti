@@ -6,7 +6,7 @@
 .wishlist-start-actions strong, .wishlist-start-actions small { display: block; }
 .wishlist-start-actions strong { font-size: .94rem; }
 .wishlist-start-actions small { margin-top: 4px; font-size: .8rem; font-weight: 400; line-height: 1.4; }
-.wishlist-start-number { color: var(--accent); font-size: .75rem; }
+.wishlist-start-number { color: var(--accent-text); font-size: .75rem; }
 .wishlist-overview-list { display: grid; gap: 12px; min-width: 0; border-top: 1px solid var(--border); padding-top: 16px; }
 .wishlist-overview-list label { display: grid; gap: 6px; min-width: 0; }
 .wishlist-overview-list select { width: 100%; min-width: 0; min-height: 44px; }
@@ -53,3 +53,12 @@
   .wishlist-overview.is-compact .wishlist-overview-list { border-top: 0; padding-top: 0; }
   .wishlist-overview.is-compact .wishlist-start-hint { grid-column: 1 / -1; }
 }
+
+/* Premium polish: chevron instead of the native disclosure triangle and select arrow. */
+.wishlist-start-actions > button > .app-icon { color: var(--text-muted); font-size: 1.05rem; }
+.wishlist-list-options > summary { position: relative; padding-right: 28px; list-style: none; }
+.wishlist-list-options > summary::-webkit-details-marker { display: none; }
+.wishlist-list-options > summary::after { position: absolute; top: 50%; right: 4px; color: var(--text-muted); content: "›"; font-size: 1.4rem; line-height: 1; transform: translateY(-50%); transition: transform var(--dur-fast) var(--ease-out); }
+.wishlist-list-options[open] > summary::after { transform: translateY(-50%) rotate(90deg); }
+.wishlist-overview-list select { appearance: none; padding-right: 40px; background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+@media (prefers-reduced-motion: reduce) { .wishlist-list-options > summary::after { transition: none; } }

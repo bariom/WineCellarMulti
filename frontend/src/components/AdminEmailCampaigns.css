@@ -9,7 +9,7 @@
 
 .email-step { display: grid; gap: 12px; min-width: 0; padding-top: 16px; border-top: 1px solid var(--border); }
 .email-step h4 { display: flex; align-items: center; gap: 10px; margin: 0; font: 500 var(--title-sm)/1.2 var(--font-display); }
-.email-step h4 > span { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--border)); border-radius: 50%; color: var(--accent); font: 700 var(--text-xs)/1 var(--font-ui); }
+.email-step h4 > span { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--border)); border-radius: 50%; color: var(--accent-text); font: 700 var(--text-xs)/1 var(--font-ui); }
 
 .email-language { display: inline-grid; grid-auto-flow: column; gap: 3px; width: fit-content; padding: 3px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--surface-muted) 74%, var(--surface)); }
 .admin-email-campaigns .email-language button { min-height: 34px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); color: var(--text-muted); background: transparent; box-shadow: none; }

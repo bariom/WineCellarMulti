@@ -34,8 +34,8 @@
 
 :root .wishlist-offers .wishlist-offers-eyebrow {
   display: block;
-  color: var(--accent);
-  font-size: 0.72rem;
+  color: var(--accent-text);
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -65,7 +65,7 @@
 }
 
 .wishlist-offers-best strong {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 1.35rem;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
@@ -141,7 +141,7 @@
 }
 
 .wishlist-offer-where > a {
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -252,9 +252,9 @@
   padding: 4px 10px;
   border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
   border-radius: var(--radius-pill, 999px);
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
-  font-size: 0.74rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -313,16 +313,16 @@
 .offer-vat {
   display: block;
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
 
 .offer-vat[data-included="false"] {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .offer-special-contact {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
 }

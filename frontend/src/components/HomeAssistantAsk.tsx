@@ -31,7 +31,7 @@ export function HomeAssistantAsk({ locale, onAsk, onVoice }: { locale: Locale; o
       />
       {onVoice && voiceAvailable && !question.trim() ? (
         <button type="button" className="home-assistant-ask-voice" onClick={onVoice} aria-label={it ? "Parla con l'assistente" : "Talk to the assistant"} title={it ? "Parla con l'assistente" : "Talk to the assistant"}>
-          <span aria-hidden="true">🎙</span>
+          <AppIcon name="microphone" />
         </button>
       ) : null}
       <button type="submit" disabled={!question.trim()} aria-label={it ? "Chiedi" : "Ask"}>

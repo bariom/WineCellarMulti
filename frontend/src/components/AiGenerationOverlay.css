@@ -45,7 +45,7 @@
   color: #deca9f;
 }
 .ai-generation-brand > span:first-child { font: 19px Georgia, serif; letter-spacing: .24em; }
-.ai-generation-brand > span:last-child { border-left: 1px solid #d8bd8c40; padding-left: 15px; font-size: 10px; letter-spacing: .22em; }
+.ai-generation-brand > span:last-child { border-left: 1px solid #d8bd8c40; padding-left: 15px; font-size: 12px; letter-spacing: .22em; }
 .ai-generation-stage {
   position: relative;
   flex: 0 0 auto;
@@ -95,7 +95,7 @@
 .ai-generation-wine { transform-origin: 500px 225px; animation: ai-wine-swirl 2.6s ease-in-out -.25s infinite; }
 .ai-generation-wine-current { stroke-dasharray: 28 72; animation: ai-orbit-flow 1.2s linear infinite; }
 .ai-generation-copy { display: grid; justify-items: center; flex: 0 0 auto; gap: 16px; width: min(100%, 570px); min-width: 0; text-align: center; }
-.ai-generation-label { display: flex; align-items: center; justify-content: center; gap: 10px; max-width: 100%; color: #d7bc8f; font-size: .68rem; font-weight: 600; line-height: 1.5; letter-spacing: .18em; text-transform: uppercase; }
+.ai-generation-label { display: flex; align-items: center; justify-content: center; gap: 10px; max-width: 100%; color: #d7bc8f; font-size: .75rem; font-weight: 600; line-height: 1.5; letter-spacing: .18em; text-transform: uppercase; }
 .ai-generation-label::before { content: ""; width: 5px; height: 5px; flex: 0 0 auto; border-radius: 50%; background: #d7bc8f; box-shadow: 0 0 0 0 #d7bc8f80; animation: ai-label-pulse 1.4s ease-out infinite; }
 .ai-generation-copy strong {
   font: 400 clamp(1.9rem, 3.5vw, 2.8rem)/1.15 Georgia, "Times New Roman", serif;
@@ -156,7 +156,7 @@
   .ai-generation-copy { gap: 10px; }
   .ai-generation-copy strong { font-size: 1.8rem; }
   .ai-generation-copy p { font-size: .85rem; line-height: 1.5; }
-  .ai-generation-hint { margin-top: 0; padding-top: 10px; font-size: .7rem; }
+  .ai-generation-hint { margin-top: 0; padding-top: 10px; font-size: .75rem; }
 }
 /* Phones and tablets: the title stays still (see AiActivity.css), and the
    twinkling stars and glints, pure decoration, rest. */

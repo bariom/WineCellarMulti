@@ -106,7 +106,7 @@
 
 .bottle-capture-modal header span {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -140,7 +140,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   color: var(--text-muted);
-  font-size: .7rem;
+  font-size: .75rem;
   line-height: 1.3;
 }
 
@@ -157,7 +157,7 @@
   border-radius: 50%;
   color: var(--text-muted);
   content: "✓";
-  font-size: .58rem;
+  font-size: .75rem;
   font-weight: 800;
 }
 
@@ -210,7 +210,7 @@
   border-radius: var(--radius-pill);
   background: rgba(9, 14, 12, 0.82);
   color: white;
-  font-size: 0.68rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
 }
@@ -305,7 +305,7 @@
   }
   .bottle-capture-stage { width: min(100%, 290px); }
   .bottle-capture-setup { grid-template-columns: 118px minmax(0, 1fr); gap: 9px; padding: 8px; }
-  .bottle-capture-setup span { font-size: .67rem; }
+  .bottle-capture-setup span { font-size: .75rem; }
   .detail-hero .detail-title:has(.detail-bottle-photo) {
     grid-template-columns: 104px minmax(0, 1fr);
     min-height: 184px;

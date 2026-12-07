@@ -105,7 +105,7 @@
 .memory-book-tasting-details dd { margin: 0; white-space: pre-line; }
 @media (max-width: 480px) {
   .memory-book-period { gap: 5px; }
-  .memory-book-compact-table-label { display: inline; font-size: .65rem; }
+  .memory-book-compact-table-label { display: inline; font-size: .75rem; }
   .memory-book-view-toggle:has(.memory-book-compact-table-label) { width: auto; padding: 4px 6px; flex-direction: column; gap: 1px; }
 }
 
@@ -115,12 +115,12 @@
 .memory-book-fullscreen .memory-book-top > button { grid-column: 2; grid-row: 1; align-self: start; }
 .memory-book-fullscreen > header { grid-column: 1; grid-row: 1; width: 100%; margin: 0; align-self: center; }
 .memory-book-fullscreen h2 { font-size: 1.75rem; margin-bottom: 3px; }
-.memory-book-fullscreen header p { font-size: .72rem; }
+.memory-book-fullscreen header p { font-size: .75rem; }
 .memory-book-fullscreen > .memory-book-search { grid-column: 1 / -1; grid-row: 2; width: 100%; margin: 0; }
 .memory-book-fullscreen .memory-book-table-container:not([hidden]) { grid-column: 1 / -1; grid-row: 3; display: flex; min-height: 340px; }
 .memory-book-fullscreen .memory-table { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .memory-book-fullscreen .memory-table-surface { height: auto !important; min-height: 260px; flex: 1; }
-.memory-book-fullscreen .memory-table-hint { flex-shrink: 0; margin: 0 0 6px; font-size: .72rem; }
+.memory-book-fullscreen .memory-table-hint { flex-shrink: 0; margin: 0 0 6px; font-size: .75rem; }
 .memory-book-fullscreen .memory-table .memory-book-navigation { flex-shrink: 0; margin-top: 4px; }
 @media (min-width: 900px) {
   .memory-book-fullscreen[open] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
@@ -140,7 +140,7 @@
 .memory-book-detail .memory-book-top > button { grid-column: 2; grid-row: 1; align-self: start; }
 .memory-book-detail > header { grid-column: 1; grid-row: 1; width: 100%; margin: 0 0 8px; }
 .memory-book-detail h2 { font-size: 1.65rem; margin-bottom: 3px; }
-.memory-book-detail header p { font-size: .72rem; }
+.memory-book-detail header p { font-size: .75rem; }
 .memory-book-detail > .memory-book-search { width: 100%; margin-bottom: 8px; }
 .memory-book-detail .memory-book-return { justify-self: start; margin: 0 0 8px; }
 @media (min-width: 650px) {

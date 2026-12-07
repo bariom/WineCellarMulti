@@ -36,7 +36,7 @@
   background: var(--surface-raised);
   color: var(--text-muted);
   box-shadow: 0 8px 18px color-mix(in srgb, var(--collector-depth) 28%, transparent);
-  font-size: 0.68rem;
+  font-size: .75rem;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.14s ease;

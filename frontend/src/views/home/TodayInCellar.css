@@ -21,7 +21,7 @@
 }
 .today-in-cellar-card--watch::before { background: linear-gradient(90deg, var(--home-copper, var(--accent)), color-mix(in srgb, var(--home-copper, var(--accent)) 15%, transparent)); }
 
-.today-in-cellar-kicker { grid-area: kicker; display: flex; align-items: center; gap: 7px; margin: 0; font-size: .68rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); }
+.today-in-cellar-kicker { grid-area: kicker; display: flex; align-items: center; gap: 7px; margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--accent-text); }
 
 .today-in-cellar-bottle {
   grid-area: bottle; align-self: start; display: grid; place-items: center; width: 68px; height: 128px; border-radius: 10px;
@@ -41,7 +41,7 @@
 
 .today-in-cellar-identity { grid-area: identity; display: grid; align-content: start; gap: 3px; min-width: 0; }
 .today-in-cellar-identity h3 { margin: 0; font: normal 1.15rem/1.2 var(--home-serif, var(--font-display)); letter-spacing: -.01em; color: var(--text); overflow-wrap: anywhere; }
-.today-in-cellar-identity small { font-size: .72rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.today-in-cellar-identity small { font-size: .75rem; color: var(--text-muted); overflow-wrap: anywhere; }
 .today-in-cellar-identity p { margin: 4px 0 0; font-size: .8rem; line-height: 1.45; color: var(--text); }
 
 .today-in-cellar-actions { grid-area: actions; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }

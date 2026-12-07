@@ -157,7 +157,7 @@
 
 .cellar-showcase-copy em {
   margin-top: 6px;
-  color: var(--accent);
+  color: var(--accent-text);
   font: 500 var(--title-sm)/1 var(--font-display);
   font-style: normal;
   font-variant-numeric: tabular-nums;

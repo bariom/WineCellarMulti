@@ -46,7 +46,7 @@
 
 :root .market-offers-hero .market-offers-kicker {
   color: #e5c68f;
-  font-size: 0.74rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -151,7 +151,7 @@
 }
 
 .market-offers-taste-hint strong {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .market-offers-taste-hint p {
@@ -259,8 +259,8 @@
 }
 
 :root .market-offer-card .market-offer-affinity > span {
-  color: var(--accent);
-  font-size: 0.68rem;
+  color: var(--accent-text);
+  font-size: .75rem;
   font-weight: 750;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -317,7 +317,7 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: .75rem;
   font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
@@ -325,7 +325,7 @@
 
 :root .market-offer-card .market-offer-badges span.is-curated {
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
@@ -362,7 +362,7 @@
 }
 
 .market-offer-price strong {
-  color: var(--accent);
+  color: var(--accent-text);
   font: 500 1.8rem / 1 var(--font-display);
   font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: -0.01em;
@@ -391,7 +391,7 @@
 }
 
 .market-offer-card.is-special .market-offer-source {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .market-offer-meta {
@@ -417,7 +417,7 @@
   min-height: 0;
   padding: 0;
   border: 0;
-  color: var(--accent);
+  color: var(--accent-text);
   background: none;
   font-size: 0.82rem;
   font-weight: 700;
@@ -453,7 +453,7 @@
 }
 
 :root .market-offer-card .market-offer-others li > a {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 2px;

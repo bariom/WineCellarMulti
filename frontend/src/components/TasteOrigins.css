@@ -8,7 +8,7 @@
 .taste-origin-card:nth-child(3) { --origin-scene: #80623d; }
 .taste-origin-illustration { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; background: var(--origin-scene); color: #f4dbab; }
 .taste-origin-landscape { grid-area: 1 / 1 / 2 / 3; display: block; width: 100%; height: 84px; }
-.taste-origin-rank { color: var(--text-muted); font-size: .72rem; letter-spacing: .07em; }
+.taste-origin-rank { color: var(--text-muted); font-size: .75rem; letter-spacing: .07em; }
 .taste-origin-illustration .taste-origin-rank { grid-area: 1 / 1; display: flex; align-items: center; gap: 10px; padding: 16px 18px; color: #fff7e7; }
 .taste-origin-rank b { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border: 1px solid #f4dbab70; border-radius: 50%; color: #f4dbab; background: #172a2526; font-size: .8rem; }
 .taste-origin-illustration > .app-icon { grid-area: 1 / 2; margin-right: 18px; color: #fff7e7; }
@@ -20,7 +20,7 @@
 .taste-discovery-copy { display: grid; align-content: center; gap: 12px; min-width: 0; }
 .taste-origin-discovery small { color: var(--text-muted); line-height: 1.5; }
 .taste-origin-discovery.has-suggestion { grid-template-columns: 190px minmax(0, 1fr); align-items: center; gap: 28px; padding: 26px; color: #fff8e9; border-color: #527561; background: radial-gradient(ellipse at 0 0, #66845d44, transparent 60%), linear-gradient(115deg, #183d31, #284d3d); }
-.taste-origin-discovery.has-suggestion .taste-origin-rank { color: #eed19a; font-size: .68rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.taste-origin-discovery.has-suggestion .taste-origin-rank { color: #eed19a; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .taste-origin-discovery.has-suggestion h4 { font-family: var(--font-display); font-size: clamp(1.65rem, 2.5vw, 2.3rem); font-weight: 400; line-height: 1.15; color: #fff8e9; }
 .taste-discovery-identity { font-size: .85rem; line-height: 1.5; color: #eed19a; }
 .taste-origin-discovery.has-suggestion p { color: #f0eee3; max-width: 70ch; }
@@ -31,7 +31,7 @@
 .taste-discovery-placeholder { display: grid; place-items: center; width: 100%; height: 100%; color: color-mix(in srgb, var(--wine-tone) 70%, #243c31); }
 .taste-discovery-placeholder .key-position-wine-illustration { width: min(100%, 104px); }
 .taste-discovery-placeholder .key-position-wine-illustration svg { width: 100%; height: 164px; }
-.taste-discovery-stock { display: inline-flex; align-items: center; justify-content: center; gap: 7px; color: #eed19a; font-size: .7rem; line-height: 1.5; }
+.taste-discovery-stock { display: inline-flex; align-items: center; justify-content: center; gap: 7px; color: #eed19a; font-size: .75rem; line-height: 1.5; }
 .taste-discovery-stock .app-icon, .taste-discovery-placeholder .app-icon, .taste-discovery-copy > button .app-icon { color: inherit; }
 :root .taste-origins .taste-origin-discovery.has-suggestion .taste-discovery-copy > button.secondary { display: inline-flex; align-items: center; gap: 14px; justify-self: start; max-width: 100%; white-space: normal; min-height: 44px; padding: 12px 16px; border: 1px solid #ecd4a4; border-radius: var(--radius-control); background: #f4e5c6; color: #183d31; box-shadow: none; text-align: left; }
 :root .taste-origins .taste-origin-discovery.has-suggestion .taste-discovery-copy > button.secondary:hover { background: #fff3d9; }

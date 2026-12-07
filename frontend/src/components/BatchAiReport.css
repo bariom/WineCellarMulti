@@ -23,7 +23,7 @@
 .batch-ai-report-stats > div { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--vinaris-hairline); border-radius: var(--radius-card); background: color-mix(in srgb, var(--surface-muted) 72%, var(--surface)); }
 .batch-ai-report-stats > div.has-failures { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); background: color-mix(in srgb, var(--danger) 8%, var(--surface)); }
 .batch-ai-report-stats > div.has-no-results { border-color: color-mix(in srgb, var(--vinaris-ai) 40%, var(--border)); background: color-mix(in srgb, var(--vinaris-ai-surface) 72%, var(--surface)); }
-.batch-ai-report-stats dt { color: var(--text-muted); font-size: .7rem; font-weight: 800; }
+.batch-ai-report-stats dt { color: var(--text-muted); font-size: .75rem; font-weight: 800; }
 .batch-ai-report-stats dd { margin: 0; color: var(--text); font-size: 1.2rem; font-weight: 750; font-variant-numeric: tabular-nums; }
 
 .batch-ai-report-rows { display: grid; flex: 1 1 auto; align-content: start; gap: 6px; min-height: 0; margin: 0; padding: 0 4px 0 0; overflow: auto; list-style: none; }

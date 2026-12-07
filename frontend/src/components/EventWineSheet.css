@@ -32,7 +32,7 @@
     linear-gradient(180deg, #23493c, #0c211b);
 }
 .event-wine-identity { display: grid; gap: 4px; min-width: 0; }
-.event-wine-kicker { margin: 0; font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.event-wine-kicker { margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-text); }
 .event-wine-identity h2 { margin: 2px 0 0; font: normal clamp(1.5rem, 4.4vw, 2.1rem)/1.1 var(--font-display); letter-spacing: -.01em; overflow-wrap: anywhere; }
 .event-wine-producer { margin: 0; font-size: .95rem; font-weight: 600; color: color-mix(in srgb, #f4ecd8 90%, transparent); }
 .event-wine-origin { margin: 0; font-size: .85rem; color: color-mix(in srgb, #f4ecd8 72%, transparent); }
@@ -50,13 +50,13 @@
   border-radius: 16px;
   background: var(--surface);
 }
-.event-wine-card h3, .event-wine-notes h3 { margin: 0; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.event-wine-card h3, .event-wine-notes h3 { margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-text); }
 .event-wine-card p, .event-wine-notes p, .event-wine-complete p { margin: 0; font-size: .86rem; line-height: 1.5; color: var(--text-muted); }
 .event-wine-notes p { font-size: .95rem; color: var(--text); }
 .event-wine-card .event-wine-empty { font-style: italic; }
 .event-wine-grapes { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .event-wine-grapes li { display: inline-flex; gap: 6px; align-items: baseline; padding: 4px 10px; border-radius: 999px; font-size: .85rem; background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
-.event-wine-grapes b { font-size: .78rem; color: var(--accent); }
+.event-wine-grapes b { font-size: .78rem; color: var(--accent-text); }
 .event-wine-complete { justify-items: start; background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%), var(--surface); }
 .event-wine-complete > button { min-height: 44px; padding: 10px 20px; }
 .event-wine-error { color: var(--danger) !important; }

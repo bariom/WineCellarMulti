@@ -2775,6 +2775,9 @@ export function App() {
         root.dataset.theme = resolvedTheme;
         root.dataset.themePreference = themePreference;
         root.dataset.themeTone = surfaceIsDark() ? "dark" : "light";
+        // The installed app's status bar continues the theme's masthead instead of the fixed green in index.html.
+        const masthead = getComputedStyle(root).getPropertyValue("--cellar-header-bg").trim();
+        if (masthead) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", masthead);
       };
       // A real switch between two themes cross-fades; the first paint does not.
       const switching = Boolean(root.dataset.theme) && root.dataset.theme !== resolvedTheme;

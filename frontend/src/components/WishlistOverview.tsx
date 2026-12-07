@@ -1,5 +1,6 @@
 import type { Locale, WishlistList } from "../types";
 import type { TranslationKey } from "../i18n";
+import { AppIcon } from "./AppIcon";
 import "./WishlistOverview.css";
 
 export default function WishlistOverview({ locale, lists, selectedId, onSelect, canWrite, canAdmin, saving, count, targetValue, highPriority, readyToBuy, onCreate, onRename, onDelete, onSaveWine, onOffer, onStrategy, t }: {
@@ -25,7 +26,7 @@ export default function WishlistOverview({ locale, lists, selectedId, onSelect, 
     </header>
     <div className="wishlist-start-actions" aria-label={it ? "Cosa vuoi fare?" : "What would you like to do?"}>
       {actions.map((item, index) => <button key={index} type="button" className="secondary" onClick={item.action} disabled={saving || item.disabled}>
-        <span className="wishlist-start-number" aria-hidden="true">0{index + 1}</span><span><strong>{item.title}</strong>{compact ? null : <small>{item.description}</small>}</span><span aria-hidden="true">→</span>
+        <span className="wishlist-start-number" aria-hidden="true">0{index + 1}</span><span><strong>{item.title}</strong>{compact ? null : <small>{item.description}</small>}</span><AppIcon name="chevron-right" />
       </button>)}
     </div>
     {!canWrite ? <p className="wishlist-start-hint">{it ? "Hai accesso in lettura: puoi consultare i vini e i consigli già salvati. Per aggiungere vini o registrare acquisti e assaggi serve il permesso di modifica." : "You have read-only access to wines and saved advice. Adding wines or recording purchases and tastings requires editing permission."}</p>

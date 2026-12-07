@@ -6,7 +6,7 @@ fieldset.perceived-traits.perceived-traits { display: grid; grid-template-column
 .perceived-trait { display: grid; gap: 2px; min-width: 0; }
 .perceived-trait-head { display: flex; align-items: center; gap: 8px; min-height: 30px; }
 .perceived-trait-head > span { font-size: 0.88rem; font-weight: 700; }
-.perceived-trait-head strong { margin-left: auto; color: var(--accent); font-size: 0.88rem; }
+.perceived-trait-head strong { margin-left: auto; color: var(--accent-text); font-size: 0.88rem; }
 .perceived-trait.unset .perceived-trait-head strong { color: var(--text-muted); font-weight: 500; }
 .perceived-traits .perceived-trait-clear { display: grid; place-items: center; flex: none; width: 28px; height: 28px; min-height: 0; padding: 0; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text-muted); font-size: 1rem; line-height: 1; }
 .perceived-trait input[type="range"] {
@@ -37,7 +37,7 @@ fieldset.perceived-traits.perceived-traits { display: grid; grid-template-column
 .perceived-trait.unset input[type="range"]::-webkit-slider-thumb { border-color: color-mix(in srgb, var(--text-muted) 55%, transparent); border-style: dashed; box-shadow: none; }
 .perceived-trait.unset input[type="range"]::-moz-range-thumb { border-color: color-mix(in srgb, var(--text-muted) 55%, transparent); border-style: dashed; box-shadow: none; }
 .perceived-trait.unset input[type="range"]::-moz-range-progress { background: transparent; }
-.perceived-trait-ends { display: flex; justify-content: space-between; gap: 12px; color: var(--text-muted); font-size: 0.74rem; }
+.perceived-trait-ends { display: flex; justify-content: space-between; gap: 12px; color: var(--text-muted); font-size: .75rem; }
 @media (min-width: 900px) {
   fieldset.perceived-traits.perceived-traits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

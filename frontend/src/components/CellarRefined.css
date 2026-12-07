@@ -318,7 +318,7 @@
   margin: 0;
   padding: 0;
   color: var(--text-muted);
-  font: 500 0.6875rem/1.2 var(--font-ui);
+  font: 500 .75rem/1.2 var(--font-ui);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
   text-transform: none;

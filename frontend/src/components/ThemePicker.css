@@ -66,7 +66,7 @@
 
 .theme-picker-kicker {
   margin: 6px 0 0;
-  color: var(--accent);
+  color: var(--accent-text);
   font: 600 var(--text-xs)/1.2 var(--font-ui);
   letter-spacing: 0.12em;
   text-transform: uppercase;

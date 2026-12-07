@@ -530,7 +530,7 @@
 
 .wine-detail.wine-detail .detail-hero .detail-title h2.detail-wine-name > .detail-wine-vintage {
   flex: none;
-  color: var(--accent);
+  color: var(--accent-text);
   font: 600 0.5em/1 var(--font-ui);
   font-variant-caps: all-small-caps;
   font-variant-numeric: tabular-nums;

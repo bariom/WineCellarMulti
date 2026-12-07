@@ -24,7 +24,7 @@
 .cookie-consent-banner p {
   margin: 0;
   color: var(--text-muted, #52635c);
-  font-size: .7rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: .08em;
 }

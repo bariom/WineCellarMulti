@@ -115,7 +115,7 @@
 }
 
 .admin-offers-mail-list small.is-verified {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .admin-offers-mail-list small.is-unverified {
@@ -158,7 +158,7 @@
 
 .admin-offers-review-source {
   margin: 0;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.86rem;
   overflow-wrap: anywhere;
 }
@@ -250,7 +250,7 @@
 
 .admin-offers-message {
   margin: 0;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
 }
 
@@ -297,7 +297,7 @@
 
 .admin-offers-enrichment dd {
   margin: 0;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 1.4rem;
   font-weight: 700;
 }
@@ -467,7 +467,7 @@
 }
 
 .admin-ai-now span {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
 }
 

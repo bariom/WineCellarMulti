@@ -9,7 +9,7 @@
 /* Under the name, aligned with it: how many bottles and how they were rated. */
 .taste-preference-evidence { flex-basis: 100%; padding-left: calc(2ch + 12px); color: var(--muted); font-size: .76rem; font-style: normal; font-variant-numeric: tabular-nums; }
 .taste-preference-label strong { overflow-wrap: anywhere; font-weight: 600; line-height: 1.4; }
-.taste-preference-label small { flex: 0 0 auto; color: var(--muted); font-size: .72rem; font-variant-numeric: tabular-nums; }
+.taste-preference-label small { flex: 0 0 auto; color: var(--muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
 .taste-preference-value { flex: 0 0 auto; color: var(--text); font-variant-numeric: tabular-nums; }
 .taste-preference-track { height: 10px; border-radius: var(--radius-control); background: color-mix(in srgb, var(--border) 45%, transparent); overflow: hidden; }
 .taste-preference-track > span { display: block; height: 100%; border-radius: inherit; background: var(--primary, #294d40); }
