@@ -45,13 +45,13 @@ html[data-theme="light"] .cq {
 .cq .cq-bottle .key-position-bottle-visual { position: relative; display: block; width: 100%; height: 230px; min-height: 230px; margin: 0; background: none; border: 0; box-shadow: none; transform: none; filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .55)); }
 .cq .cq-bottle .key-position-bottle-visual img, .cq .cq-bottle .key-position-wine-illustration, .cq .cq-bottle .key-position-wine-illustration svg { display: block; width: 100%; height: 230px; max-height: 230px; object-fit: contain; }
 .cq-stage-copy p { margin: 0; overflow-wrap: anywhere; }
-.cq-kicker { font-size: .75rem; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--cq-gold); }
+.cq-kicker { font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--cq-gold); }
 .cq-stage-copy h3 { margin: 6px 0 4px; font: normal 1.9rem/1.05 var(--font-display); color: var(--cq-strong); overflow-wrap: anywhere; }
 .cq-producer { color: var(--cq-muted); }
 .cq-why { margin-top: 12px !important; line-height: 1.45; color: var(--cq-text); }
 .cq-meta { margin-top: 10px !important; font-size: .82rem; color: var(--cq-muted); }
 .cq-context { min-height: 300px; margin: auto 18px 0; padding: 12px 0 16px; border-top: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); }
-.cq-context figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--cq-muted); }
+.cq-context figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: var(--cq-muted); }
 .cq-context figcaption strong { font: normal 1.9rem/1 var(--font-display); letter-spacing: 0; text-transform: none; color: var(--cq-gold); }
 .cq-context p { margin: 8px 0 0; font-size: .75rem; color: var(--cq-muted); }
 .cq-trend svg { display: block; width: 100%; height: 130px; margin-top: 8px; overflow: visible; }
@@ -127,7 +127,7 @@ html[data-theme="light"] .cq {
 .cq-styles svg { flex: 0 0 132px; width: 132px; height: 132px; }
 .cq-donut-track { fill: none; stroke: var(--cq-track); stroke-width: 14; }
 .cq-donut-num { fill: var(--cq-strong); font: normal 15px var(--font-display); }
-.cq-donut-label { fill: var(--cq-muted); font-size: 12px; letter-spacing: .8px; }
+.cq-donut-label { fill: var(--cq-muted); font-size: 5px; letter-spacing: .8px; }
 .cq-styles ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; flex: 1; font-size: .9rem; }
 .cq-styles li { display: flex; justify-content: space-between; gap: 8px; }
 .cq-styles li i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }

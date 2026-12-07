@@ -9319,7 +9319,7 @@ button.balance-indicator:focus-visible {
 
 .regional-radar-scale text {
   fill: color-mix(in srgb, var(--text-muted) 86%, var(--accent));
-  font-size: 12px;
+  font-size: 2.45px;
   font-weight: 900;
   text-anchor: start;
   dominant-baseline: central;
@@ -9387,7 +9387,7 @@ button.balance-indicator:focus-visible {
 
 .regional-radar-label {
   fill: var(--text-muted);
-  font-size: 12px;
+  font-size: 3.4px;
   font-weight: 800;
   text-anchor: middle;
   dominant-baseline: central;
