@@ -47,7 +47,7 @@ The reference's vineyard is replaced by the existing local cellar photograph.
 KPI cards scroll on narrow phones; the featured wine's timeline and insight use
 full-width rows for readability. User themes remain supported. Dashboard focus
 selectors sit immediately below the masthead in every focus, before the collector summary and galleries; collection
-tabs remain available below the galleries.
+tabs (Wines, Priorities, Collection) sit directly above the galleries they switch.
 
 The banner says “Explore Reserve”, opens existing subscription settings and does
 not promise a trial or bundled AI usage. It is absent for active entitlements,

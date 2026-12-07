@@ -69,7 +69,6 @@
   .cellar-home-stat-values { display: grid; gap: 6px; }
   .cellar-home-stat strong { font: 500 1.25rem/1.2 var(--font-ui); letter-spacing: -.03em; overflow-wrap: anywhere; color: var(--text); }
   .cellar-home-stat p { margin: 0; font-size: .75rem; line-height: 1.5; color: var(--text-muted); }
-  .cellar-home-edition .collector-mobile-navigation { order: 2; }
   .cellar-home-edition .collector-mobile-navigation > .collector-mobile-heading { display: none; }
   .cellar-home-edition .collector-dashboard-layout { gap: 24px; }
   .cellar-home-edition .collector-mobile-photos { gap: 24px; }

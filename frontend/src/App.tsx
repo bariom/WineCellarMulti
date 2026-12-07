@@ -9729,7 +9729,7 @@ export function App() {
               aria-controls="mobile-account-menu"
               onClick={() => setMobileAccountMenuOpen((open) => !open)}
             >
-              <AppIcon name="menu" variant="action" detailLevel="compact" />
+              <AppIcon name="account" variant="action" detailLevel="compact" />
             </button>
             {mobileAccountMenuOpen ? (
               <div id="mobile-account-menu" className="mobile-account-menu" role="menu" aria-label={locale === "it" ? "Menu account" : "Account menu"}>
@@ -10015,7 +10015,7 @@ export function App() {
                 <button type="button" className={activeView === "cellar" ? "active" : ""} onClick={() => { setMobileNavigationOpen(false); leaveHelpFor("cellar"); setWishlistFormOpen(false); setWineFormOpen(false); setSelectedWineId(null); clearFilters("cellar"); }}><AppIcon name="cellar" variant="navigation" detailLevel="rich" /><span>{t("cellar")}</span></button>
                 {canWriteWine ? <button type="button" className="mobile-bottom-navigation-add" aria-haspopup="dialog" aria-label={locale === "it" ? "Aggiungi" : "Add"} onClick={() => { setMobileNavigationOpen(false); startAddWineFromAnywhere(); }}><span>+</span></button> : <span aria-hidden="true" />}
                 <button type="button" className={aiNavigationActive ? "active" : ""} onClick={() => { setMobileNavigationOpen(false); openView("sommelier"); }}><AppIcon name="glass-sparkle" variant="ai" detailLevel="rich" /><span>{t("pairingMenuShort")}</span></button>
-                <button ref={mobileMenuButtonRef} type="button" className={mobileNavigationOpen ? "active" : ""} aria-expanded={mobileNavigationOpen} onClick={() => setMobileNavigationOpen((open) => !open)}><AppIcon name="settings" variant="action" detailLevel="rich" /><span>{locale === "it" ? "Menu" : "Menu"}</span>{newInMenu && !mobileNavigationOpen ? <small className="view-tab-new mobile-menu-new" aria-hidden="true">{newInMenu > 9 ? "9+" : newInMenu}</small> : null}</button>
+                <button ref={mobileMenuButtonRef} type="button" className={mobileNavigationOpen ? "active" : ""} aria-expanded={mobileNavigationOpen} onClick={() => setMobileNavigationOpen((open) => !open)}><AppIcon name="menu" variant="action" detailLevel="rich" /><span>{locale === "it" ? "Menu" : "Menu"}</span>{newInMenu && !mobileNavigationOpen ? <small className="view-tab-new mobile-menu-new" aria-hidden="true">{newInMenu > 9 ? "9+" : newInMenu}</small> : null}</button>
               </nav>
             </>
           ) : null}
