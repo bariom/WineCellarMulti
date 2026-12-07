@@ -60,7 +60,7 @@ export default function ValueDashboard({
   const t = (key: TranslationKey) => translate(locale, key);
   const it = locale === "it";
   const [basis, setBasis] = useState<Basis>("mine");
-  const [period, setPeriod] = useState<Period>("all");
+  const [period, setPeriod] = useState<Period>("3");
   // How many windows of the chosen length back from today the chart shows: 0 is the latest.
   const [windowOffset, setWindowOffset] = useState(0);
   const [dimension, setDimension] = useState<Dimension>("type");

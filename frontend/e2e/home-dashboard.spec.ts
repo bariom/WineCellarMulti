@@ -262,6 +262,7 @@ for (const [width, height] of [[360, 800], [390, 844], [1440, 900]] as const) {
     }, { history: valueHistory, movements: valueMovements });
     await page.goto("/");
     const trend = page.locator(".value-trend");
+    await expect(trend.getByRole("button", { name: "3 mesi" })).toHaveAttribute("aria-pressed", "true");
     await trend.getByRole("button", { name: "Tutto" }).click();
     await expect(trend).toContainText("+CHF 250 nel periodo");
     const causes = trend.getByRole("list", { name: "Da cosa dipende" });
