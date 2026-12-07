@@ -112,6 +112,25 @@ export default function ValueDashboard({
     return { timestampMs: point.timestampMs, value: priceOnly };
   });
   const hasFlows = periodChanges.some((point) => Math.abs(point.flowChange || 0) >= 0.5);
+  // Bottles in and out per day across the charted range, so the flows read as counts, not only francs.
+  // shortcut: built from the last 500 movements, so "All" can miss the oldest on very busy cellars.
+  const bottleBars = (() => {
+    if (!trendFirst || !trendLast) return [];
+    const from = new Date(trendFirst.timestampMs).setHours(0, 0, 0, 0);
+    const to = new Date(trendLast.timestampMs).setHours(23, 59, 59, 999);
+    const byDay = new Map<string, { timestampMs: number; added: number; removed: number }>();
+    movements.forEach((movement) => {
+      const timestampMs = new Date(`${movement.occurred_on}T12:00:00`).getTime();
+      if (!movement.quantity_delta || timestampMs < from || timestampMs > to) return;
+      const day = byDay.get(movement.occurred_on) ?? { timestampMs, added: 0, removed: 0 };
+      if (movement.quantity_delta > 0) day.added += movement.quantity_delta;
+      else day.removed -= movement.quantity_delta;
+      byDay.set(movement.occurred_on, day);
+    });
+    return [...byDay.values()].sort((first, second) => first.timestampMs - second.timestampMs);
+  })();
+  const bottlesIn = bottleBars.reduce((sum, bar) => sum + bar.added, 0);
+  const bottlesOut = bottleBars.reduce((sum, bar) => sum + bar.removed, 0);
 
   const groups: ValueGroup[] = dimension === "region" ? valueByRegion : valueByProducer;
   const groupsTotal = groups.reduce((sum, item) => sum + item.value, 0);
@@ -210,6 +229,11 @@ export default function ValueDashboard({
                   <i aria-hidden="true" />
                   <span>{it ? "Bottiglie entrate e uscite" : "Bottles in and out"}</span>
                   <b className={flowDelta < 0 ? "negative" : "positive"}>{signedMoney(flowDelta)}</b>
+                  {bottleBars.length ? (
+                    <small className="value-trend-bottles">
+                      <b className="positive">+{bottlesIn}</b> / <b className="negative">−{bottlesOut}</b> {t("bottles").toLowerCase()}
+                    </small>
+                  ) : null}
                 </li>
               </ul>
             ) : null}
@@ -233,6 +257,8 @@ export default function ValueDashboard({
                 primaryLabel={it ? "Valore" : "Value"}
                 secondaryPoints={hasFlows ? priceOnlyPoints : []}
                 secondaryLabel={it ? "Solo prezzi" : "Prices only"}
+                bars={bottleBars}
+                barsLabel={t("bottles")}
               />
             </div>
           </Suspense>
@@ -245,6 +271,7 @@ export default function ValueDashboard({
             ? "sulle tue quote, con le bottiglie presenti a ogni data"
             : "on your shares, with the bottles held at each date"}
           {hasFlows ? (it ? " · tratteggio: solo variazioni di prezzo, a bottiglie invariate" : " · dashed: price changes only, with the same bottles") : ""}
+          {bottleBars.length ? (it ? " · barre: bottiglie entrate (sopra) e uscite (sotto) nel giorno" : " · bars: bottles in (above) and out (below) that day") : ""}
         </small>
       </section>
 

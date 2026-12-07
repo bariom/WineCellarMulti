@@ -239,6 +239,13 @@ const valueHistory = [
   { recorded_at: "2026-10-15T12:00:00Z", value: "1400.00", price_change: "0", flow_change: "300.00" },
   { recorded_at: "2026-11-20T12:00:00Z", value: "1250.00", price_change: "50.00", flow_change: "-200.00" },
 ];
+// The bottles behind the flows, drawn as bars under the line and counted in the legend.
+const valueMovements = [
+  { id: "m1", wine_id: "wine-1", movement_type: "purchase", quantity_delta: 6, occurred_on: "2026-10-15" },
+  { id: "m2", wine_id: "wine-1", movement_type: "adjustment_out", quantity_delta: -3, occurred_on: "2026-11-20" },
+  { id: "m3", wine_id: "wine-1", movement_type: "sale", quantity_delta: -1, occurred_on: "2026-11-20" },
+  { id: "m4", wine_id: "wine-1", movement_type: "purchase", quantity_delta: 12, occurred_on: "2026-06-01" },
+];
 
 for (const [width, height] of [[360, 800], [390, 844], [1440, 900]] as const) {
   test(`value over time says how much came from prices and how much from bottles in and out (${width})`, async ({ page }, testInfo) => {
@@ -246,12 +253,13 @@ for (const [width, height] of [[360, 800], [390, 844], [1440, 900]] as const) {
     await page.clock.setFixedTime(new Date("2026-12-02T10:00:00Z"));
     await page.setViewportSize({ width, height });
     await mockApi(page, [], false, memberships, [wine], { ...session, dashboard_focus: "value" });
-    await page.addInitScript((history) => {
+    await page.addInitScript(({ history, movements }) => {
       const original = window.fetch;
+      const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
       window.fetch = async (input, init) => String(input).includes("/value-history/portfolio")
-        ? new Response(JSON.stringify(history), { headers: { "Content-Type": "application/json" } })
-        : original(input, init);
-    }, valueHistory);
+        ? json(history)
+        : String(input).includes("/inventory/movements") ? json(movements) : original(input, init);
+    }, { history: valueHistory, movements: valueMovements });
     await page.goto("/");
     const trend = page.locator(".value-trend");
     await trend.getByRole("button", { name: "Tutto" }).click();
@@ -260,6 +268,9 @@ for (const [width, height] of [[360, 800], [390, 844], [1440, 900]] as const) {
     await expect(causes.locator('[data-cause="price"]')).toContainText("Prezzi+CHF 150");
     await expect(causes.locator('[data-cause="flow"]')).toContainText("Bottiglie entrate e uscite+CHF 100");
     await expect(trend).toContainText("tratteggio: solo variazioni di prezzo");
+    // Only the movements inside the charted range count: the June purchase predates it.
+    await expect(causes.locator(".value-trend-bottles")).toHaveText("+6 / −4 bottiglie");
+    await expect(trend).toContainText("barre: bottiglie entrate (sopra) e uscite (sotto)");
     // From the last revaluation only: prices, nothing in or out.
     await trend.getByRole("button", { name: "3 mesi" }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);

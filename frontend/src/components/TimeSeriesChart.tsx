@@ -22,7 +22,14 @@ type TimeSeriesChartProps = {
   secondaryLabel?: string;
   timeUnit?: "day" | "week" | "month";
   compact?: boolean;
+  /** Bottles in and out per day, drawn as bars in a strip at the bottom of the plot. */
+  bars?: TimeSeriesBar[];
+  barsLabel?: string;
 };
+
+export type TimeSeriesBar = { timestampMs: number; added: number; removed: number };
+
+const dayKey = (timestampMs: number) => new Date(timestampMs).toDateString();
 
 function resolvedColor(host: HTMLElement, value: string, fallback: string) {
   const probe = document.createElement("span");
@@ -46,6 +53,8 @@ export default function TimeSeriesChart({
   secondaryLabel,
   timeUnit = "day",
   compact = false,
+  bars = [],
+  barsLabel = "",
 }: TimeSeriesChartProps) {
   const chartHostRef = useRef<HTMLDivElement | null>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(() => window.matchMedia("(max-width: 640px)").matches);
@@ -58,6 +67,7 @@ export default function TimeSeriesChart({
     points.map((point) => `${point.timestampMs}:${point.value}:${point.tone || "default"}`).join("|"),
     secondaryPointsKey,
   ].join("::");
+  const barsKey = bars.map((bar) => `${bar.timestampMs}:${bar.added}:${bar.removed}`).join("|");
   useChartReveal(chartHostRef, pointsKey);
   const chartPoints = useMemo(() => {
     const byTimestamp = new Map<number, TimeSeriesPoint>();
@@ -108,6 +118,12 @@ export default function TimeSeriesChart({
     };
     const timestamps = chartPoints.map((point) => point.timestampMs / 1000);
     const values = chartPoints.map((point) => point.value);
+    const barColors = {
+      added: resolvedColor(chartHost, "var(--primary)", "#386d5a"),
+      removed: resolvedColor(chartHost, "var(--danger)", "#b54155"),
+    };
+    const barsByDay = new Map(bars.map((bar) => [dayKey(bar.timestampMs), bar]));
+    const maxBar = Math.max(1, ...bars.map((bar) => Math.max(bar.added, bar.removed)));
     const secondaryByTimestamp = new Map(chartSecondaryPoints.map((point) => [point.timestampMs, point.value]));
     const secondaryValues = chartPoints.map((point) => secondaryByTimestamp.get(point.timestampMs) ?? null);
     const dateLocale = locale === "it" ? "it-CH" : "en-GB";
@@ -163,14 +179,25 @@ export default function TimeSeriesChart({
     const tooltipSecondaryLabel = document.createElement("span");
     const tooltipSecondaryValue = document.createElement("strong");
     tooltipSecondary.append(tooltipSecondaryLabel, tooltipSecondaryValue);
+    const tooltipBars = document.createElement("span");
+    const tooltipBarsLabel = document.createElement("span");
+    const tooltipBarsValue = document.createElement("strong");
+    tooltipBars.append(tooltipBarsLabel, tooltipBarsValue);
     tooltip.append(tooltipDate, tooltipPrimary);
     if (chartSecondaryPoints.length) tooltip.append(tooltipSecondary);
+    if (bars.length) tooltip.append(tooltipBars);
     const options: uPlot.Options = {
       width: Math.floor(chartHost.clientWidth) || 520,
       height: chartHeight,
       // Room on the right for the last date label, which is centred on the last point.
       padding: [12, compact ? 30 : 22, 2, 4],
-      scales: { x: { time: true }, y: { auto: true } },
+      scales: {
+        x: { time: true },
+        // With bars, lift the line into the top ~70% so the bottom strip stays free for them.
+        y: bars.length
+          ? { range: (_chart, min, max) => { const spread = max - min || Math.abs(max) * 0.05 || 1; return [min - spread * 0.5, max + spread * 0.08]; } }
+          : { auto: true },
+      },
       axes: [
         {
           stroke: textColor,
@@ -239,6 +266,12 @@ export default function TimeSeriesChart({
               const secondaryValue = secondaryValues[index];
               tooltipSecondaryValue.textContent = secondaryValue === null ? "—" : `${currency} ${pointFormat.format(secondaryValue)}`.trim();
             }
+            if (bars.length) {
+              const bar = barsByDay.get(dayKey(timestamps[index] * 1000));
+              tooltipBars.hidden = !bar;
+              tooltipBarsLabel.textContent = barsLabel;
+              tooltipBarsValue.textContent = bar ? [bar.added ? `+${bar.added}` : "", bar.removed ? `−${bar.removed}` : ""].filter(Boolean).join(" · ") : "";
+            }
             const left = chart.valToPos(timestamps[index], "x");
             const top = chart.valToPos(Math.max(values[index], secondaryValues[index] ?? values[index]), "y");
             const hostBounds = chartHost.getBoundingClientRect();
@@ -263,6 +296,40 @@ export default function TimeSeriesChart({
             const ratio = window.devicePixelRatio || 1;
             const context = chart.ctx;
             context.save();
+            if (bars.length) {
+              // The strip: a baseline in the bottom quarter, bottles in above it, bottles out below.
+              const stripHeight = chart.bbox.height * 0.24;
+              const baseline = chart.bbox.top + chart.bbox.height - stripHeight / 2;
+              const scale = (stripHeight / 2 - 2 * ratio) / maxBar;
+              const barWidth = 6 * ratio;
+              context.strokeStyle = borderColor;
+              context.lineWidth = ratio;
+              context.beginPath();
+              context.moveTo(chart.bbox.left, baseline);
+              context.lineTo(chart.bbox.left + chart.bbox.width, baseline);
+              context.stroke();
+              context.font = `700 ${9 * ratio}px system-ui, -apple-system, sans-serif`;
+              context.textAlign = "center";
+              let lastLabelX = -Infinity;
+              bars.forEach((bar) => {
+                const x = chart.valToPos(bar.timestampMs / 1000, "x", true);
+                if (x < chart.bbox.left || x > chart.bbox.left + chart.bbox.width) return;
+                const labelled = x - lastLabelX >= 16 * ratio;
+                if (bar.added) {
+                  const h = Math.max(2 * ratio, bar.added * scale);
+                  context.fillStyle = barColors.added;
+                  context.fillRect(x - barWidth / 2, baseline - h, barWidth, h);
+                  if (labelled) { context.textBaseline = "bottom"; context.fillText(`+${bar.added}`, x, baseline - h - ratio); }
+                }
+                if (bar.removed) {
+                  const h = Math.max(2 * ratio, bar.removed * scale);
+                  context.fillStyle = barColors.removed;
+                  context.fillRect(x - barWidth / 2, baseline, barWidth, h);
+                  if (labelled) { context.textBaseline = "top"; context.fillText(`−${bar.removed}`, x, baseline + h + ratio); }
+                }
+                if (labelled) lastLabelX = x;
+              });
+            }
             chartPoints.forEach((point, index) => {
               const x = chart.valToPos(timestamps[index], "x", true);
               const y = chart.valToPos(point.value, "y", true);
@@ -311,7 +378,7 @@ export default function TimeSeriesChart({
       chartHost.removeEventListener("keydown", handleKeyboard);
       chart.destroy();
     };
-  }, [ariaLabel, chartHeight, chartPoints, chartSecondaryPoints, compact, currency, locale, pointsKey, primaryLabel, secondaryLabel, timeUnit]);
+  }, [ariaLabel, barsKey, barsLabel, chartHeight, chartPoints, chartSecondaryPoints, compact, currency, locale, pointsKey, primaryLabel, secondaryLabel, timeUnit]);
 
   return <div className="time-series-chart" ref={chartHostRef} role="img" aria-label={`${ariaLabel}. ${locale === "it" ? "Usa le frecce sinistra e destra per esplorare i valori." : "Use the left and right arrow keys to explore values."}`} tabIndex={0} />;
 }
