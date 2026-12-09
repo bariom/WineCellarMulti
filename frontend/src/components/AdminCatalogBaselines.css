@@ -1,6 +1,6 @@
 .admin-catalog-baselines { --baseline-generic: color-mix(in srgb, var(--accent) 38%, var(--border)); }
 .admin-catalog-baselines-coverage { display: grid; gap: 10px; min-width: 0; }
-.admin-catalog-baselines-bar { display: flex; gap: 2px; height: 10px; overflow: hidden; border-radius: 999px; background: var(--border); }
+.admin-catalog-baselines-bar { display: flex; gap: 2px; height: 10px; overflow: hidden; border-radius: var(--radius-pill); background: var(--border); }
 .admin-catalog-baselines-bar span { flex: 0 0 0; min-width: 0; }
 .admin-catalog-baselines .specific { background: var(--accent); }
 .admin-catalog-baselines .generic { background: var(--baseline-generic); }
@@ -30,11 +30,11 @@
 .admin-catalog-baselines .admin-catalog-baselines-proposal-actions button { min-height: 36px; }
 .admin-catalog-baselines-proposals dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 6px 16px; margin: 0; }
 .admin-catalog-baselines-proposals dl > div { display: grid; gap: 3px; min-width: 0; }
-.admin-catalog-baselines-proposals dt { color: var(--text-muted); font-size: .75rem; }
+.admin-catalog-baselines-proposals dt { color: var(--text-muted); font-size: var(--text-xs); }
 .admin-catalog-baselines-proposals dd { position: relative; display: flex; align-items: center; gap: 8px; margin: 0; }
-.admin-catalog-baselines-proposals dd::before { content: ""; position: absolute; left: 0; right: 2.2rem; height: 5px; border-radius: 999px; background: var(--border); }
+.admin-catalog-baselines-proposals dd::before { content: ""; position: absolute; left: 0; right: 2.2rem; height: 5px; border-radius: var(--radius-pill); background: var(--border); }
 .admin-catalog-baselines-proposals dd { padding-right: 2.2rem; height: 16px; }
-.admin-catalog-baselines-proposals dd span { position: relative; height: 5px; max-width: 100%; border-radius: 999px; background: var(--accent); }
+.admin-catalog-baselines-proposals dd span { position: relative; height: 5px; max-width: 100%; border-radius: var(--radius-pill); background: var(--accent); }
 .admin-catalog-baselines-proposals dd b { position: absolute; right: 0; width: 1.8rem; text-align: right; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
 .admin-catalog-baselines-recalculate { display: grid; justify-items: start; gap: 8px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--border); }
 .admin-catalog-baselines-recalculate p { margin: 0; }
@@ -45,10 +45,10 @@
 .admin-catalog-baselines-preview small, .admin-catalog-baselines-preview dt { color: var(--text-muted); }
 .admin-catalog-baselines-preview dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 8px 16px; margin: 0; }
 .admin-catalog-baselines-preview dl > div { display: grid; gap: 3px; min-width: 0; }
-.admin-catalog-baselines-preview dt { font-size: .75rem; }
+.admin-catalog-baselines-preview dt { font-size: var(--text-xs); }
 .admin-catalog-baselines-preview dd { position: relative; display: grid; gap: 3px; margin: 0; padding-right: 4.2rem; }
-.admin-catalog-baselines-preview .track { display: block; height: 5px; border-radius: 999px; background: var(--border); overflow: hidden; }
-.admin-catalog-baselines-preview .track span { display: block; height: 100%; border-radius: 999px; }
+.admin-catalog-baselines-preview .track { display: block; height: 5px; border-radius: var(--radius-pill); background: var(--border); overflow: hidden; }
+.admin-catalog-baselines-preview .track span { display: block; height: 100%; border-radius: var(--radius-pill); }
 .admin-catalog-baselines-preview .before { background: color-mix(in srgb, var(--text-muted) 60%, transparent); }
 .admin-catalog-baselines-preview .after { background: var(--accent); }
 .admin-catalog-baselines-preview dd b { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 0.78rem; font-variant-numeric: tabular-nums; white-space: nowrap; }

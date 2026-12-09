@@ -3,7 +3,7 @@
 .collector-evolution-grid > article { min-width: 0; padding: 16px 0; }
 .collector-evolution-grid header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
 .collector-evolution-grid h3 { margin: 0; font-size: 1rem; }
-.collector-evolution-grid small { display: block; color: var(--text-muted); font-size: .75rem; line-height: 1.5; }
+.collector-evolution-grid small { display: block; color: var(--text-muted); font-size: var(--text-xs); line-height: 1.5; }
 .collector-evolution-grid select { min-height: 44px; width: auto; max-width: 100%; }
 .evolution-metric { display: block; font: normal 1.8rem var(--font-display); color: var(--primary); margin-bottom: 8px; }
 .evolution-movements { display: grid; gap: 15px; margin: 20px 0; }
@@ -25,5 +25,5 @@
 @media (max-width: 900px) {
   .collector-evolution-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .evolution-columns { gap: 4px; }
-  .collector-evolution .evolution-columns button { font-size: .75rem; }
+  .collector-evolution .evolution-columns button { font-size: var(--text-xs); }
 }

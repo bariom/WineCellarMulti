@@ -50,14 +50,14 @@
 .taste-signature-wheel .taste-wheel-label.is-strong { font-weight: 700; }
 .taste-signature-wheel .taste-wheel-label.is-weak { fill: #f3ded3a6; }
 .taste-signature-wheel .taste-wheel-label.is-weak .taste-wheel-value { fill: #edc58399; font-weight: 500; }
-.taste-wheel-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 4px 0 10px; padding: 0; list-style: none; color: #ddc1b8; font-size: .75rem; }
+.taste-wheel-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 4px 0 10px; padding: 0; list-style: none; color: #ddc1b8; font-size: var(--text-xs); }
 .taste-wheel-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .taste-wheel-legend i { width: 9px; height: 9px; border: 2px solid #edc583; border-radius: 50%; }
 .taste-wheel-legend i.is-strong { background: #edc583; }
 .taste-wheel-legend i.is-medium { background: #edc58373; }
 .taste-wheel-legend i.is-weak { border-style: dashed; border-color: #edc583a6; background: transparent; }
-.taste-signature-wheel figcaption { color: #edc583; font-size: .75rem; letter-spacing: .06em; }
-.taste-signature-wheel figcaption small { display: block; margin-top: 5px; color: #ddc1b8; font-size: .75rem; letter-spacing: 0; }
+.taste-signature-wheel figcaption { color: #edc583; font-size: var(--text-xs); letter-spacing: .06em; }
+.taste-signature-wheel figcaption small { display: block; margin-top: 5px; color: #ddc1b8; font-size: var(--text-xs); letter-spacing: 0; }
 :root .home-dashboard.home-dashboard-secondary .taste-profile-panel--insight .taste-profile-hero-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 :root .home-dashboard.home-dashboard-secondary .taste-profile-panel--insight .taste-profile-hero-metrics article {
   min-height: 0; padding: 14px 16px; border: 1px solid #edc58330; border-radius: var(--radius-card);
@@ -75,7 +75,7 @@
 :root .home-dashboard.home-dashboard-secondary .taste-profile-panel--insight .taste-profile-premium-hero .taste-profile-evidence-summary > div { padding: 0; border: 0; gap: 5px; }
 :root .home-dashboard.home-dashboard-secondary .taste-profile-panel--insight .taste-profile-premium-hero .taste-profile-evidence-summary strong { color: #fff5e6; font-size: 1.2rem; }
 :root .home-dashboard.home-dashboard-secondary .taste-profile-panel--insight .taste-profile-premium-hero .taste-profile-evidence-summary span,
-:root .home-dashboard.home-dashboard-secondary .taste-profile-panel--insight .taste-profile-premium-hero .taste-profile-evidence-summary > small { color: #ddc1b8; margin: 0; font-size: .75rem; }
+:root .home-dashboard.home-dashboard-secondary .taste-profile-panel--insight .taste-profile-premium-hero .taste-profile-evidence-summary > small { color: #ddc1b8; margin: 0; font-size: var(--text-xs); }
 :root .home-dashboard.home-dashboard-secondary .taste-profile-panel--insight .taste-profile-premium-hero .taste-profile-evidence-summary > small {
   padding: 6px 10px; border: 1px solid #edc58340; background: #21141c55; color: #edc583;
 }

@@ -26,7 +26,7 @@
 .admin-email-campaigns .email-block-tools button { width: 36px; min-width: 36px; padding: 0; }
 .email-block.is-heading textarea { font: italic 500 1.15rem/1.3 var(--font-display); }
 .email-image-block { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px 12px; align-items: start; }
-.email-image-block > img, .email-image-missing { grid-row: span 2; width: 120px; height: 80px; object-fit: cover; border: 1px solid var(--border); border-radius: 8px; }
+.email-image-block > img, .email-image-missing { grid-row: span 2; width: 120px; height: 80px; object-fit: cover; border: 1px solid var(--border); border-radius: var(--radius-control); }
 .email-image-missing { display: grid; place-items: center; color: var(--text-muted); font-size: var(--text-xs); text-align: center; }
 .email-button-block { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 200px); gap: 8px 12px; }
 .email-add-blocks { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -34,7 +34,7 @@
 .email-library > summary, .email-history > summary { cursor: pointer; min-height: 40px; padding: 8px 0; font-weight: 600; }
 .email-library ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 6px 0 12px; padding: 0; list-style: none; }
 .email-library li { display: grid; gap: 4px; min-width: 0; }
-.email-library li img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: top; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-muted); }
+.email-library li img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: top; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-muted); }
 .email-library li span { font-size: var(--text-sm); overflow-wrap: anywhere; }
 .email-library li small { color: var(--text-muted); font-size: var(--text-xs); }
 .email-upload { display: grid; gap: 8px; padding: 12px; border: 1px dashed var(--border); border-radius: var(--radius-card); }
@@ -45,7 +45,7 @@
 .email-recipient-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 .email-recipient-tools input { flex: 1 1 240px; min-height: 40px; }
 .email-recipients { display: grid; gap: 4px; max-height: 320px; margin: 0; padding: 4px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-card); list-style: none; }
-.email-recipients label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; min-height: 44px; padding: 4px 8px; border-radius: 8px; cursor: pointer; }
+.email-recipients label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; min-height: 44px; padding: 4px 8px; border-radius: var(--radius-control); cursor: pointer; }
 .email-recipients label:hover { background: var(--surface-muted); }
 .email-recipients input { width: 18px; height: 18px; }
 .email-recipients span { display: grid; gap: 2px; min-width: 0; }

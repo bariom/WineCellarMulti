@@ -3,7 +3,7 @@
   margin: 24px auto;
   padding: clamp(20px, 4vw, 36px);
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: var(--radius-xl);
   background: var(--surface);
   color: var(--text);
 }

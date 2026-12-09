@@ -73,7 +73,7 @@
 .daily-board-card-meta b { color: var(--accent-text); font-size: .8rem; }
 .daily-board-note { margin: 0; color: var(--text-muted); }
 
-.daily-board-premium { padding: 18px; border: 1px solid color-mix(in srgb, #d8b366 40%, var(--border)); border-radius: 18px; background: linear-gradient(140deg, color-mix(in srgb, #d8b366 10%, var(--surface)), var(--surface)); }
+.daily-board-premium { padding: 18px; border: 1px solid color-mix(in srgb, #d8b366 40%, var(--border)); border-radius: var(--radius-xl); background: linear-gradient(140deg, color-mix(in srgb, #d8b366 10%, var(--surface)), var(--surface)); }
 .daily-board-premium h3 .app-icon { color: #b8964c; }
 .daily-board-grid.is-premium .daily-board-card { border-color: color-mix(in srgb, #d8b366 30%, var(--border)); }
 

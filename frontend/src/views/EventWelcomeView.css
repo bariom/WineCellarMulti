@@ -13,7 +13,7 @@
   content: ""; position: absolute; inset: auto -40px -60px auto; width: 220px; height: 220px; border-radius: 50%;
   border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); opacity: .5; pointer-events: none;
 }
-.event-welcome-kicker { margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.event-welcome-kicker { margin: 0; font-size: var(--text-xs); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
 .event-welcome-hero h1 { margin: 0; font: normal clamp(1.8rem, 4.2vw, 2.9rem)/1.1 var(--font-display); letter-spacing: -.02em; max-width: 18ch; }
 .event-welcome-lead { margin: 0; max-width: 56ch; font-size: 1rem; line-height: 1.55; color: color-mix(in srgb, #f4ecd8 82%, transparent); }
 
@@ -28,7 +28,7 @@
 }
 .event-welcome-card:hover, .event-welcome-card:focus-visible { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); box-shadow: 0 12px 28px #192c201f; }
 .event-welcome-features.count-1 .event-welcome-card { grid-template-columns: 64px minmax(0, 1fr); padding: 26px; }
-.event-welcome-icon { grid-area: icon; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; font-size: 1.5rem; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.event-welcome-icon { grid-area: icon; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; font-size: var(--title-md); color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
 .event-welcome-features.count-1 .event-welcome-icon { width: 64px; height: 64px; font-size: 1.8rem; }
 .event-welcome-text { grid-area: text; display: grid; gap: 6px; min-width: 0; }
 .event-welcome-text strong { font: normal 1.3rem/1.2 var(--font-display); letter-spacing: -.01em; }
@@ -40,7 +40,7 @@
 .event-welcome-bottles > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .event-welcome-bottles > header div { display: grid; gap: 6px; min-width: 0; }
 .event-welcome-bottles h2 { margin: 0; font: normal 1.35rem/1.2 var(--font-display); }
-.event-welcome-bottles-count { flex: none; padding: 4px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700; color: var(--accent-text); background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); white-space: nowrap; }
+.event-welcome-bottles-count { flex: none; padding: 4px 12px; border-radius: var(--radius-pill); font-size: .8rem; font-weight: 700; color: var(--accent-text); background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); white-space: nowrap; }
 .event-welcome-bottles ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .event-welcome-bottles li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-raised, var(--surface)); }
 .event-welcome-bottle-text { display: grid; gap: 2px; min-width: 0; min-height: 0; margin: -6px -8px; padding: 6px 8px; border: 0; border-radius: 10px; color: inherit; background: transparent; box-shadow: none; text-align: left; font: inherit; cursor: pointer; }
@@ -73,7 +73,7 @@
 .event-welcome-demo p:not(.event-welcome-kicker) { margin: 0; font-size: .9rem; line-height: 1.5; color: var(--text-muted); max-width: 60ch; }
 .event-welcome-demo > button { min-height: 46px; padding: 10px 20px; white-space: nowrap; }
 
-.event-welcome-footnote { margin: 0; font-size: .75rem; line-height: 1.5; color: var(--text-muted); text-align: center; }
+.event-welcome-footnote { margin: 0; font-size: var(--text-xs); line-height: 1.5; color: var(--text-muted); text-align: center; }
 
 @media (max-width: 720px) {
   .event-welcome { gap: 16px; padding-bottom: 24px; }

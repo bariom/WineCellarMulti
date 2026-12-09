@@ -27,7 +27,7 @@
 /* Legacy layers size the name through container queries and sheet scopes;
  * this selector is deliberately specific enough to win over all of them. */
 .wine-detail.wine-detail .detail-hero .detail-title h2.detail-wine-name--short { font-size: 1.75rem; }
-.wine-detail.wine-detail .detail-hero .detail-title h2.detail-wine-name--medium { font-size: 1.5rem; }
+.wine-detail.wine-detail .detail-hero .detail-title h2.detail-wine-name--medium { font-size: var(--title-md); }
 .wine-detail.wine-detail .detail-hero .detail-title h2.detail-wine-name--long { font-size: 1.3rem; }
 
 .wine-detail.wine-detail .detail-hero .detail-title h2.detail-wine-name > span {

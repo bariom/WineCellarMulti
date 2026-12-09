@@ -70,8 +70,8 @@
   :root .authenticated-app-shell .topbar.cellar-compact-header { padding: 12px 14px; gap: 10px; border-radius: 0; }
   :root .authenticated-app-shell .cellar-compact-header .brand-eyebrow-row { gap: 6px; }
   :root .authenticated-app-shell .cellar-compact-header .topbar-brand .eyebrow { font-size: 1.12rem; letter-spacing: .18em; }
-  :root .authenticated-app-shell .cellar-compact-header .topbar-brand h1 { font-size: .75rem; }
-  :root .authenticated-app-shell .cellar-compact-header .tier-badge { font-size: .75rem; }
+  :root .authenticated-app-shell .cellar-compact-header .topbar-brand h1 { font-size: var(--text-xs); }
+  :root .authenticated-app-shell .cellar-compact-header .tier-badge { font-size: var(--text-xs); }
   :root .authenticated-app-shell .cellar-compact-header .session-pill { gap: 4px; }
 }
 /* Phones, foldable cover screens and small tablets: an app bar from edge to edge, like Home's

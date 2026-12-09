@@ -145,7 +145,7 @@
   gap: 5px;
   padding: 8px 10px;
   border: 1px solid color-mix(in srgb, var(--tp-accent) 40%, transparent);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--tp-surface);
   transform: translateY(6px);
   transition: transform var(--dur-slow) var(--ease-spring);

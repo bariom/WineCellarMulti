@@ -44,8 +44,8 @@
 .memory-book-period label { font-family: var(--font-display); font-size: .85rem; font-style: italic; color: var(--text-muted); }
 .memory-book-view-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .memory-book-view-toggle[aria-pressed="true"] { background: var(--surface-subtle); border-color: var(--primary); }
-.memory-book-search-results { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; color: var(--text-muted); font-size: .75rem; }
-.memory-book-search-results button { font-size: .75rem; background: transparent; border-color: transparent; padding: 6px 8px; text-decoration: underline; text-underline-offset: 4px; }
+.memory-book-search-results { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; color: var(--text-muted); font-size: var(--text-xs); }
+.memory-book-search-results button { font-size: var(--text-xs); background: transparent; border-color: transparent; padding: 6px 8px; text-decoration: underline; text-underline-offset: 4px; }
 .memory-book-page { width: min(100%, 560px); box-sizing: border-box; margin: 0 auto; }
 .memory-book-print { position: relative; box-sizing: border-box; margin: 14px 0 0; padding: 8px 8px 0; border: 1px solid var(--border); border-radius: 2px; background: var(--surface-raised); box-shadow: 0 1px 2px #0003, 0 12px 26px #60432324; }
 .memory-book-print::before { content: ""; position: absolute; z-index: 1; top: -11px; left: 50%; width: 76px; height: 20px; transform: translateX(-50%) rotate(-2deg); background: color-mix(in srgb, var(--accent) 30%, transparent); box-shadow: 0 1px 2px #0002; pointer-events: none; }
@@ -67,14 +67,14 @@
 .memory-book-wine-text p { font-weight: 600; }
 .memory-book-caption .memory-book-note { position: relative; margin: 8px 0 6px; padding: 0 0 0 28px; color: var(--text); font-family: var(--font-display); font-size: 1rem; font-style: italic; }
 .memory-book-note::before { content: "\201C"; position: absolute; left: 2px; top: -6px; color: var(--accent); font-size: 2.6rem; line-height: 1; font-style: normal; }
-.memory-book-caption .memory-book-companions { display: inline-flex; align-items: center; gap: 7px; margin: 4px 0; padding: 4px 12px 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-muted); color: var(--text-muted); font-size: .8rem; }
+.memory-book-caption .memory-book-companions { display: inline-flex; align-items: center; gap: 7px; margin: 4px 0; padding: 4px 12px 4px 10px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-muted); color: var(--text-muted); font-size: .8rem; }
 .memory-book-companions > .app-icon { flex-shrink: 0; color: var(--memory-gold); }
 .memory-book-caption .memory-location { margin-top: 8px; }
-.memory-book-caption .memory-location > button { display: inline-flex; background: transparent; color: var(--primary); border-color: transparent; padding-inline: 0; font-size: .75rem; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 5px; }
+.memory-book-caption .memory-location > button { display: inline-flex; background: transparent; color: var(--primary); border-color: transparent; padding-inline: 0; font-size: var(--text-xs); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 5px; }
 .memory-book-caption .memory-place-edit { margin-top: 2px; }
 .memory-place-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 /* Same quiet link look as "Show place on map": a correction, not a main action. */
-.memory-book-caption .memory-place-actions button { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; background: transparent; color: var(--primary); border-color: transparent; box-shadow: none; padding-inline: 0; font-size: .75rem; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 5px; }
+.memory-book-caption .memory-place-actions button { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; background: transparent; color: var(--primary); border-color: transparent; box-shadow: none; padding-inline: 0; font-size: var(--text-xs); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 5px; }
 .memory-book-caption .memory-place-actions .app-icon { color: #b8964c; }
 .memory-book .memory-book-navigation { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 10px; }
 .memory-book .memory-book-navigation button { display: grid; place-items: center; border-color: transparent; background: transparent; width: 44px; padding: 0; }
@@ -105,7 +105,7 @@
 .memory-book-tasting-details dd { margin: 0; white-space: pre-line; }
 @media (max-width: 480px) {
   .memory-book-period { gap: 5px; }
-  .memory-book-compact-table-label { display: inline; font-size: .75rem; }
+  .memory-book-compact-table-label { display: inline; font-size: var(--text-xs); }
   .memory-book-view-toggle:has(.memory-book-compact-table-label) { width: auto; padding: 4px 6px; flex-direction: column; gap: 1px; }
 }
 
@@ -140,7 +140,7 @@
 .memory-book-detail .memory-book-top > button { grid-column: 2; grid-row: 1; align-self: start; }
 .memory-book-detail > header { grid-column: 1; grid-row: 1; width: 100%; margin: 0 0 8px; }
 .memory-book-detail h2 { font-size: 1.65rem; margin-bottom: 3px; }
-.memory-book-detail header p { font-size: .75rem; }
+.memory-book-detail header p { font-size: var(--text-xs); }
 .memory-book-detail > .memory-book-search { width: 100%; margin-bottom: 8px; }
 .memory-book-detail .memory-book-return { justify-self: start; margin: 0 0 8px; }
 @media (min-width: 650px) {

@@ -46,7 +46,7 @@
 
 :root .market-offers-hero .market-offers-kicker {
   color: #e5c68f;
-  font-size: .75rem;
+  font-size: var(--text-xs);
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -228,7 +228,7 @@
   place-items: center;
   height: 164px;
   border: 1px solid color-mix(in srgb, var(--offer-tone) 16%, var(--border));
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   background:
     radial-gradient(ellipse at 50% 90%, color-mix(in srgb, var(--offer-tone) 30%, transparent), transparent 66%),
     linear-gradient(180deg, color-mix(in srgb, var(--surface-muted) 60%, transparent), color-mix(in srgb, var(--offer-tone) 8%, var(--surface-muted)));
@@ -260,7 +260,7 @@
 
 :root .market-offer-card .market-offer-affinity > span {
   color: var(--accent-text);
-  font-size: .75rem;
+  font-size: var(--text-xs);
   font-weight: 750;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -273,7 +273,7 @@
 .market-offer-affinity-meter {
   height: 3px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--border) 80%, transparent);
 }
 
@@ -315,9 +315,9 @@
 :root .market-offer-card .market-offer-badges span {
   padding: 2px 9px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--text-muted);
-  font-size: .75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0;
   text-transform: none;

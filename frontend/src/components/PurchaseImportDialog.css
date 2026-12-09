@@ -32,7 +32,7 @@
 .purchase-import-access { margin: 0 0 12px; color: var(--text-muted); font-size: .8rem; line-height: 1.5; }
 .purchase-import-activation { display: flex; align-items: center; gap: 24px; padding: 24px; margin-bottom: 24px; border: 1px solid var(--primary); border-left: 5px solid var(--primary); border-radius: var(--radius-card); background: var(--surface-raised); box-shadow: 0 8px 24px #0000000a; }
 .purchase-import-activation > div { flex: 1; min-width: 0; }
-.purchase-import-activation h3 { color: var(--primary); font-size: 1.5rem; margin-bottom: 10px; }
+.purchase-import-activation h3 { color: var(--primary); font-size: var(--title-md); margin-bottom: 10px; }
 .purchase-import-activation p { margin: 0 0 12px; line-height: 1.6; }
 .purchase-import-activation > button { max-width: 100%; }
 .purchase-pdf-preview { min-width: 0; }
@@ -98,7 +98,7 @@
   .purchase-import[data-stage=review] .purchase-import-upload input { padding: 6px; }
   .purchase-import-document { padding: 12px; }
   .purchase-import-document > h3 { display: none; }
-  .purchase-import-document-content > p { font-size: .75rem; }
+  .purchase-import-document-content > p { font-size: var(--text-xs); }
   .purchase-import-pdf { padding: 8px; gap: 8px; margin-bottom: 8px; }
 }
 @media (max-width: 760px) {
@@ -134,7 +134,7 @@
 .purchase-photo-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); align-items: stretch; gap: 10px; }
 .purchase-photo-options button { min-height: 44px; max-width: 100%; }
 .purchase-photo-options button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
-.purchase-photo-options .purchase-photo-option { display: grid; justify-items: center; gap: 6px; min-width: 0; padding: 10px; font-size: .75rem; }
+.purchase-photo-options .purchase-photo-option { display: grid; justify-items: center; gap: 6px; min-width: 0; padding: 10px; font-size: var(--text-xs); }
 .purchase-photo-option img { width: 68px; height: 90px; object-fit: contain; }
 /* The opt-out spans the row so the photo choices line up as equal cards. */
 .purchase-photo-none { grid-column: 1 / -1; }

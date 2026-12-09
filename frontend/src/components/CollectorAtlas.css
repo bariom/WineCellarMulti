@@ -1,6 +1,6 @@
 .collector-atlas { min-width: 0; border-top: 1px solid var(--editorial-rule); padding-top: 20px; }
 .collector-atlas > header { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 16px; }
-.collector-atlas .eyebrow { font-size: .75rem; letter-spacing: .12em; color: var(--accent-text); }
+.collector-atlas .eyebrow { font-size: var(--text-xs); letter-spacing: .12em; color: var(--accent-text); }
 .collector-atlas h2 { margin: 4px 0; font: normal 1.65rem/1.2 var(--font-display); }
 .collector-atlas header p { margin: 0; color: var(--text-muted); font-size: .8rem; }
 .authenticated-app-shell .collector-atlas [role="tablist"] { display: flex; gap: 6px; border-bottom: 1px solid var(--editorial-rule); }
@@ -20,5 +20,5 @@
 }
 
 .home-dashboard-editorial .collector-atlas-scene .card-heading h2 { font: normal 1.35rem/1.2 var(--font-display); }
-.home-dashboard-editorial .collector-atlas-scene .card-heading span { font-size: .75rem; font-weight: 500; letter-spacing: .08em; }
+.home-dashboard-editorial .collector-atlas-scene .card-heading span { font-size: var(--text-xs); font-weight: 500; letter-spacing: .08em; }
 .home-dashboard-editorial .collector-atlas .eyebrow { font-weight: 500; }

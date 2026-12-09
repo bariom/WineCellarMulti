@@ -1,6 +1,6 @@
 .event-claim-dialog .auth-panel { display: grid; gap: 14px; }
 .event-claim-dialog .auth-panel label { display: grid; gap: 6px; min-width: 0; }
-.event-claim-dialog .auth-panel label small { color: var(--text-muted); font-size: .75rem; }
+.event-claim-dialog .auth-panel label small { color: var(--text-muted); font-size: var(--text-xs); }
 .event-claim-dialog .auth-panel :is(input:not([type="checkbox"])) { width: 100%; min-width: 0; box-sizing: border-box; }
 .event-claim-intro { margin: 0; font-size: .9rem; line-height: 1.5; color: var(--text-muted); }
 .event-claim-dialog .auth-panel label.event-claim-consent { display: flex; align-items: flex-start; gap: 10px; }

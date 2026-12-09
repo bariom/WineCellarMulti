@@ -23,7 +23,7 @@
   --icon-muted: var(--primary-contrast);
 }
 .ai-pack-enhancement.ai-pack-upgrade-notice.compact > div:not(.ai-pack-upgrade-actions):not(.ai-pack-upgrade-emblem) { min-width: 0; gap: 7px; }
-.ai-pack-enhancement.ai-pack-upgrade-notice.compact span { color: var(--primary); font-size: .75rem; letter-spacing: .12em; }
+.ai-pack-enhancement.ai-pack-upgrade-notice.compact span { color: var(--primary); font-size: var(--text-xs); letter-spacing: .12em; }
 .ai-pack-enhancement.ai-pack-upgrade-notice.compact .app-icon { color: var(--primary-contrast); }
 .ai-pack-enhancement.ai-pack-upgrade-notice.compact .ai-pack-upgrade-emblem .app-icon { font-size: 26px; }
 .ai-pack-enhancement.ai-pack-upgrade-notice.compact .ai-pack-explore .app-icon { font-size: 18px; }
