@@ -1,3 +1,4 @@
+import { confirmDialog } from "../utils/appDialog";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../services/api";
 import type { DemoEvent, EventFeature, EventLanding, Locale } from "../types";
@@ -106,7 +107,7 @@ export default function AdminEventsPanel({ locale }: { locale: Locale }) {
     const message = it
       ? `Eliminare “${label}”? Il QR stampato smette di funzionare${visiting ? ` e ${visiting === 1 ? "l’ospite ora in visita perde" : `i ${visiting} ospiti ora in visita perdono`} la serata` : ""}. Gli account già tenuti restano. Per fermarlo solo per un po’ usa “Metti in pausa”.`
       : `Delete “${label}”? The printed QR code stops working${visiting ? ` and ${visiting === 1 ? "the guest visiting now loses" : `the ${visiting} guests visiting now lose`} tonight` : ""}. Accounts already kept stay. To stop it for a while, use “Pause”.`;
-    if (!window.confirm(message)) return;
+    if (!await confirmDialog(message)) return;
     setBusy(true); setError(""); setNotice("");
     try {
       await api<void>(`${endpoint}/${event.id}`, { method: "DELETE" });
@@ -188,7 +189,7 @@ export default function AdminEventsPanel({ locale }: { locale: Locale }) {
             <a className="secondary compact" href={event.qr_url} download={`vinaris-${event.slug}.svg`}>{it ? "Scarica QR" : "Download QR"}</a>
             <button type="button" className="secondary compact" disabled={busy} onClick={() => { setEditingId(event.id); setDraft(draftFrom(event)); setFormOpen(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{it ? "Modifica" : "Edit"}</button>
             <button type="button" className="secondary compact" disabled={busy} onClick={() => void patch(event, { is_active: !event.is_active })}>{event.is_active ? (it ? "Metti in pausa" : "Pause") : (it ? "Riattiva" : "Resume")}</button>
-            <button type="button" className="secondary compact" disabled={busy} onClick={() => { if (window.confirm(it ? "Il QR stampato smette di funzionare. Continuare?" : "The printed QR code stops working. Continue?")) void patch(event, { rotate_slug: true }); }}>{it ? "Nuovo indirizzo" : "New address"}</button>
+            <button type="button" className="secondary compact" disabled={busy} onClick={async () => { if (await confirmDialog(it ? "Il QR stampato smette di funzionare. Continuare?" : "The printed QR code stops working. Continue?")) void patch(event, { rotate_slug: true }); }}>{it ? "Nuovo indirizzo" : "New address"}</button>
             <button type="button" className="danger compact" disabled={busy} onClick={() => void remove(event)}>{it ? "Elimina" : "Delete"}</button>
           </div>
         </div>

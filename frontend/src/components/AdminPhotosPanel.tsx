@@ -1,3 +1,4 @@
+import { confirmDialog } from "../utils/appDialog";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { api } from "../services/api";
@@ -69,7 +70,7 @@ export function AdminPhotosPanel({ locale }: { locale: Locale }) {
 
   async function publishDemoCellar() {
     if (!demoSelection.length) return;
-    const confirmed = window.confirm(isItalian
+    const confirmed = await confirmDialog(isItalian
       ? `Pubblicare ${demoSelection.length} vini nella cantina demo? La versione precedente sarà sostituita.`
       : `Publish ${demoSelection.length} wines to the demo cellar? The previous version will be replaced.`);
     if (!confirmed) return;
@@ -93,7 +94,7 @@ export function AdminPhotosPanel({ locale }: { locale: Locale }) {
   }
 
   async function deleteWinePhoto(wineId: string, label: string) {
-    const confirmed = window.confirm(isItalian
+    const confirmed = await confirmDialog(isItalian
       ? `Rimuovere ${label} dall'archivio fotografico condiviso?`
       : `Remove ${label} from the shared photo archive?`);
     if (!confirmed) return;

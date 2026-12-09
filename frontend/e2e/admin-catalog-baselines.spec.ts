@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { memberships, mockApi, session, wine } from "./fixtures/app";
+import { memberships, mockApi, session, wine, answerAppDialog } from "./fixtures/app";
 
 test("an app administrator widens the taste baselines of the catalog and refreshes the profiles", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -72,8 +72,8 @@ test("an app administrator widens the taste baselines of the catalog and refresh
   }
   await panel.getByLabel("Riferimenti per lotto").fill("3");
   await panel.getByLabel("Tetto di spesa (USD)").fill("2");
-  page.once("dialog", dialog => dialog.accept());
   await panel.getByRole("button", { name: "Proponi i riferimenti con AI" }).click();
+  await answerAppDialog(page);
   await expect(panel.getByRole("status").first()).toContainText("Lotto completato. 3 di 3 esaminati · 2 proposti · 1 non riconosciuti · costo $0.006 su $2.00.");
   expect(JSON.parse(await page.evaluate(() => sessionStorage.getItem("baselines-start") || "{}"))).toEqual({ limit: 3, budget_usd: 2 });
   await expect(panel).toContainText("2 riferimenti proposti da attivare");
@@ -87,8 +87,8 @@ test("an app administrator widens the taste baselines of the catalog and refresh
   await panel.getByRole("button", { name: "Scarta carricante" }).click();
   await expect(panel).toContainText("1 riferimenti proposti da attivare");
   expect(JSON.parse(await page.evaluate(() => sessionStorage.getItem("baselines-discard") || "{}"))).toEqual({ ids: ["b2"] });
-  page.once("dialog", dialog => dialog.accept());
   await panel.getByRole("button", { name: "Attiva tutti (1)" }).click();
+  await answerAppDialog(page);
   await expect(panel).not.toContainText("riferimenti proposti da attivare");
   await expect(panel).toContainText("324 con profilo da denominazione o vitigni");
   expect(JSON.parse(await page.evaluate(() => sessionStorage.getItem("baselines-approve") || "{}"))).toEqual({ ids: ["b1"] });
@@ -105,8 +105,8 @@ test("an app administrator widens the taste baselines of the catalog and refresh
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await comparison.screenshot({ path: testInfo.outputPath(`catalog-baselines-comparison-${width}.png`) });
   }
-  page.once("dialog", dialog => dialog.accept());
   await panel.getByRole("button", { name: "Aggiorna 38 profili" }).click();
+  await answerAppDialog(page);
   await expect(comparison).toHaveCount(0);
   await expect(panel).toContainText("38 profili aggiornati su 240 stimati.");
 });

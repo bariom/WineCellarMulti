@@ -1,3 +1,4 @@
+import { confirmDialog } from "../utils/appDialog";
 import { lazy, Suspense, useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { translate } from "../i18n";
@@ -333,7 +334,7 @@ export function TasteProfilePanel({ locale, variant = "settings", wines, isAppAd
     const message = italian
       ? `Attribuire a te ${unassignedTastings} degustazioni storiche senza autore? L'operazione non puo essere annullata automaticamente.`
       : `Assign ${unassignedTastings} unowned historical tastings to you? This cannot be automatically undone.`;
-    if (!window.confirm(message)) return;
+    if (!await confirmDialog(message)) return;
     setClaimingTastings(true);
     setClaimMessage("");
     try {
@@ -367,7 +368,7 @@ export function TasteProfilePanel({ locale, variant = "settings", wines, isAppAd
 
   /** Stop proposing tastings whose wine cannot be researched: one, or all when no id. */
   async function dismissExternalTastings(id?: string) {
-    if (!id && !window.confirm(italian
+    if (!id && !await confirmDialog(italian
       ? "Non proporre più queste degustazioni per il profilo sensoriale? Resteranno nel diario e continueranno a contare con il loro voto."
       : "Stop proposing these tastings for a sensory profile? They stay in the diary and keep counting with their rating.")) return;
     setDismissingExternalTastings(true);
@@ -388,7 +389,7 @@ export function TasteProfilePanel({ locale, variant = "settings", wines, isAppAd
     const message = italian
       ? `Cercare dati verificabili e generare il profilo sensoriale per ${externalTastingsMissingProfile} degustazioni? Saranno usati il modello AI economy e la tua chiave o i tuoi crediti disponibili; al termine vedrai il costo effettivo.`
       : `Research verified data and generate sensory profiles for ${externalTastingsMissingProfile} outside-cellar tastings? The economy AI model will use your configured key or available credits; the final cost will be shown afterwards.`;
-    if (!window.confirm(message)) return;
+    if (!await confirmDialog(message)) return;
     setEnrichingExternalTastings(true);
     setExternalEnrichmentMessage("");
     try {

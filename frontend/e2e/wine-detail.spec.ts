@@ -303,6 +303,22 @@ for (const width of [1100, 1440, 1920]) {
   });
 }
 
+test("cellar rows open and close from the keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockApi(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Cantina/ }).first().click();
+  const row = page.locator('[data-wine-row-id="wine-e2e-1"] .wine-row');
+  const detail = page.locator(".wine-side-panel .wine-detail:not(.empty-detail)");
+  await row.focus();
+  await page.keyboard.press("Enter");
+  await expect(detail).toBeVisible();
+  await expect(row).toHaveClass(/selected/);
+  await row.focus();
+  await page.keyboard.press(" ");
+  await expect(row).not.toHaveClass(/selected/);
+});
+
 test("wine detail separates speculative legacy scores from ratings", async ({ page }, testInfo) => {
   await mockApi(page);
   await page.setViewportSize({ width: 390, height: 844 });

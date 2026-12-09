@@ -1,3 +1,4 @@
+import { confirmDialog } from "../utils/appDialog";
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
 import type { Locale } from "../types";
@@ -52,7 +53,7 @@ export default function AdminCatalogCompletion({ locale, disabled }: { locale: L
     catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
     finally { setBusy(false); }
   }
-  function start() {
+  async function start() {
     const count = Math.round(Number(limit));
     const cap = Number(budget);
     if (!(count >= 1 && count <= 2000) || !(cap > 0 && cap <= 100)) {
@@ -62,7 +63,7 @@ export default function AdminCatalogCompletion({ locale, disabled }: { locale: L
     const message = it
       ? `Cercare sul web i dati mancanti di al massimo ${count} schede? Il lotto si ferma prima di superare ${usd(cap)}; il costo è a carico della chiave AI dell’applicazione.`
       : `Research the missing facts of up to ${count} entries on the web? The batch stops before exceeding ${usd(cap)}; the application's AI key pays for it.`;
-    if (!window.confirm(message)) return;
+    if (!await confirmDialog(message)) return;
     void send(URL, { limit: count, budget_usd: cap, retry_not_found: retry });
   }
 

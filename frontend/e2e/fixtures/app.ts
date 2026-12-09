@@ -2,6 +2,18 @@ import { expect, type Page, type Route } from "@playwright/test";
 
 // Shared deterministic application data and API mocks; no tests are registered here.
 
+// Answers the app's own confirm/prompt dialog (utils/appDialog) and returns its message.
+export async function answerAppDialog(page: Page, accept = true, value?: string) {
+  const dialog = page.locator("dialog.app-dialog[open]");
+  await expect(dialog).toBeVisible();
+  const message = (await dialog.locator(".app-dialog-message").textContent()) || "";
+  if (value !== undefined) await dialog.getByRole("textbox").fill(value);
+  await dialog.getByRole("button", { name: accept ? /^(Conferma|Confirm)$/ : /^(Annulla|Cancel)$/ }).click();
+  // Another confirm may open right after this one, so wait for this dialog only.
+  await expect(page.locator("dialog.app-dialog[open]").filter({ hasText: message })).toHaveCount(0);
+  return message;
+}
+
 export async function snapshotChrome(page: Page, visible: boolean) {
   await page.locator(".topbar, .mobile-bottom-navigation, .back-to-top-button").evaluateAll((elements, show) => {
     for (const element of elements) {

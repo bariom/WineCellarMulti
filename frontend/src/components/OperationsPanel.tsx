@@ -1,3 +1,4 @@
+import { confirmDialog } from "../utils/appDialog";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import type { Locale, OperationalMetricsOverview, UserActivityLogEntry } from "../types";
 import { LoadingState } from "./AppUi";
@@ -340,7 +341,7 @@ export function OperationsPanel({ locale, overview, activity, onRefresh, sensory
 
   async function researchAllVineyards() {
     if (!vineyardQueue?.pending) return;
-    const confirmed = window.confirm(isItalian
+    const confirmed = await confirmDialog(isItalian
       ? `Avviare fino a ${vineyardQueue.pending} ricerche AI? Il costo sarà sostenuto da Vinaris.`
       : `Run up to ${vineyardQueue.pending} AI searches? Vinaris will fund the cost.`);
     if (!confirmed) return;
@@ -423,7 +424,7 @@ export function OperationsPanel({ locale, overview, activity, onRefresh, sensory
   }
 
   async function revokeMonitorToken(deviceToken: MonitorDeviceToken) {
-    const confirmed = window.confirm(isItalian ? `Revocare il token “${deviceToken.label}”? Il dispositivo perderà subito accesso a Monitor.` : `Revoke the “${deviceToken.label}” token? The device will lose Monitor access immediately.`);
+    const confirmed = await confirmDialog(isItalian ? `Revocare il token “${deviceToken.label}”? Il dispositivo perderà subito accesso a Monitor.` : `Revoke the “${deviceToken.label}” token? The device will lose Monitor access immediately.`);
     if (!confirmed) return;
     try {
       await api<void>(`/api/v1/admin/operations/device-tokens/${deviceToken.id}`, { method: "DELETE" });

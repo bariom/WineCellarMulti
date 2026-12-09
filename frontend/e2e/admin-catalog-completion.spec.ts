@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { memberships, mockApi, session, wine } from "./fixtures/app";
+import { memberships, mockApi, session, wine, answerAppDialog } from "./fixtures/app";
 
 test("an app administrator completes catalog entries within a spending cap", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -49,8 +49,8 @@ test("an app administrator completes catalog entries within a spending cap", asy
   await page.setViewportSize({ width: 390, height: 844 });
   await panel.getByLabel("Schede per lotto").fill("40");
   await panel.getByLabel("Tetto di spesa (USD)").fill("10");
-  page.once("dialog", dialog => dialog.accept());
   await panel.getByRole("button", { name: "Completa con AI" }).click();
+  await answerAppDialog(page);
   await expect(panel.getByRole("status")).toContainText("10 di 40 schede esaminate · 8 completate · 2 senza esito · costo $1.20 su $10.00");
   expect(JSON.parse(await page.evaluate(() => sessionStorage.getItem("completion-start") || "{}"))).toEqual({ limit: 40, budget_usd: 10, retry_not_found: false });
   await panel.screenshot({ path: testInfo.outputPath("catalog-completion-running.png") });

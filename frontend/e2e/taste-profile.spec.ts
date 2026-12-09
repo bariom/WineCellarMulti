@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { answerAppDialog } from "./fixtures/app";
 
 test("taste preferences use an individual scale and expandable wine styles", async ({ page }) => {
   await page.route("**/taste-profile-test", route => route.fulfill({
@@ -153,8 +154,8 @@ test("external tasting enrichment reports profile and catalog outcomes separatel
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/taste-profile-enrichment-test");
   await expect(page.getByText("Lallier · Réflexion Brut Balthazar")).toBeVisible();
-  page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Completa 1 degustazioni con AI" }).click();
+  await answerAppDialog(page);
 
   const outcome = page.getByRole("status");
   await expect(outcome).toContainText("1 profilo sensoriale aggiunto");
@@ -202,8 +203,8 @@ test("tastings of wines that cannot be researched can be dismissed", async ({ pa
   await page.getByRole("button", { name: "Ignora SUNRISE Resorts & Cruises · Layali" }).click();
   await expect(card).toContainText("1 degustazioni senza profilo sensoriale");
   await expect(card).not.toContainText("Layali");
-  page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Non chiedere più" }).click();
+  await answerAppDialog(page);
   await expect(card).toHaveCount(0);
   expect(dismissed).toEqual([{ ids: ["tasting-eg"] }, { ids: [] }]);
 });

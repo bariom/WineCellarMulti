@@ -1,3 +1,4 @@
+import { confirmDialog } from "../utils/appDialog";
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
 import type { Locale, PurchaseDocument } from "../types";
@@ -22,7 +23,7 @@ export default function PurchaseDocuments({ wineId, locale, canWrite, refreshKey
     return () => controller.abort();
   }, [wineId, refreshKey, retry, it]);
   async function remove(document: PurchaseDocument) {
-    if (!window.confirm(it
+    if (!await confirmDialog(it
       ? `Eliminare definitivamente “${document.filename}”? Il file non sarà più disponibile per nessuno dei ${document.wine_count} vini collegati. Vini e dati d’acquisto verranno mantenuti.`
       : `Permanently delete “${document.filename}”? The file will no longer be available to any of its ${document.wine_count} linked wines. Wines and purchase data will be kept.`)) return;
     setBusy(true); setError("");

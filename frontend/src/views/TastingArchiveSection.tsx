@@ -1,3 +1,4 @@
+import { confirmDialog } from "../utils/appDialog";
 import PerceivedTraitsInput, { perceivedSummary } from "../components/PerceivedTraitsInput";
 import { useEffect, useState } from "react";
 import { TastingMemoryPhoto, TastingMemoryPhotoInput } from "../components/TastingMemoryPhoto";
@@ -419,7 +420,7 @@ export default function TastingArchiveSection({
                 setEditDraft(emptyConsumeWineDraft());
               }}
               onDelete={async () => {
-                if (!window.confirm(t("delete"))) return;
+                if (!await confirmDialog(t("delete"))) return;
                 await onDeleteEntry(entry);
                 setEditingId(null);
                 setEditDraft(emptyConsumeWineDraft());

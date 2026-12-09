@@ -1,3 +1,4 @@
+import { confirmDialog } from "../utils/appDialog";
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
 import type { Locale } from "../types";
@@ -69,7 +70,7 @@ export default function AdminCatalogExpansion({ locale, disabled, onApproved }: 
       return false;
     } finally { setBusy(false); }
   }
-  function start() {
+  async function start() {
     const names = producers.split(/\r?\n/).map((name) => name.trim()).filter(Boolean);
     const wanted = Math.round(Number(count));
     const cap = Number(budget);
@@ -84,13 +85,13 @@ export default function AdminCatalogExpansion({ locale, disabled, onApproved }: 
     const message = it
       ? `Cercare sul web la gamma di ${howMany} produttori? La ricerca si ferma prima di superare ${usd(cap)}; il costo è a carico della chiave AI dell’applicazione. I vini trovati restano da approvare.`
       : `Research the range of ${howMany} producers on the web? The research stops before exceeding ${usd(cap)}; the application's AI key pays for it. The wines found wait for approval.`;
-    if (!window.confirm(message)) return;
+    if (!await confirmDialog(message)) return;
     void send(URL, mode === "producers"
       ? { producers: names, country: country.trim(), budget_usd: cap }
       : { area: area.trim(), country: country.trim(), producer_count: wanted, budget_usd: cap });
   }
   async function review(action: "approve" | "discard", ids: string[]) {
-    if (ids.length > 1 && !window.confirm(action === "approve"
+    if (ids.length > 1 && !await confirmDialog(action === "approve"
       ? (it ? `Approvare ${ids.length} vini? Compariranno nei suggerimenti di tutte le cantine.` : `Approve ${ids.length} wines? They will appear in every cellar's suggestions.`)
       : (it ? `Scartare ${ids.length} vini proposti?` : `Discard ${ids.length} proposed wines?`))) return;
     if (await send(`${URL}/${action}`, { ids }) && action === "approve") onApproved();

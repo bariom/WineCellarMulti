@@ -1,0 +1,47 @@
+.app-dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface-raised, var(--surface));
+  color: var(--text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+}
+
+.app-dialog::backdrop {
+  background: rgba(12, 10, 8, 0.55);
+}
+
+.app-dialog form {
+  display: grid;
+  gap: 16px;
+}
+
+.app-dialog-message {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.app-dialog input {
+  width: 100%;
+  min-height: 44px;
+}
+
+.app-dialog-actions {
+  display: flex;
+  flex-flow: row-reverse wrap;
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.app-dialog-actions button {
+  min-height: 44px;
+  min-width: 96px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-dialog[open] { animation: app-dialog-in var(--dur-base) ease-out; }
+  @keyframes app-dialog-in { from { opacity: 0; transform: translateY(8px); } }
+}

@@ -1,3 +1,4 @@
+import { confirmDialog, promptDialog } from "../utils/appDialog";
 import { Fragment, useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import type { Locale, RestaurantSalesSummary, StockMovement, StockMovementType, Wine, WineSale } from "../types";
 import { api, extractApiErrorText } from "../services/api";
@@ -41,7 +42,7 @@ function RestaurantPublicWineListManager({ locale }: { locale: Locale }) {
     catch { setMessage(publicUrl); }
   }
   async function rotateLink() {
-    if (!window.confirm(locale === "it" ? "Rigenerare il link? Il QR precedente smetterà di funzionare." : "Generate a new link? The previous QR code will stop working.")) return;
+    if (!await confirmDialog(locale === "it" ? "Rigenerare il link? Il QR precedente smetterà di funzionare." : "Generate a new link? The previous QR code will stop working.")) return;
     setSaving(true);
     try { const result = await api<PublicWineListSettings>("/api/v1/restaurant-public-wine-list/settings/rotate", { method: "POST" }); setSettings(result); setMessage(locale === "it" ? "Nuovo link creato." : "New link created."); }
     catch (error) { setMessage(extractApiErrorText(error instanceof Error ? error.message : "")); }
@@ -721,7 +722,7 @@ export default function RestaurantDashboard({ locale, refreshKey, onOpenWine, on
   }, [leadingPhotoLookupKey]);
 
   async function voidSale(saleId: string) {
-    const reason = window.prompt(locale === "it" ? "Motivo dell’annullamento" : "Reason for voiding");
+    const reason = await promptDialog(locale === "it" ? "Motivo dell’annullamento" : "Reason for voiding");
     if (!reason?.trim()) return;
     const voidedSale = await api<WineSale>(`/api/v1/sales/${saleId}/void`, { method: "POST", body: JSON.stringify({ reason: reason.trim() }) });
     setRegisterSales((current) => current.filter((sale) => sale.id !== saleId));

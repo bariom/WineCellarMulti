@@ -1,3 +1,4 @@
+import { confirmDialog } from "../utils/appDialog";
 import { useEffect, useState } from "react";
 import type { SensoryAdminScope, Locale, SensoryRefinementRun, SensoryProfileBaseline, WineSensoryBatchPreview, WineSensoryBatchRun, WineSensoryProfile, WineSensoryProfileSummary } from "../types";
 import { ApiError, api } from "../services/api";
@@ -147,7 +148,7 @@ export function AdminSensoryProfilesPanel({ locale }: { locale: Locale }) {
     } catch (error) { setBusy(false); setBatchError(errorMessage(error, italian ? "Impossibile avviare la generazione. Controlla l’anteprima prima di riprovare." : "Unable to start generation. Check the preview before retrying.")); }
   }
   async function approvePendingProfiles() {
-    if (!window.confirm(italian ? "Vuoi approvare tutti i profili disponibili ancora da validare?" : "Approve every available profile that is still awaiting validation?")) return;
+    if (!await confirmDialog(italian ? "Vuoi approvare tutti i profili disponibili ancora da validare?" : "Approve every available profile that is still awaiting validation?")) return;
     setBusy(true); setBatchError(""); setBatchResult(null); setApprovalResult(null);
     try {
       setApprovalResult(await api<ApprovalResult>("/api/v1/taste-profile/admin/profiles/approve-pending", { method: "POST" }));

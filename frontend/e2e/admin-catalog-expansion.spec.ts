@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { memberships, mockApi, session, wine } from "./fixtures/app";
+import { memberships, mockApi, session, wine, answerAppDialog } from "./fixtures/app";
 
 test("an app administrator researches an area's producers and approves the proposed wines", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -50,8 +50,8 @@ test("an app administrator researches an area's producers and approves the propo
   await panel.getByLabel("Zona o denominazione").fill("Etna");
   await panel.getByLabel("Produttori da cercare").fill("2");
   await panel.getByLabel("Tetto di spesa (USD)").fill("5");
-  page.once("dialog", dialog => dialog.accept());
   await panel.getByRole("button", { name: "Cerca i vini con AI" }).click();
+  await answerAppDialog(page);
   await expect(panel.getByRole("status")).toContainText("Ricerca completata. 2 di 2 produttori · 3 vini nuovi · 1 già nel catalogo · 1 scartati perché senza fonte · costo $0.42 su $5.00.");
   await expect(panel.getByRole("status")).toContainText("Nessun vino trovato per: Cantina Ignota.");
   expect(JSON.parse(await page.evaluate(() => sessionStorage.getItem("expansion-start") || "{}"))).toEqual({ area: "Etna", country: "Italia", producer_count: 2, budget_usd: 5 });
@@ -67,15 +67,15 @@ test("an app administrator researches an area's producers and approves the propo
   await panel.getByRole("button", { name: "Scarta Etna Bianco" }).click();
   await expect(panel).toContainText("2 vini proposti da approvare");
   expect(JSON.parse(await page.evaluate(() => sessionStorage.getItem("expansion-discard") || "{}"))).toEqual({ ids: ["p2"] });
-  page.once("dialog", dialog => dialog.accept());
   await panel.getByRole("button", { name: "Approva tutti (2)" }).click();
+  await answerAppDialog(page);
   await expect(panel).not.toContainText("vini proposti da approvare");
   expect(JSON.parse(await page.evaluate(() => sessionStorage.getItem("expansion-approve") || "{}"))).toEqual({ ids: ["p1", "p3"] });
   // A list of named producers is sent as written, one per line.
   await page.setViewportSize({ width: 1440, height: 1000 });
   await panel.getByRole("button", { name: "Elenco produttori" }).click();
   await panel.getByLabel("Produttori, uno per riga").fill("Giacomo Conterno\n\n Domaine Leflaive ");
-  page.once("dialog", dialog => dialog.accept());
   await panel.getByRole("button", { name: "Cerca i vini con AI" }).click();
+  await answerAppDialog(page);
   await expect.poll(async () => JSON.parse(await page.evaluate(() => sessionStorage.getItem("expansion-start") || "{}"))).toEqual({ producers: ["Giacomo Conterno", "Domaine Leflaive"], country: "Italia", budget_usd: 5 });
 });

@@ -1,3 +1,4 @@
+import { confirmDialog } from "../utils/appDialog";
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
 import type { Locale } from "../types";
@@ -84,7 +85,7 @@ export default function AdminCatalogBaselines({ locale, disabled }: { locale: Lo
     catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
     finally { setBusy(false); }
   }
-  function start() {
+  async function start() {
     const count = Math.round(Number(limit));
     const cap = Number(budget);
     if (!(count >= 1 && count <= 300) || !(cap > 0 && cap <= 100)) {
@@ -94,15 +95,15 @@ export default function AdminCatalogBaselines({ locale, disabled }: { locale: Lo
     const message = it
       ? `Chiedere all’AI il profilo tipico di al massimo ${count} denominazioni e vitigni? Il lotto si ferma prima di superare ${usd(cap)}; il costo è a carico della chiave AI dell’applicazione.`
       : `Ask AI for the typical profile of up to ${count} appellations and grapes? The batch stops before exceeding ${usd(cap)}; the application's AI key pays for it.`;
-    if (!window.confirm(message)) return;
+    if (!await confirmDialog(message)) return;
     void send(URL, { limit: count, budget_usd: cap });
   }
-  function approveAll() {
+  async function approveAll() {
     if (!status?.proposals.length) return;
     const message = it
       ? `Attivare ${status.proposals.length} riferimenti proposti dall’AI? Da subito contribuiscono ai profili gustativi dei vini.`
       : `Activate ${status.proposals.length} baselines proposed by AI? They contribute to the wines' taste profiles right away.`;
-    if (window.confirm(message)) void send(`${URL}/approve`, { ids: status.proposals.map((item) => item.id) });
+    if (await confirmDialog(message)) void send(`${URL}/approve`, { ids: status.proposals.map((item) => item.id) });
   }
   async function compare() {
     setBusy(true); setError(""); setRecalculated(null);
@@ -115,7 +116,7 @@ export default function AdminCatalogBaselines({ locale, disabled }: { locale: Lo
     const message = it
       ? `Aggiornare ${preview.updated} profili stimati con i riferimenti attivi? È gratuito. I profili convalidati, manuali o generati dall’AI non cambiano.`
       : `Update ${preview.updated} estimated profiles from the active baselines? It is free. Validated, manual and AI-generated profiles do not change.`;
-    if (!window.confirm(message)) return;
+    if (!await confirmDialog(message)) return;
     setBusy(true); setError("");
     try { setRecalculated(await api<Recalculation>(`${URL}/recalculate`, { method: "POST" })); setPreview(null); }
     catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }

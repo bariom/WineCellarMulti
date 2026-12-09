@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { memberships, mockApi, session, wine } from "./fixtures/app";
+import { memberships, mockApi, session, wine, answerAppDialog } from "./fixtures/app";
 
 /*
  * The administration of QR events: the code dressed as Vinaris, and an event
@@ -75,14 +75,14 @@ for (const width of [390, 1440]) test(`an event can be deleted, after a confirma
 
   // First a refusal: nothing happens.
   const messages: string[] = [];
-  page.once("dialog", (dialog) => { messages.push(dialog.message()); void dialog.dismiss(); });
   await card.getByRole("button", { name: "Elimina" }).click();
+  messages.push(await answerAppDialog(page, false));
   await expect(card).toBeVisible();
   expect(messages[0]).toContain("i 3 ospiti ora in visita perdono la serata");
   expect(messages[0]).toContain("Metti in pausa");
 
-  page.once("dialog", (dialog) => void dialog.accept());
   await card.getByRole("button", { name: "Elimina" }).click();
+  await answerAppDialog(page);
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem("vinaris-test-event-deleted"))).toBe("yes");
   await expect(page.getByText("Evento eliminato.")).toBeVisible();
   await expect(page.locator(".admin-event")).toHaveCount(0);

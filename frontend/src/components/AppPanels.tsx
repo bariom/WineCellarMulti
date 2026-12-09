@@ -1,3 +1,4 @@
+import { confirmDialog } from "../utils/appDialog";
 import PerceivedTraitsInput from "./PerceivedTraitsInput";
 import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { ScrollControls, ScrollHint, useHorizontalScroll } from "./HorizontalScroll";
@@ -943,7 +944,7 @@ export function TastingHistorySection({
                     setEditDraft(emptyConsumeWineDraft());
                   }}
                   onDelete={async () => {
-                    if (!window.confirm(t("delete"))) return;
+                    if (!await confirmDialog(t("delete"))) return;
                     await onDeleteEntry(wine, entry.id);
                     setEditingId(null);
                     setEditDraft(emptyConsumeWineDraft());

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mockApi, wine, session, memberships } from "./fixtures/app";
+import { mockApi, wine, session, memberships, answerAppDialog } from "./fixtures/app";
 
 async function setupDocuments(page: Page, locale: "it" | "en", wineCount = 2) {
   await mockApi(page, [], false, memberships, [wine], { ...session, locale });
@@ -65,17 +65,17 @@ for (const locale of ["it", "en"] as const) {
       if (width === 390 && it) await expect(documents).toHaveScreenshot("purchase-documents-compact.png", { animations: "disabled" });
     }
     const remove = documents.getByRole("button", { name: it ? "Elimina documento" : "Delete document", exact: true });
-    page.once("dialog", dialog => dialog.dismiss());
     await remove.click();
+    await answerAppDialog(page, false);
     await expect(remove).toBeVisible();
     expect(await page.evaluate(() => sessionStorage.getItem("document-deleted"))).toBeNull();
     await page.evaluate(() => sessionStorage.setItem("document-delete-fail", "true"));
-    page.once("dialog", dialog => dialog.accept());
     await remove.click();
+    await answerAppDialog(page);
     await expect(documents.getByRole("alert")).toBeVisible();
     await page.evaluate(() => sessionStorage.removeItem("document-delete-fail"));
-    page.once("dialog", dialog => dialog.accept());
     await remove.click();
+    await answerAppDialog(page);
     await expect(remove).toHaveCount(0);
     await expect(detail.getByRole("heading", { name: wine.name, exact: true })).toBeVisible();
     expect(await page.evaluate(() => sessionStorage.getItem("document-wine-deleted"))).toBeNull();
@@ -94,8 +94,8 @@ test("purchase archive retains unlinked documents and allows explicit removal", 
   await dialog.locator("summary").filter({ hasText: "Documenti archiviati" }).click();
   const documents = dialog.getByRole("region", { name: "Documenti d’acquisto", exact: true });
   await expect(documents.getByRole("link", { name: "Apri documento", exact: true })).toBeVisible();
-  page.once("dialog", dialog => dialog.accept());
   await documents.getByRole("button", { name: "Elimina documento", exact: true }).click();
+  await answerAppDialog(page);
   await expect(documents.getByText("Nessun documento archiviato.", { exact: false })).toBeVisible();
 });
 
@@ -107,15 +107,10 @@ for (const keep of [true, false]) {
     await page.getByRole("button", { name: /^Cantina/ }).first().click();
     await page.locator('[data-wine-row-id="wine-e2e-1"] article').click();
     await page.getByRole("button", { name: "Modifica", exact: true }).last().click();
-    let prompts = 0;
-    page.on("dialog", async dialog => {
-      prompts++;
-      if (prompts === 1) await dialog.accept();
-      else { expect(dialog.message()).toContain("non è più collegato ad alcun vino"); if (keep) await dialog.dismiss(); else await dialog.accept(); }
-    });
     await page.getByRole("button", { name: "Elimina", exact: true }).click();
+    await answerAppDialog(page);
     await expect.poll(() => page.evaluate(() => sessionStorage.getItem("document-wine-deleted"))).toBe("true");
-    await expect.poll(() => prompts).toBe(2);
+    expect(await answerAppDialog(page, !keep)).toContain("non è più collegato ad alcun vino");
     if (keep) expect(await page.evaluate(() => sessionStorage.getItem("document-deleted"))).toBeNull();
     else await expect.poll(() => page.evaluate(() => sessionStorage.getItem("document-deleted"))).toBe("?only_unlinked=true");
   });

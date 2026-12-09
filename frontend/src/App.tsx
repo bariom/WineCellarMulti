@@ -1,3 +1,4 @@
+import { confirmDialog, promptDialog } from "./utils/appDialog";
 import { CellarEmptyImage } from "./components/CellarEmptyImage";
 import { tastingRequest } from "./domain/tasting";
 import { CSSProperties, ChangeEvent, ComponentProps, FormEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent, Suspense, UIEvent, lazy, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -3072,7 +3073,7 @@ export function App() {
   }
 
   async function deletePasskey(passkey: Passkey) {
-    if (!window.confirm(`Delete passkey ${passkey.name}?`)) return;
+    if (!await confirmDialog(`Delete passkey ${passkey.name}?`)) return;
     setSaving(true);
     setError("");
     try {
@@ -3091,7 +3092,7 @@ export function App() {
       accountDeletionEmail.trim().toLowerCase() !== currentEmail.toLowerCase()
       || !accountDeletionPassword
     ) return;
-    if (!window.confirm(t("deleteAccountFinalConfirmation"))) return;
+    if (!await confirmDialog(t("deleteAccountFinalConfirmation"))) return;
 
     setSaving(true);
     setError("");
@@ -3274,7 +3275,7 @@ export function App() {
       setError(t("deleteCellarMismatch"));
       return;
     }
-    if (!window.confirm(t("deleteCellarConfirm"))) return;
+    if (!await confirmDialog(t("deleteCellarConfirm"))) return;
     setSaving(true);
     setError("");
     try {
@@ -3380,7 +3381,7 @@ export function App() {
   }
 
   async function removeMember(member: Member) {
-    if (!window.confirm(`Remove ${member.display_name || member.email} from this household?`)) return;
+    if (!await confirmDialog(`Remove ${member.display_name || member.email} from this household?`)) return;
     setSaving(true);
     setError("");
     try {
@@ -3407,7 +3408,7 @@ export function App() {
   }
 
   async function rejectUser(user: PendingUser) {
-    if (!window.confirm(`Reject ${user.email}?`)) return;
+    if (!await confirmDialog(`Reject ${user.email}?`)) return;
     setSaving(true);
     setError("");
     try {
@@ -3547,7 +3548,7 @@ export function App() {
   }
 
   async function deleteCatalogEntry(entry: CatalogWine) {
-    if (!entry.id || !window.confirm(`${t("deleteCatalogEntry")}: ${[entry.producer, entry.name].filter(Boolean).join(" - ") || entry.name}?`)) return;
+    if (!entry.id || !await confirmDialog(`${t("deleteCatalogEntry")}: ${[entry.producer, entry.name].filter(Boolean).join(" - ") || entry.name}?`)) return;
     setSaving(true);
     setError("");
     try {
@@ -3563,8 +3564,8 @@ export function App() {
   }
 
   async function deleteAppUser(user: AppUser) {
-    if (!window.confirm(`Delete ${user.email}?`)) return;
-    if (!window.confirm(`This permanently removes ${user.email}. Continue?`)) return;
+    if (!await confirmDialog(`Delete ${user.email}?`)) return;
+    if (!await confirmDialog(`This permanently removes ${user.email}. Continue?`)) return;
     setSaving(true);
     setError("");
     try {
@@ -3605,8 +3606,8 @@ export function App() {
 
   async function deleteRedeemCode(code: RedeemCode, force = false) {
     const codeLabel = code.code || code.code_prefix;
-    if (!window.confirm(`${force ? "Permanently delete" : "Delete"} redeem code ${codeLabel}?`)) return;
-    if (force && !window.confirm(`This also removes redemption history for ${codeLabel}. Continue?`)) return;
+    if (!await confirmDialog(`${force ? "Permanently delete" : "Delete"} redeem code ${codeLabel}?`)) return;
+    if (force && !await confirmDialog(`This also removes redemption history for ${codeLabel}. Continue?`)) return;
     setSaving(true);
     setError("");
     try {
@@ -4007,7 +4008,7 @@ export function App() {
 
   async function deleteNotification(item: NotificationCenterItem) {
     if (item.source !== "notification") return;
-    const confirmed = window.confirm(locale === "it"
+    const confirmed = await confirmDialog(locale === "it"
       ? "Eliminare definitivamente questa notifica? Non potrà essere recuperata."
       : "Permanently delete this notification? It cannot be recovered.");
     if (!confirmed) return;
@@ -4060,7 +4061,7 @@ export function App() {
   }
 
   async function revokeInvite(invite: Invite) {
-    if (!window.confirm(`Revoke invite for ${invite.email}?`)) return;
+    if (!await confirmDialog(`Revoke invite for ${invite.email}?`)) return;
     setSaving(true);
     setError("");
     try {
@@ -4174,7 +4175,7 @@ export function App() {
   }
 
   async function deleteTag(tag: UserTag) {
-    if (!window.confirm(`Delete tag ${tag.name}?`)) return;
+    if (!await confirmDialog(`Delete tag ${tag.name}?`)) return;
     setSaving(true);
     setError("");
     try {
@@ -4372,9 +4373,9 @@ export function App() {
   async function runLegacyImport() {
     if (!importPayload && !cellarTrackerCsvText) return;
     if (importMode === "replace_all") {
-      const firstConfirm = window.confirm("Questa operazione cancella prima tutti i vini e la wishlist della cantina attiva. Continuare?");
+      const firstConfirm = await confirmDialog("Questa operazione cancella prima tutti i vini e la wishlist della cantina attiva. Continuare?");
       if (!firstConfirm) return;
-      const secondConfirm = window.confirm("Conferma definitiva: sostituire completamente la cantina con il JSON selezionato?");
+      const secondConfirm = await confirmDialog("Conferma definitiva: sostituire completamente la cantina con il JSON selezionato?");
       if (!secondConfirm) return;
     }
     setSaving(true);
@@ -4402,9 +4403,9 @@ export function App() {
   }
 
   async function emptyCellar() {
-    const firstConfirm = window.confirm("Questa operazione cancella tutti i vini e tutta la wishlist della cantina attiva. Continuare?");
+    const firstConfirm = await confirmDialog("Questa operazione cancella tutti i vini e tutta la wishlist della cantina attiva. Continuare?");
     if (!firstConfirm) return;
-    const secondConfirm = window.confirm("Conferma definitiva: svuotare la cantina? L'operazione non è reversibile senza backup/export.");
+    const secondConfirm = await confirmDialog("Conferma definitiva: svuotare la cantina? L'operazione non è reversibile senza backup/export.");
     if (!secondConfirm) return;
     setSaving(true);
     setError("");
@@ -4448,7 +4449,7 @@ export function App() {
   }
 
   async function deleteWine(wine: Wine) {
-    if (!window.confirm(locale === "it" ? `Eliminare ${wine.name}?` : `Delete ${wine.name}?`)) return;
+    if (!await confirmDialog(locale === "it" ? `Eliminare ${wine.name}?` : `Delete ${wine.name}?`)) return;
     setSaving(true);
     setError("");
     try {
@@ -4467,7 +4468,7 @@ export function App() {
         try {
           const unlinked = await api<Array<{ id: string; filename: string }>>("/api/v1/imports/purchases/documents?unlinked_only=true");
           for (const document of unlinked.filter(item => attachedDocuments.some(previous => previous.id === item.id))) {
-            if (window.confirm(locale === "it"
+            if (await confirmDialog(locale === "it"
               ? `Il vino è stato eliminato. “${document.filename}” non è più collegato ad alcun vino. Vuoi eliminare definitivamente anche il documento? Se lo conservi, rimane nell’archivio documenti degli acquisti.`
               : `The wine was deleted. “${document.filename}” is no longer linked to any wine. Permanently delete the document too? If kept, it remains in the purchase document archive.`)) {
               await api<void>(`/api/v1/imports/purchases/${document.id}/document?only_unlinked=true`, { method: "DELETE" });
@@ -4483,7 +4484,7 @@ export function App() {
   }
 
   async function deleteWishlistItem(item: WishlistItem) {
-    if (!window.confirm(`Delete ${item.name} from wishlist?`)) return;
+    if (!await confirmDialog(`Delete ${item.name} from wishlist?`)) return;
     setError("");
     await api<void>(`/api/v1/wishlist/${item.id}`, { method: "DELETE" });
     setWishlistPortfolioStrategy(null);
@@ -7713,7 +7714,7 @@ export function App() {
   }
 
   async function createWishlistList() {
-    const name = window.prompt(t("wishlistListName"), "");
+    const name = await promptDialog(t("wishlistListName"), "");
     if (!name || !name.trim()) return;
     setSaving(true);
     setError("");
@@ -7733,7 +7734,7 @@ export function App() {
 
   async function renameWishlistList() {
     if (!selectedWishlistList) return;
-    const name = window.prompt(t("wishlistListName"), selectedWishlistList.name);
+    const name = await promptDialog(t("wishlistListName"), selectedWishlistList.name);
     if (!name || !name.trim() || name.trim() === selectedWishlistList.name) return;
     setSaving(true);
     setError("");
@@ -7752,7 +7753,7 @@ export function App() {
 
   async function deleteWishlistList() {
     if (!selectedWishlistList) return;
-    if (!window.confirm(`${t("deleteWishlistList")}: ${selectedWishlistList.name}\n\n${t("wishlistListDeleteHelp")}`)) return;
+    if (!await confirmDialog(`${t("deleteWishlistList")}: ${selectedWishlistList.name}\n\n${t("wishlistListDeleteHelp")}`)) return;
     setSaving(true);
     setError("");
     try {
@@ -12677,7 +12678,7 @@ export function App() {
                 data-wine-row-id={wine.id}
                 data-sommelier-wine-id={activeView === "cellar" && isSommelierSpotlightWine(wine) ? wine.id : undefined}
               >
-                <article className={`${selectedWineId === wine.id ? "wine-row selected" : "wine-row"}${isMobileViewport ? " wine-row--mobile" : ""}${activeView === "cellar" || (canAccessWinePhotos && wine.photo_thumbnail_url) ? " has-bottle-photo" : ""}${activeView === "cellar" && !(canAccessWinePhotos && wine.photo_thumbnail_url) ? " has-bottle-placeholder" : ""} tone-${wineTone(wine.type)}`} onClick={(event) => { if (!isInteractiveRowClick(event)) toggleSelectedWine(wine); }}>
+                <article className={`${selectedWineId === wine.id ? "wine-row selected" : "wine-row"}${isMobileViewport ? " wine-row--mobile" : ""}${activeView === "cellar" || (canAccessWinePhotos && wine.photo_thumbnail_url) ? " has-bottle-photo" : ""}${activeView === "cellar" && !(canAccessWinePhotos && wine.photo_thumbnail_url) ? " has-bottle-placeholder" : ""} tone-${wineTone(wine.type)}`} tabIndex={0} onClick={(event) => { if (!isInteractiveRowClick(event)) toggleSelectedWine(wine); }} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); toggleSelectedWine(wine); } }}>
                   {canAccessWinePhotos && wine.photo_thumbnail_url ? (
                     <img className="wine-row-bottle-photo" src={wine.photo_thumbnail_url} alt="" loading="lazy" />
                   ) : activeView === "cellar" ? (
@@ -12837,7 +12838,7 @@ export function App() {
               const sharedOfferValue = opportunity?.offer_id && (!item.offer_price || Number(opportunity.price) < Number(item.offer_price)) ? offerMoney(opportunity.price, opportunity.currency, locale) : "";
               return (
               <div className="list-item-block" key={item.id}>
-                <article className={`${selectedWishlistId === item.id ? "wine-row selected" : "wine-row"} wishlist-row${readyToBuy ? " wishlist-buy-row" : ""} tone-${wineTone(item.type)}`} onClick={(event) => { if (!isInteractiveRowClick(event)) toggleSelectedWishlistItem(item); }}>
+                <article className={`${selectedWishlistId === item.id ? "wine-row selected" : "wine-row"} wishlist-row${readyToBuy ? " wishlist-buy-row" : ""} tone-${wineTone(item.type)}`} tabIndex={0} onClick={(event) => { if (!isInteractiveRowClick(event)) toggleSelectedWishlistItem(item); }} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); toggleSelectedWishlistItem(item); } }}>
                   <div className="wine-row-main">
                     <h3>
                       <i className={`wine-dot tone-${wineTone(item.type)}`} />

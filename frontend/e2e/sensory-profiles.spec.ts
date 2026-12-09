@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { answerAppDialog } from "./fixtures/app";
 
 function completedBatch(processed: number, resolved: number, skipped = 0, ai_generated = 0) {
   return { id: "sensory-batch-test", scope: "cellar", status: "completed", issue: "", total: processed, processed, resolved, skipped, ai_generated, failed: 0 };
@@ -357,8 +358,8 @@ test("AI actions send opt-in and show single-wine errors", async ({ page }, test
   await page.getByText("Approvazione dell’intero catalogo", { exact: true }).click();
   await expect(page.getByRole("button", { name: "Approfondisci con Astra" })).toHaveCount(0);
   await expect(page.getByText(/Le nuove ricerche sensoriali a pagamento sono sospese/)).toBeVisible();
-  page.on("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Approva tutti da validare" }).click();
+  await answerAppDialog(page);
   await expect(page.getByText("Approvazione completata", { exact: true })).toBeVisible();
   expect(approved).toBe(true);
   await page.getByText("Profili vino (1)", { exact: true }).click();
