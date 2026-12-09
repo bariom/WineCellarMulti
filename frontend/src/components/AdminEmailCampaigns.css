@@ -64,7 +64,7 @@
 .email-history li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-card); }
 .email-history small { color: var(--text-muted); }
 
-@media (max-width: 600px) {
+@media (max-width: 620px) {
   .email-image-block, .email-button-block { grid-template-columns: minmax(0, 1fr); }
   .email-image-block > img, .email-image-missing { grid-row: auto; width: 100%; height: 140px; }
   .email-preview-frame { height: 520px; }

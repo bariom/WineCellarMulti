@@ -14,7 +14,7 @@
 .wine-lots-fields .detail-grid { margin-bottom: 16px; }
 .wine-lots-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 16px; }
 .wine-lots-actions button { min-height: 44px; }
-@media (max-width: 600px) {
+@media (max-width: 620px) {
   .wine-lots-heading { align-items: flex-start; gap: 12px; }
   .wine-lots-heading button { width: 100%; }
   .wine-lots-fields { padding: 12px; }

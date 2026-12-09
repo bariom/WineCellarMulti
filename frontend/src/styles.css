@@ -1288,7 +1288,7 @@ summary:focus-visible {
   gap: 10px;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 620px) {
   .authenticated-app-shell .wine-tone-groups .wine-grouping-header {
     align-items: flex-start;
   }
@@ -4843,7 +4843,7 @@ textarea {
   line-height: 1.45;
 }
 
-@container (max-width: 460px) {
+@container (max-width: 480px) {
   .ownership-edit-row {
     grid-template-columns: 1fr;
   }
@@ -11864,7 +11864,7 @@ button.stat-card:hover {
   white-space: nowrap;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 620px) {
   .external-tasting-card {
     align-items: start;
     flex-direction: column;
@@ -12013,7 +12013,7 @@ button.stat-card:hover {
   font-size: var(--text-xs);
 }
 
-@media (max-width: 500px) {
+@media (max-width: 480px) {
   .value-history-navigation {
     align-items: stretch;
   }
@@ -12204,7 +12204,7 @@ button.stat-card:hover {
   min-height: 176px;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 620px) {
   .restaurant-wine-sales-history {
     padding: 12px;
   }
@@ -13837,7 +13837,7 @@ textarea {
 
 }
 
-@media (max-width: 520px) {
+@media (max-width: 620px) {
   .form-row {
     grid-template-columns: 1fr;
   }
@@ -15076,7 +15076,7 @@ textarea {
   color: var(--text);
 }
 
-@media (max-width: 980px) and (min-width: 521px) {
+@media (max-width: 980px) and (min-width: 621px) {
   .session-pill > strong {
     min-width: 132px;
   }
@@ -16945,7 +16945,7 @@ textarea:hover {
   margin-left: auto;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 620px) {
   .hero-kpi--value {
     grid-template-columns: minmax(0, 1fr) 132px;
   }
@@ -16987,7 +16987,7 @@ textarea:hover {
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 620px) {
   .side-panel-actions {
     top: 52px;
   }
@@ -18436,7 +18436,7 @@ tbody tr:hover {
   background: var(--primary);
 }
 
-@media (max-width: 520px) {
+@media (max-width: 620px) {
   .notification-tabs {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 3px;
@@ -19194,7 +19194,7 @@ tbody tr:hover {
 
 }
 
-@container (max-width: 460px) {
+@container (max-width: 480px) {
   .coownership-agreement-card {
     margin-top: 0.75rem;
   }
@@ -19662,7 +19662,7 @@ tbody tr:hover {
 .detail-photo-suggestion small { color: var(--text-muted); font-size: var(--text-xs); line-height: 1.25; }
 .detail-photo-suggestion-actions { display: flex; align-items: center; gap: 6px; }
 
-@media (max-width: 560px) {
+@media (max-width: 620px) {
   .detail-photo-suggestion { grid-template-columns: 38px minmax(0, 1fr); }
   .detail-photo-suggestion > img { width: 38px; height: 46px; }
   .detail-photo-suggestion-actions { grid-column: 1 / -1; justify-content: flex-end; }
@@ -19798,7 +19798,7 @@ details[open] > .wine-detail-structured-summary::after { content: "−"; }
 .wine-strategy-editor { display: grid; gap: 12px; }
 .wine-strategy-editor .consume-help { margin: 0; }
 
-@media (max-width: 560px) {
+@media (max-width: 620px) {
   .wine-detail-quick-actions { align-items: stretch; flex-direction: column; }
   .wine-detail-quick-actions > div:last-child { display: grid; grid-template-columns: 1fr; justify-content: stretch; width: 100%; }
   .wine-detail-quick-actions button { width: 100%; }
@@ -21725,7 +21725,7 @@ body,
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 620px) {
   .collection-filter-dock--cellar {
     /* The workspace grid already contributes part of the navigation offset.
        Keep only the remainder so the two sticky surfaces nearly touch. */
@@ -21736,7 +21736,7 @@ body,
 /* Tablet keeps account controls compact so the cellar selector cannot force the
    top bar outside the viewport. The selector remains fully usable: the cellar
    icon is its visible trigger and the native select sits over it. */
-@media (min-width: 521px) and (max-width: 1099px) {
+@media (min-width: 621px) and (max-width: 1099px) {
   .authenticated-app-shell .topbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -24208,7 +24208,7 @@ body,
   }
 }
 
-@container cellar-wine-list (max-width: 540px) {
+@container cellar-wine-list (max-width: 620px) {
   .operational-workspace .wine-row:not(.wishlist-row),
   .operational-workspace .wine-row:not(.wishlist-row).has-bottle-photo {
     grid-template-columns: minmax(0, 1fr);
@@ -25546,7 +25546,7 @@ body,
   }
 
 }
- .ai-pack-upgrade-notice{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 0 1rem;padding:1rem 1.15rem;border:1px solid #c89c42;border-radius:1rem;background:#fff8e8}.ai-pack-upgrade-notice>div{display:grid;gap:.2rem}.ai-pack-upgrade-notice span{font-size:var(--text-xs);font-weight:900;letter-spacing:.08em;color:#9a6c14}.ai-pack-upgrade-notice strong{font-size:1rem}.ai-pack-upgrade-notice p{margin:0;max-width:46rem;color:var(--muted);font-size:var(--text-sm);line-height:1.4}.ai-pack-upgrade-notice>.ai-pack-upgrade-actions{display:flex;flex:0 0 auto;align-items:center;gap:.4rem}.ai-pack-upgrade-notice button{white-space:nowrap}.ai-pack-upgrade-dismiss{display:grid;place-items:center;width:2rem;min-width:2rem;height:2rem;padding:0;border:0;background:transparent;color:var(--muted);font-size:1.3rem}.ai-pack-upgrade-dismiss:hover{background:var(--surface);color:var(--text)}.ai-pack-upgrade-notice.compact{padding:.65rem .8rem;border-color:var(--border);border-radius:.75rem;background:var(--surface-soft)}.ai-pack-upgrade-notice.compact p{font-size:var(--text-xs)}.ai-pack-upgrade-notice.compact strong{font-size:var(--text-sm)}.ai-pack-upgrade-notice.compact span{font-size:var(--text-xs)}@media(max-width:600px){.ai-pack-upgrade-notice{align-items:stretch;flex-direction:column}.ai-pack-upgrade-notice>.ai-pack-upgrade-actions{width:100%}.ai-pack-upgrade-notice button{width:100%}.ai-pack-upgrade-dismiss{width:2.5rem!important}}
+ .ai-pack-upgrade-notice{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 0 1rem;padding:1rem 1.15rem;border:1px solid #c89c42;border-radius:1rem;background:#fff8e8}.ai-pack-upgrade-notice>div{display:grid;gap:.2rem}.ai-pack-upgrade-notice span{font-size:var(--text-xs);font-weight:900;letter-spacing:.08em;color:#9a6c14}.ai-pack-upgrade-notice strong{font-size:1rem}.ai-pack-upgrade-notice p{margin:0;max-width:46rem;color:var(--muted);font-size:var(--text-sm);line-height:1.4}.ai-pack-upgrade-notice>.ai-pack-upgrade-actions{display:flex;flex:0 0 auto;align-items:center;gap:.4rem}.ai-pack-upgrade-notice button{white-space:nowrap}.ai-pack-upgrade-dismiss{display:grid;place-items:center;width:2rem;min-width:2rem;height:2rem;padding:0;border:0;background:transparent;color:var(--muted);font-size:1.3rem}.ai-pack-upgrade-dismiss:hover{background:var(--surface);color:var(--text)}.ai-pack-upgrade-notice.compact{padding:.65rem .8rem;border-color:var(--border);border-radius:.75rem;background:var(--surface-soft)}.ai-pack-upgrade-notice.compact p{font-size:var(--text-xs)}.ai-pack-upgrade-notice.compact strong{font-size:var(--text-sm)}.ai-pack-upgrade-notice.compact span{font-size:var(--text-xs)}@media(max-width: 620px){.ai-pack-upgrade-notice{align-items:stretch;flex-direction:column}.ai-pack-upgrade-notice>.ai-pack-upgrade-actions{width:100%}.ai-pack-upgrade-notice button{width:100%}.ai-pack-upgrade-dismiss{width:2.5rem!important}}
 
 /* Premium visual pilot: editorial hierarchy without changing application flows. */
 .home-dashboard .hero-panel {
@@ -26903,7 +26903,7 @@ body,
   height: 320px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 620px) {
   .taste-preferences-grid article { padding: 16px; }
   .taste-profile-preferences .taste-profile-world-map .wine-geography-leaflet { height: 240px; }
 }
@@ -28097,7 +28097,7 @@ body,
 @media (max-width: 420px) {
   .session-pill .demo-create-cellar { padding: 6px 12px; font-size: var(--text-xs); }
 }
-@media (max-width: 520px) {
+@media (max-width: 620px) {
   .session-pill .demo-create-cellar .demo-create-free { display: none; }
 }
 

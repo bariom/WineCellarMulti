@@ -18,7 +18,7 @@
   max-width: min(320px, 100%);
   min-height: 44px;
 }
-@media (max-width: 600px) {
+@media (max-width: 620px) {
   .wishlist-destination-picker { display: grid; }
   .wishlist-destination-picker select { width: 100%; max-width: none; }
 }

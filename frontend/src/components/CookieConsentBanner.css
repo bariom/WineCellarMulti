@@ -96,7 +96,7 @@
   background: var(--secondary, #e3e9e2);
 }
 
-@media (max-width: 520px) {
+@media (max-width: 620px) {
   .cookie-consent-banner {
     right: 10px;
     bottom: 10px;

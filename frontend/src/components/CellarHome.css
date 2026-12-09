@@ -351,7 +351,7 @@
   .cellar-home-edition .view-tabs-navigation > button:hover { color: var(--text); background: color-mix(in srgb, var(--primary) 5%, transparent); }
 }
 
-@media (min-width: 600px) and (max-width: 900px) {
+@media (min-width: 621px) and (max-width: 900px) {
   .cellar-home-edition .collector-mobile-highlights .collector-photo-rail { grid-auto-columns: 80%; }
   .cellar-home-edition .collector-mobile-arrivals .collector-photo-rail { grid-auto-columns: 30%; }
   .cellar-home-edition .collector-mobile-highlights .cellar-featured-wine > .key-position-bottle-visual { height: 280px; }

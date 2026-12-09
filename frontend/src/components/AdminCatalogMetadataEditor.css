@@ -9,4 +9,4 @@
 .admin-catalog-metadata-fields input, .admin-catalog-metadata-fields select { min-height: 44px; }
 .admin-catalog-grapes { grid-column: 1 / -1; }
 .admin-catalog-metadata form > button { justify-self: start; min-height: 44px; }
-@media (max-width: 600px) { .admin-catalog-metadata-fields { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 620px) { .admin-catalog-metadata-fields { grid-template-columns: minmax(0, 1fr); } }

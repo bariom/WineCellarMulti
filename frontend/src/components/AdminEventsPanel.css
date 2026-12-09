@@ -31,6 +31,6 @@
 .admin-event-config { margin: 0; font-size: var(--text-xs); line-height: 1.5; color: var(--text-muted); overflow-wrap: anywhere; }
 .admin-event-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .admin-event-actions a.secondary { display: inline-flex; align-items: center; text-decoration: none; }
-@media (max-width: 600px) {
+@media (max-width: 620px) {
   .admin-event { grid-template-columns: minmax(0, 1fr); }
 }

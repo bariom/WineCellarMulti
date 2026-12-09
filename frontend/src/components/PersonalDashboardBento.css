@@ -17,12 +17,12 @@
 .personal-dashboard .personal-widget-full { grid-column: 1 / -1; }
 
 /* Tablets and unfolded phones: thirds pair up, everything else takes the row. */
-@media (max-width: 1000px) {
+@media (max-width: 1023px) {
   .personal-dashboard .personal-widget-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .personal-dashboard :is(.personal-widget, .personal-widget-half, .personal-widget-two_thirds, .personal-widget-full) { grid-column: 1 / -1; }
   .personal-dashboard .personal-widget-third { grid-column: span 1; }
 }
-@media (max-width: 600px) {
+@media (max-width: 620px) {
   .personal-dashboard .personal-widget-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .personal-dashboard .personal-widget-third { grid-column: 1 / -1; }
 }

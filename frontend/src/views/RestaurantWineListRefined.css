@@ -42,7 +42,7 @@
   overflow-wrap: break-word;
 }
 
-@container (max-width: 520px) {
+@container (max-width: 620px) {
   .restaurant-wine-list-recommendation-head {
     align-items: start;
   }

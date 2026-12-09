@@ -159,7 +159,7 @@
 @keyframes wishlist-live-pulse { 50% { opacity: .35; transform: scale(.72); } }
 @keyframes wishlist-reticle-pulse { 50% { opacity: .62; } }
 
-@media (max-width: 540px) {
+@media (max-width: 620px) {
   .wishlist-live-scan-layer { padding: 0; }
   .wishlist-live-scan-modal { width: 100%; min-height: 100dvh; max-height: 100dvh; grid-template-rows: auto minmax(0, 1fr) auto; padding: 12px; overflow: hidden; border: 0; border-radius: 0; }
   .wishlist-live-scan-stage { min-height: 0; height: auto; }
