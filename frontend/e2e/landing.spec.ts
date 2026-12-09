@@ -5,13 +5,16 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/v1/public-config", route => route.fulfill({ json: { free_tier_label_limit: 23 } }));
   await page.addInitScript(() => localStorage.setItem("vinaris.cookie-consent", JSON.stringify({ marketing: false, analytics: false, updatedAt: "2026-09-23T00:00:00Z" })));
   // The updates panel emerges while scrolling; most tests start with it dismissed so the page is stable.
-  await page.addInitScript(() => localStorage.setItem("vinaris.landing-news", JSON.stringify({ dismissedFor: "9999-12" })));
+  // Init scripts rerun on reload: seed only on the first load so a test's own dismissal survives it.
+  await page.addInitScript(() => { if (!sessionStorage.getItem("e2e.news-seeded")) { sessionStorage.setItem("e2e.news-seeded", "1"); localStorage.setItem("vinaris.landing-news", JSON.stringify({ dismissedFor: "9999-12" })); } });
 });
 
 for (const locale of ["it", "en"] as const) {
   test(`${locale}: updates emerge as a dismissible panel and can be reopened`, async ({ page }, testInfo) => {
+    // Walks six slides at five viewports (~35s alone): too close to 60s under parallel load.
+    test.slow();
     // This test starts with the updates not yet dismissed.
-    await page.addInitScript(() => localStorage.removeItem("vinaris.landing-news"));
+    await page.addInitScript(() => { if (!sessionStorage.getItem("e2e.news-reset")) { sessionStorage.setItem("e2e.news-reset", "1"); localStorage.removeItem("vinaris.landing-news"); } });
     await page.goto(`/?lang=${locale}`);
     const title = locale === "it" ? "Meno gestione. Più piacere di collezionare." : "Less admin. More joy in collecting.";
     const news = page.getByRole("region", { name: title });
