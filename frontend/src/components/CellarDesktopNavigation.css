@@ -168,7 +168,7 @@
     box-shadow: none;
     color: var(--text-muted);
     font: 600 .86rem/1 var(--font-ui);
-    transition: background-color .18s ease, color .18s ease;
+    transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
   }
   :root .app-shell.authenticated-app-shell .view-tabs-navigation > button.view-tab .app-icon {
     display: inline-grid;

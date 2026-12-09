@@ -1126,7 +1126,7 @@ summary:focus-visible {
   font-size: var(--title-md);
   line-height: 1;
   transform: translateY(-50%);
-  transition: transform 160ms ease, color 160ms ease;
+  transition: transform var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 
 .cellar-settings-section[open] > summary::after,
@@ -2440,7 +2440,7 @@ summary:focus-visible {
   font-size: 0.9rem;
   content: "▾";
   transform: translateY(-50%) rotate(-90deg);
-  transition: transform 160ms ease, color 160ms ease;
+  transition: transform var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 
 .support-panel[open] summary::after,
@@ -4246,7 +4246,7 @@ textarea {
   font-size: 1.8rem;
   line-height: 1;
   transform: rotate(0deg);
-  transition: transform 0.18s ease;
+  transition: transform var(--dur-fast) ease;
 }
 
 .wine-tone-group.open .wine-tone-group-chevron {
@@ -6889,7 +6889,7 @@ button.balance-indicator:focus-visible {
   height: 7px;
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--text-muted) 34%, transparent);
-  transition: transform 120ms ease, background 120ms ease;
+  transition: transform var(--dur-tap) ease, background var(--dur-tap) ease;
 }
 
 .dashboard-dots button.active::before {
@@ -6929,7 +6929,7 @@ button.balance-indicator:focus-visible {
   gap: 0;
   border-color: color-mix(in srgb, var(--primary) 36%, var(--border));
   background: color-mix(in srgb, var(--surface) 88%, var(--surface-muted));
-  transition: border-color 0.2s ease, box-shadow 0.24s ease, transform 0.2s ease;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-base) ease, transform var(--dur-fast) ease;
 }
 
 .key-position-card:hover {
@@ -6975,7 +6975,7 @@ button.balance-indicator:focus-visible {
   pointer-events: none;
   opacity: 0;
   transform: translateY(-50%);
-  transition: opacity 0.18s ease;
+  transition: opacity var(--dur-fast) ease;
 }
 
 .key-position-card:hover .key-position-nav,
@@ -7947,7 +7947,7 @@ button.balance-indicator:focus-visible {
   text-align: left;
   opacity: 0;
   pointer-events: none;
-  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+  transition: transform var(--dur-slow) cubic-bezier(0.22, 1, 0.36, 1), opacity var(--dur-base) ease;
   will-change: transform;
 }
 
@@ -7961,7 +7961,7 @@ button.balance-indicator:focus-visible {
   opacity: 1;
   pointer-events: auto;
   transform: none !important;
-  transition: border-color 160ms ease, background 160ms ease, box-shadow 180ms ease;
+  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
   will-change: auto;
 }
 
@@ -9375,7 +9375,7 @@ button.balance-indicator:focus-visible {
   stroke: var(--primary);
   stroke-width: 0.85;
   cursor: default;
-  transition: r 0.16s ease, stroke-width 0.16s ease;
+  transition: r var(--dur-fast) ease, stroke-width var(--dur-fast) ease;
 }
 
 .regional-radar-node:hover,
@@ -10067,7 +10067,7 @@ button.balance-indicator:focus-visible {
   text-align: left;
   position: relative;
   overflow: hidden;
-  transition: border-color 0.18s ease, box-shadow 0.22s ease, transform 0.18s ease, background 0.18s ease;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-base) ease, transform var(--dur-fast) ease, background var(--dur-fast) ease;
 }
 
 button.stat-card {
@@ -10172,7 +10172,7 @@ button.stat-card:hover {
   border: 0;
   box-shadow: inset 0 0 0 1px var(--border);
   cursor: pointer;
-  transition: transform 0.18s ease, box-shadow 0.2s ease;
+  transition: transform var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
 .breakdown-donut:hover,
@@ -10365,10 +10365,10 @@ button.stat-card:hover {
     inset 0 1px 0 color-mix(in srgb, var(--collector-sheen) 88%, transparent),
     0 12px 28px color-mix(in srgb, var(--collector-depth) 100%, transparent);
   transition:
-    border-color 0.18s ease,
-    box-shadow 0.22s ease,
-    transform 0.18s ease,
-    background 0.18s ease;
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-base) ease,
+    transform var(--dur-fast) ease,
+    background var(--dur-fast) ease;
   column-gap: 18px;
   row-gap: 10px;
 }
@@ -11350,7 +11350,7 @@ button.stat-card:hover {
   border-right: 2px solid color-mix(in srgb, var(--collector-edge) 84%, var(--text));
   border-bottom: 2px solid color-mix(in srgb, var(--collector-edge) 84%, var(--text));
   transform: rotate(45deg);
-  transition: transform 0.18s ease;
+  transition: transform var(--dur-fast) ease;
 }
 
 .wishlist-strategy-preview {
@@ -12727,7 +12727,7 @@ button.stat-card:hover {
   line-height: 1;
   content: "›";
   transform: translateY(-50%) rotate(90deg);
-  transition: transform 160ms ease;
+  transition: transform var(--dur-fast) ease;
 }
 
 .tasting-sommelier-feedback[open] .tasting-sommelier-feedback-head::after {
@@ -14842,7 +14842,7 @@ textarea {
   opacity: 0;
   pointer-events: none;
   transform: translateY(-.2rem);
-  transition: opacity 150ms ease, transform 150ms ease;
+  transition: opacity var(--dur-fast) ease, transform var(--dur-fast) ease;
 }
 
 .tier-badge-wrap:hover .tier-tooltip,
@@ -14909,7 +14909,7 @@ textarea {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--surface-muted) 68%, var(--surface));
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--collector-sheen) 64%, transparent);
-  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
 .view-tabs-quick-search:focus-within {
@@ -15024,7 +15024,7 @@ textarea {
   background: transparent;
   color: var(--text-muted);
   font-weight: 800;
-  transition: transform 160ms ease, box-shadow 180ms ease, border-color 180ms ease, background 180ms ease;
+  transition: transform var(--dur-fast) ease, box-shadow var(--dur-fast) ease, border-color var(--dur-fast) ease, background var(--dur-fast) ease;
 }
 
 .view-tabs button {
@@ -15478,12 +15478,12 @@ summary,
 .export-option,
 .action-icon {
   transition:
-    background 160ms ease,
-    border-color 160ms ease,
-    box-shadow 180ms ease,
-    color 160ms ease,
-    opacity 160ms ease,
-    transform 160ms ease;
+    background var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    opacity var(--dur-fast) ease,
+    transform var(--dur-fast) ease;
 }
 
 button:not(:disabled):active {
@@ -15828,7 +15828,7 @@ textarea:hover {
     linear-gradient(180deg, color-mix(in srgb, var(--collector-sheen) 20%, transparent), transparent 54%),
     color-mix(in srgb, var(--surface-raised) 96%, var(--surface-muted));
   box-shadow: none;
-  transition: border-color 0.18s ease, box-shadow 0.22s ease, transform 0.18s ease, background 0.18s ease;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-base) ease, transform var(--dur-fast) ease, background var(--dur-fast) ease;
 }
 
 .cellar-kpi-card:hover,
@@ -15978,7 +15978,7 @@ textarea:hover {
   border-right: 1px solid color-mix(in srgb, var(--surface) 58%, transparent);
   border-radius: 0;
   cursor: pointer;
-  transition: filter 0.16s ease, transform 0.16s ease;
+  transition: filter var(--dur-fast) ease, transform var(--dur-fast) ease;
 }
 
 .stacked-progress-segment:hover,
@@ -16006,7 +16006,7 @@ textarea:hover {
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease;
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 
 .stacked-legend button:hover,
@@ -16115,7 +16115,7 @@ textarea:hover {
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.16s ease, background 0.16s ease;
+  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease;
 }
 
 .collection-health-list button:hover,
@@ -17357,7 +17357,7 @@ button {
   background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 91%, white 9%), var(--primary));
   box-shadow: 0 7px 16px color-mix(in srgb, var(--primary) 18%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   font-weight: 720;
-  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease, background 150ms ease, opacity 150ms ease;
+  transition: transform var(--dur-fast) ease, border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, background var(--dur-fast) ease, opacity var(--dur-fast) ease;
 }
 
 button.secondary {
@@ -17399,7 +17399,7 @@ textarea {
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--surface) 92%, var(--surface-muted));
   box-shadow: inset 0 1px 2px color-mix(in srgb, var(--collector-depth) 26%, transparent);
-  transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, background var(--dur-fast) ease;
 }
 
 textarea {
@@ -17792,7 +17792,7 @@ th {
 }
 
 tbody tr {
-  transition: background 140ms ease;
+  transition: background var(--dur-fast) ease;
 }
 
 tbody tr:hover {
@@ -18175,7 +18175,7 @@ tbody tr:hover {
   font-size: 0.9rem;
   content: "▾";
   transform: translateY(-50%) rotate(-90deg);
-  transition: transform 160ms ease, color 160ms ease;
+  transition: transform var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 
 .coownership-panel[open] > summary::after {
@@ -19432,7 +19432,7 @@ tbody tr:hover {
   left: 17px;
   width: 62px;
   height: 104px;
-  transition: transform 0.2s ease, filter 0.2s ease;
+  transition: transform var(--dur-fast) ease, filter var(--dur-fast) ease;
 }
 
 .operational-workspace .wine-row.has-bottle-photo .wine-row-main {
@@ -20304,7 +20304,7 @@ details[open] > .wine-detail-structured-summary::after { content: "−"; }
   background: linear-gradient(135deg, color-mix(in srgb, var(--key-card-surface) 92%, var(--surface)) 0%, var(--key-card-surface) 100%);
   box-shadow: 0 18px 42px color-mix(in srgb, var(--collector-depth) 42%, transparent);
   container-type: inline-size;
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
 .key-position-card::after { display: none; }
@@ -20996,7 +20996,7 @@ body,
     color-mix(in srgb, var(--surface-muted) 72%, var(--surface));
   text-align: left;
   cursor: pointer;
-  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  transition: transform var(--dur-fast) ease, border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
 .top-value-showcase-item:hover,
@@ -21166,7 +21166,7 @@ body,
 .portfolio-value-insights button {
   color: var(--text);
   cursor: pointer;
-  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease, transform var(--dur-fast) ease;
 }
 
 .portfolio-value-insights button:hover,
@@ -21219,7 +21219,7 @@ body,
   stroke-width: 18;
   stroke-linecap: round;
   cursor: pointer;
-  transition: stroke-width 0.2s ease, filter 0.2s ease, opacity 0.2s ease;
+  transition: stroke-width var(--dur-fast) ease, filter var(--dur-fast) ease, opacity var(--dur-fast) ease;
 }
 
 .wine-value-constellation-plot svg circle:not(.wine-value-constellation-track):not(.active) {
@@ -28047,7 +28047,7 @@ body,
 .full-backup-status { flex: 1 1 220px; min-width: 0; margin: 0; color: var(--text-muted); font-size: .8rem; line-height: 1.45; overflow-wrap: anywhere; }
 .full-backup-status:empty { display: none; }
 .full-backup-progress { height: 6px; overflow: hidden; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
-.full-backup-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, var(--primary)), var(--accent)); transition: width .2s ease; }
+.full-backup-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, var(--primary)), var(--accent)); transition: width var(--dur-fast) ease; }
 .full-backup-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; margin: 0; }
 .full-backup-meta > div { min-width: 0; }
 .full-backup-meta dt { color: var(--text-muted); font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
@@ -28069,7 +28069,7 @@ body,
 .data-json-export { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .data-json-export > summary { display: flex; flex-direction: column; gap: 2px; min-height: 44px; padding: 12px 40px 12px 16px; position: relative; cursor: pointer; list-style: none; justify-content: center; }
 .data-json-export > summary::-webkit-details-marker { display: none; }
-.data-json-export > summary::after { content: ""; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px; border-right: 2px solid var(--text-muted); border-bottom: 2px solid var(--text-muted); transform: translateY(-70%) rotate(45deg); transition: transform .2s ease; }
+.data-json-export > summary::after { content: ""; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px; border-right: 2px solid var(--text-muted); border-bottom: 2px solid var(--text-muted); transform: translateY(-70%) rotate(45deg); transition: transform var(--dur-fast) ease; }
 .data-json-export[open] > summary::after { transform: translateY(-30%) rotate(-135deg); }
 .data-json-export > summary span { font-weight: 700; font-size: .92rem; }
 .data-json-export > summary small { color: var(--text-muted); font-size: .78rem; line-height: 1.4; }

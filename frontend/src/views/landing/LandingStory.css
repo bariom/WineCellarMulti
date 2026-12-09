@@ -261,7 +261,7 @@
 .marketing-site .story-hero .marketing-button.marketing-demo-cta:hover { background: rgba(226, 200, 134, .22); }
 .marketing-site .story-hero .marketing-demo-cta .marketing-play-mark { width: 22px; height: 22px; padding: 5px 4px 5px 6px; border-radius: 50%; color: var(--story-deep, #10241d); background: #e2c886; }
 .story-phone-wrap { position: relative; justify-self: center; max-width: 100%; margin-bottom: 16px; cursor: pointer; }
-.story-phone-wrap .story-phone { transition: transform .25s ease, box-shadow .25s ease; }
+.story-phone-wrap .story-phone { transition: transform var(--dur-base) ease, box-shadow var(--dur-base) ease; }
 .story-phone-wrap:hover .story-phone { transform: translateY(-4px); box-shadow: 0 48px 90px -30px rgba(0, 0, 0, .7); }
 .story-phone-open { position: absolute; bottom: -21px; left: 50%; display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 18px; transform: translateX(-50%); border: 0; border-radius: var(--radius-pill); color: var(--story-deep, #10241d); background: #e2c886; box-shadow: 0 12px 28px -10px rgba(0, 0, 0, .55); font: 600 .86rem/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
 .story-phone-open svg { width: 12px; height: 12px; fill: currentColor; }

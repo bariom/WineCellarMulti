@@ -37,7 +37,7 @@
   border-radius: 22px;
   background: var(--surface);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--collector-depth, #192c20) 6%, transparent);
-  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+  transition: border-color var(--dur-base) ease, box-shadow var(--dur-base) ease, transform var(--dur-base) ease;
 }
 /* A thin gold light along the top edge, the only ornament left. */
 .personal-dashboard .dashboard-summary::before {
@@ -65,7 +65,7 @@
 
 .personal-dashboard .dashboard-summary > footer { border-top-color: var(--tile-rule); padding-top: 8px; }
 .personal-dashboard .dashboard-summary .summary-explore { padding: 6px 0; font-size: .86rem; font-weight: 650; }
-.personal-dashboard .summary-explore > span { transition: transform .2s ease; }
+.personal-dashboard .summary-explore > span { transition: transform var(--dur-fast) ease; }
 .personal-dashboard .summary-explore:hover > span { transform: translate(2px, -2px); }
 
 /* ---- Headline numbers ------------------------------------------------------ */
@@ -82,7 +82,7 @@
 .personal-dashboard .summary-numbers span { font-size: var(--text-xs); letter-spacing: .02em; }
 
 /* Bottles: no halo, a quiet lift on hover. */
-.personal-dashboard .dashboard-summary .summary-bottle { background: none; transition: background-color .2s ease, transform .2s ease; }
+.personal-dashboard .dashboard-summary .summary-bottle { background: none; transition: background-color var(--dur-fast) ease, transform var(--dur-fast) ease; }
 .personal-dashboard .dashboard-summary .summary-bottle:hover { background-color: color-mix(in srgb, var(--accent) 7%, transparent); transform: translateY(-2px); }
 .personal-dashboard .dashboard-summary .summary-bottles-single .summary-bottle { grid-template-columns: 64px minmax(0, 1fr); align-items: center; }
 .personal-dashboard .summary-bottles-single .key-position-bottle-visual { width: 56px; height: 120px; }
@@ -92,7 +92,7 @@
 .personal-dashboard .today-in-cellar-card {
   padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none;
   border-left: 1px solid var(--tile-rule, var(--border));
-  transition: background-color .2s ease;
+  transition: background-color var(--dur-fast) ease;
 }
 .personal-dashboard .today-in-cellar-card:first-child { border-left: 0; padding-left: 0; }
 .personal-dashboard .today-in-cellar-card::before { display: none; }
@@ -111,7 +111,7 @@
 /* ---- Handles appear when they are useful ----------------------------------- */
 .personal-dashboard .personal-widget-direct-handle {
   top: 14px; right: 14px; border: 0; background: transparent; box-shadow: none;
-  color: var(--text-muted); opacity: .35; transition: opacity .2s ease, background-color .2s ease;
+  color: var(--text-muted); opacity: .35; transition: opacity var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
 .personal-dashboard .personal-widget:hover .personal-widget-direct-handle,
 .personal-dashboard .personal-widget-direct-handle:focus-visible,

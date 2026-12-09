@@ -346,7 +346,7 @@
   .cellar-home-edition .cellar-home-stat { padding: 18px; gap: 10px; }
 }
 @media (prefers-reduced-motion: no-preference) and (min-width: 901px) {
-  .cellar-home-edition .collector-wine-stage .key-position-bottle-visual img { transition: transform 180ms ease; }
+  .cellar-home-edition .collector-wine-stage .key-position-bottle-visual img { transition: transform var(--dur-fast) ease; }
   .cellar-home-edition .collector-wine-stage button:hover .key-position-bottle-visual img { transform: translateY(-3px); }
   .cellar-home-edition .view-tabs-navigation > button:hover { color: var(--text); background: color-mix(in srgb, var(--primary) 5%, transparent); }
 }

@@ -131,7 +131,7 @@
 .collector-maturity-compact .collector-maturity-instrument { height: 4px; }
 .collector-maturity-unavailable { font-weight: 400; font-size: .8rem; }
 @media (prefers-reduced-motion: no-preference) {
-  .home-dashboard-editorial .key-position-bottle-visual img { transition: transform .55s ease; }
+  .home-dashboard-editorial .key-position-bottle-visual img { transition: transform var(--dur-hero) ease; }
   .home-dashboard-editorial button:hover > .key-position-bottle-visual img { transform: translateY(-4px); }
   .home-dashboard-editorial .collector-ready-copy { animation: collector-reveal .4s ease both; }
   @keyframes collector-reveal { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }

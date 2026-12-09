@@ -24,7 +24,7 @@
   padding: 20px; min-height: 0; text-align: left; color: var(--text); font: inherit; cursor: pointer;
   border: 1px solid var(--border); border-radius: var(--radius-card, 18px);
   background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%), var(--surface-raised, var(--surface));
-  box-shadow: 0 6px 18px #192c2012; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  box-shadow: 0 6px 18px #192c2012; transition: transform var(--dur-fast) ease, box-shadow var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
 .event-welcome-card:hover, .event-welcome-card:focus-visible { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); box-shadow: 0 12px 28px #192c201f; }
 .event-welcome-features.count-1 .event-welcome-card { grid-template-columns: 64px minmax(0, 1fr); padding: 26px; }

@@ -39,7 +39,7 @@
   font-size: var(--text-xs);
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.14s ease;
+  transition: opacity var(--dur-fast) ease;
 }
 
 .time-series-tooltip strong { color: var(--text); font-size: 0.78rem; }

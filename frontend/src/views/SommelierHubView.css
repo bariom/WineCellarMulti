@@ -32,7 +32,7 @@
   color: var(--text);
   text-align: left;
   white-space: normal;
-  transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+  transition: border-color var(--dur-fast) ease, transform var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 .sommelier-hub-card:hover, .sommelier-hub-card:focus-visible {
   border-color: color-mix(in srgb, #e6c27a 65%, var(--border));

@@ -22,7 +22,7 @@
 .memory-book::backdrop { background: color-mix(in srgb, var(--page) 85%, #000); backdrop-filter: blur(6px); }
 .memory-book-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .memory-book-top > span { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-display); font-size: .85rem; font-style: italic; color: var(--memory-wine); }
-.memory-book button { min-height: 44px; min-width: 44px; border: 1px solid var(--memory-line); border-radius: var(--radius-control); background: var(--surface-raised); color: var(--memory-wine); font-size: .8rem; font-weight: 500; box-shadow: none; transition: background .15s, border-color .15s; }
+.memory-book button { min-height: 44px; min-width: 44px; border: 1px solid var(--memory-line); border-radius: var(--radius-control); background: var(--surface-raised); color: var(--memory-wine); font-size: .8rem; font-weight: 500; box-shadow: none; transition: background var(--dur-fast), border-color var(--dur-fast); }
 .memory-book button:hover:not(:disabled) { background: var(--surface-subtle); border-color: var(--primary); box-shadow: none; transform: none; }
 .memory-book-top > button { background: transparent; border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
 .memory-book button:focus-visible { outline: 2px solid var(--memory-wine); outline-offset: 3px; }

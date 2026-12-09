@@ -185,7 +185,7 @@
   border-radius: 20px;
   background: var(--surface-raised, var(--surface));
   box-shadow: 0 16px 36px -28px color-mix(in srgb, var(--text) 50%, transparent);
-  transition: border-color 180ms ease, box-shadow 220ms ease, transform 220ms ease;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-base) ease, transform var(--dur-base) ease;
 }
 
 .market-offer-card:hover {
@@ -488,7 +488,7 @@
   font-weight: 750;
   text-decoration: none;
   box-shadow: 0 8px 16px -10px color-mix(in srgb, var(--primary) 75%, transparent);
-  transition: background 160ms ease, box-shadow 180ms ease;
+  transition: background var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
 .market-offer-go > span {

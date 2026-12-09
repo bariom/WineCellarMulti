@@ -60,7 +60,7 @@
   box-shadow: none;
   color: var(--text);
   text-align: left;
-  transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease;
+  transition: border-color var(--dur-fast) ease, transform var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 .daily-board-card:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); box-shadow: 0 10px 22px -16px color-mix(in srgb, var(--text) 45%, transparent); transform: translateY(-1px); }
 .daily-board-card-visual .key-position-bottle-visual { width: 64px; height: 96px; }
