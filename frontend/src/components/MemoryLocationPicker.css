@@ -7,7 +7,7 @@
   border-radius: var(--radius-card);
   background: var(--surface);
 }
-.memory-location-picker > p { margin: 0; color: var(--text-muted); font-size: .85rem; }
+.memory-location-picker > p { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
 .memory-location-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .memory-location-search input { min-width: 0; min-height: 44px; }
 .memory-location-search button,
@@ -21,7 +21,7 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.memory-location-map .leaflet-container { width: 100%; height: 240px; border-radius: 12px; cursor: crosshair; }
+.memory-location-map .leaflet-container { width: 100%; height: 240px; border-radius: var(--radius-card); cursor: crosshair; }
 .memory-location-coordinates { color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .memory-location-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .memory-location-actions button { flex: 1 1 160px; }

@@ -55,7 +55,7 @@
 }
 .cellar-compact-header :is(button:focus-visible, .household-switch:focus-within) { outline: 2px solid #ebbc9c; outline-offset: 2px; }
 :root .authenticated-app-shell .cellar-compact-header .desktop-topbar-search {
-  grid-column: 2; grid-row: 1; width: 100%; min-width: 0; border-radius: 24px;
+  grid-column: 2; grid-row: 1; width: 100%; min-width: 0; border-radius: var(--radius-xl);
   background: #183c3180; color: #faf7ef; border: 1px solid #74887b; box-shadow: none;
 }
 :root .authenticated-app-shell .cellar-compact-header .desktop-topbar-search input { color: #faf7ef; }

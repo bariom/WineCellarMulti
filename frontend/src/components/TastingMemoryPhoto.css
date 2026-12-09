@@ -33,7 +33,7 @@
 }
 .tasting-memory-optional { color: var(--text-soft); font-size: var(--text-xs); }
 .tasting-memory-intro strong { display: block; font-family: var(--font-display); font-size: clamp(1.25rem, 2vw, 1.5rem); font-weight: 400; line-height: 1.25; }
-.tasting-memory-photo .tasting-memory-intro p { margin: 8px 0 0; color: var(--text-muted); font-size: .8rem; line-height: 1.6; }
+.tasting-memory-photo .tasting-memory-intro p { margin: 8px 0 0; color: var(--text-muted); font-size: var(--text-xs); line-height: 1.6; }
 .tasting-memory-frame {
   display: flex;
   justify-content: center;
@@ -48,7 +48,7 @@
 .tasting-memory-image { display: block; width: auto; height: auto; max-width: 100%; max-height: 360px; object-fit: contain; border-radius: var(--radius-control); }
 .tasting-memory-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .tasting-memory-actions .tasting-memory-original { grid-column: 1 / -1; }
-.tasting-memory-photo .tasting-memory-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 10px 8px; max-width: 100%; min-width: 0; white-space: normal; font-size: .8rem; box-shadow: none; }
+.tasting-memory-photo .tasting-memory-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 10px 8px; max-width: 100%; min-width: 0; white-space: normal; font-size: var(--text-xs); box-shadow: none; }
 .tasting-memory-camera { --icon-primary: var(--primary-contrast); background: var(--primary); color: var(--primary-contrast); border: 1px solid var(--primary); }
 .tasting-memory-footer { padding-top: 10px; border-top: 1px solid var(--memory-edge); }
 .tasting-memory-footer small { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: var(--text-xs); line-height: 1.5; }
@@ -60,7 +60,7 @@
 .tasting-memory-view-hint { display: inline-flex; align-items: center; gap: 6px; justify-self: end; color: var(--text-muted); font-size: var(--text-xs); font-weight: 400; }
 .tasting-memory-story figcaption { padding: 14px 0 0; border-top: 1px solid var(--memory-edge); }
 .tasting-memory-caption-heading time { color: var(--text-muted); font-size: var(--text-xs); line-height: 1.5; }
-.tasting-memory-story .tasting-memory-note { margin: 10px 0 0; font-family: var(--font-display); font-size: 1.05rem; font-weight: 400; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tasting-memory-story .tasting-memory-note { margin: 10px 0 0; font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .tasting-memory-viewer {
   box-sizing: border-box;
   width: min(1000px, calc(100vw - 24px));
@@ -68,7 +68,7 @@
   margin: auto;
   padding: clamp(16px, 3vw, 28px);
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   background: var(--surface);
   color: var(--text);
   overflow-y: auto;
@@ -78,7 +78,7 @@
 .tasting-memory-viewer-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .tasting-memory-viewer-heading > div { min-width: 0; }
 .tasting-memory-viewer-heading h2 { margin: 6px 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(1.3rem, 3vw, 1.8rem); overflow-wrap: anywhere; }
-.tasting-memory-viewer-heading p { margin: 0; color: var(--text-muted); font-size: .8rem; }
+.tasting-memory-viewer-heading p { margin: 0; color: var(--text-muted); font-size: var(--text-xs); }
 .tasting-memory-viewer-heading button { min-height: 44px; flex-shrink: 0; }
 .tasting-memory-viewer > img { display: block; width: auto; height: auto; max-width: 100%; max-height: 72dvh; margin-inline: auto; object-fit: contain; border-radius: var(--radius-control); }
 .tasting-memory-photo button:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }

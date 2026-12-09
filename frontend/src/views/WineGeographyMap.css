@@ -55,7 +55,7 @@
 .wine-geography-map > p {
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
 }
 
 @media (max-width: 820px) {
@@ -70,17 +70,17 @@
 .detail-vineyard-block .section-heading small, .vineyard-map-source { color: var(--text-muted); font-size: var(--text-xs); }
 .vineyard-origin-trigger { display: inline-flex; align-items: center; width: fit-content; min-height: 0; padding: 0; border: 0; border-radius: 0; color: var(--accent, var(--primary)); background: transparent; box-shadow: none; font: inherit; text-align: left; }
 .vineyard-origin-trigger:hover, .vineyard-origin-trigger:focus-visible { transform: none; background: transparent; box-shadow: none; }
-.vineyard-origin-trigger > strong { display: inline; min-width: 0; margin-left: 7px; overflow: hidden; color: var(--text); font-size: .8rem; text-overflow: ellipsis; white-space: nowrap; }
+.vineyard-origin-trigger > strong { display: inline; min-width: 0; margin-left: 7px; overflow: hidden; color: var(--text); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }
 .vineyard-origin-trigger > i { display: none; }
 .vineyard-map-heading-actions { display: flex; align-items: center; justify-content: end; gap: 10px; }
 .vineyard-location-precision { display:inline-flex; align-items:center; gap:5px; }
 .vineyard-location-precision.precise { padding:4px 8px; border:1px solid color-mix(in srgb, #b58a3a 54%, var(--border)); border-radius: var(--radius-pill); color:color-mix(in srgb, #376f56 82%, var(--text)); background:color-mix(in srgb, #376f56 9%, var(--surface)); font-weight:800; }
-.vineyard-location-precision i { color:#b58a3a; font-size:.86rem; font-style:normal; line-height:1; }
+.vineyard-location-precision i { color:#b58a3a; font-size:var(--text-sm); font-style:normal; line-height:1; }
 .vineyard-map-expand { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .vineyard-map-expand > span { color: currentColor !important; font-size: 1rem !important; letter-spacing: 0 !important; }
 .vineyard-map-copy { display: grid; gap: 3px; }
 .vineyard-map-copy strong { font-size: .96rem; }
-.vineyard-map-copy span, .vineyard-map-copy p { color: var(--text-muted); font-size: .8rem; }
+.vineyard-map-copy span, .vineyard-map-copy p { color: var(--text-muted); font-size: var(--text-xs); }
 .vineyard-map-copy p { max-width: 70ch; margin: 5px 0 0; line-height: 1.5; }
 .vineyard-detail-map { z-index: 0; width: 100%; height: 310px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface-muted); }
 .vineyard-detail-map .leaflet-control-attribution { font-size: var(--text-xs); }
@@ -101,19 +101,19 @@
 
 .vineyard-fullscreen-view { position: fixed; z-index: 620; inset: 0; overflow: hidden; color: var(--text); background: var(--surface); }
 .vineyard-fullscreen-map { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; background: var(--surface-muted); }
-.vineyard-fullscreen-map .leaflet-tooltip { max-width: min(320px, 72vw); overflow: hidden; border-color: var(--border); border-radius: var(--radius-control); color: #211d19; font-family: inherit; font-size: .78rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
-.vineyard-fullscreen-header { position: absolute; z-index: 800; top: max(12px, env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); display: flex; align-items: center; gap: 14px; width: min(680px, calc(100% - max(24px, env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px)))); margin-inline: auto; padding: 10px; border: 1px solid color-mix(in srgb, var(--border) 88%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: 0 14px 36px color-mix(in srgb, var(--collector-depth) 36%, transparent); backdrop-filter: blur(18px); }
+.vineyard-fullscreen-map .leaflet-tooltip { max-width: min(320px, 72vw); overflow: hidden; border-color: var(--border); border-radius: var(--radius-control); color: #211d19; font-family: inherit; font-size: var(--text-xs); font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.vineyard-fullscreen-header { position: absolute; z-index: 800; top: max(12px, env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); display: flex; align-items: center; gap: 14px; width: min(680px, calc(100% - max(24px, env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px)))); margin-inline: auto; padding: 10px; border: 1px solid color-mix(in srgb, var(--border) 88%, transparent); border-radius: var(--radius-card); background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: 0 14px 36px color-mix(in srgb, var(--collector-depth) 36%, transparent); backdrop-filter: blur(18px); }
 .vineyard-fullscreen-header > div { display: grid; min-width: 0; gap: 2px; }
 .vineyard-fullscreen-header strong, .vineyard-fullscreen-header > div span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vineyard-fullscreen-header strong { font-size: .92rem; }
+.vineyard-fullscreen-header strong { font-size: var(--text-md); }
 .vineyard-fullscreen-header > div span { color: var(--text-muted); font-size: var(--text-xs); }
 .vineyard-fullscreen-back { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 7px; min-height: 42px; padding: 8px 12px; border-radius: var(--radius-control); }
 .vineyard-fullscreen-back > span:first-child { font-size: 1.15rem; }
-.vineyard-fullscreen-card { position: absolute; z-index: 800; right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); display: grid; width: min(620px, calc(100% - max(24px, env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px)))); margin-inline: auto; padding: 14px 16px; gap: 7px; border: 1px solid color-mix(in srgb, var(--border) 88%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--surface) 93%, transparent); box-shadow: 0 14px 36px color-mix(in srgb, var(--collector-depth) 40%, transparent); backdrop-filter: blur(18px); }
+.vineyard-fullscreen-card { position: absolute; z-index: 800; right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); display: grid; width: min(620px, calc(100% - max(24px, env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px)))); margin-inline: auto; padding: 14px 16px; gap: 7px; border: 1px solid color-mix(in srgb, var(--border) 88%, transparent); border-radius: var(--radius-card); background: color-mix(in srgb, var(--surface) 93%, transparent); box-shadow: 0 14px 36px color-mix(in srgb, var(--collector-depth) 40%, transparent); backdrop-filter: blur(18px); }
 .vineyard-fullscreen-card > div { display: grid; gap: 2px; }
 .vineyard-fullscreen-card > div span { color: var(--accent, var(--primary)); font-size: var(--text-xs); font-weight: 850; letter-spacing: .12em; }
-.vineyard-fullscreen-card > div strong { font-family: var(--font-display); font-size: 1.05rem; }
-.vineyard-fullscreen-card p { margin: 0; color: var(--text-muted); font-size: .78rem; line-height: 1.42; }
+.vineyard-fullscreen-card > div strong { font-family: var(--font-display); font-size: var(--text-lg); }
+.vineyard-fullscreen-card p { margin: 0; color: var(--text-muted); font-size: var(--text-xs); line-height: 1.42; }
 .vineyard-fullscreen-map .leaflet-bottom { bottom: 140px; }
 
 .wine-geography-map-origin-legend { display: flex; align-items: center; gap: 6px; }
@@ -125,7 +125,7 @@
   .vineyard-fullscreen-header { align-items: stretch; }
   .vineyard-fullscreen-header > div { align-self: center; }
   .vineyard-fullscreen-back { padding-inline: 11px; }
-  .vineyard-fullscreen-back > span:last-child { font-size: .78rem; }
+  .vineyard-fullscreen-back > span:last-child { font-size: var(--text-xs); }
   .vineyard-fullscreen-card { padding: 13px 14px; }
   .vineyard-fullscreen-map .leaflet-bottom { bottom: 165px; }
 }
@@ -139,7 +139,7 @@
   .detail-hero > .detail-vineyard-block .vineyard-origin-trigger:focus-visible { background: color-mix(in srgb, var(--surface-muted) 70%, var(--accent, var(--primary)) 8%); }
   .detail-hero > .detail-vineyard-block .vineyard-origin-trigger > strong,
   .detail-hero > .detail-vineyard-block .vineyard-origin-trigger > i { display: block; }
-  .detail-hero > .detail-vineyard-block .vineyard-origin-trigger > strong { overflow: hidden; color: var(--text); font-size: .8rem; text-overflow: ellipsis; white-space: nowrap; }
+  .detail-hero > .detail-vineyard-block .vineyard-origin-trigger > strong { overflow: hidden; color: var(--text); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }
   .detail-hero > .detail-vineyard-block .vineyard-origin-trigger > i { color: var(--text-muted); font-size: 1.3rem; font-style: normal; line-height: 1; }
   .detail-hero > .detail-vineyard-block .section-heading h3,
   .detail-hero > .detail-vineyard-block .vineyard-map-heading-actions,

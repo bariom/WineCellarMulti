@@ -42,7 +42,7 @@
   transition: opacity var(--dur-fast) ease;
 }
 
-.time-series-tooltip strong { color: var(--text); font-size: 0.78rem; }
+.time-series-tooltip strong { color: var(--text); font-size: var(--text-xs); }
 .time-series-tooltip > span:not(:first-child) { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
 .time-series-tooltip > span:not(:first-child) > span { min-width: 0; color: var(--text-muted); }
 .time-series-tooltip > span:not(:first-child) > strong { flex-shrink: 0; font-variant-numeric: tabular-nums; }

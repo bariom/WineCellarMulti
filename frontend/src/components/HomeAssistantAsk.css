@@ -57,7 +57,7 @@
   background: transparent;
   border: 1px solid color-mix(in srgb, #e6c27a 70%, transparent);
   color: #f6efe2;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 
 /* Desktop: under the search field, as wide as it; the title and figures keep the left column. */
@@ -75,7 +75,7 @@
     box-shadow: 0 6px 16px color-mix(in srgb, black 22%, transparent), inset 0 1px 0 color-mix(in srgb, white 8%, transparent);
   }
   :root .cellar-home-edition .topbar > .home-assistant-ask > .app-icon { width: 1.05rem; height: 1.05rem; }
-  :root .cellar-home-edition .topbar > .home-assistant-ask input { min-height: 30px; font-size: 0.84rem; }
+  :root .cellar-home-edition .topbar > .home-assistant-ask input { min-height: 30px; font-size: var(--text-sm); }
   :root .cellar-home-edition .topbar > .home-assistant-ask button { width: 32px; height: 32px; font-size: 1rem; }
   :root .cellar-home-edition .topbar:has(> .home-assistant-ask) > .cellar-home-hero {
     grid-column: 1;

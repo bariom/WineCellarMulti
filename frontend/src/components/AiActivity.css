@@ -127,7 +127,7 @@
 .ai-activity-copy small {
   overflow: hidden;
   color: color-mix(in srgb, #f6efe2 72%, transparent);
-  font-size: .82rem;
+  font-size: var(--text-sm);
   line-height: 1.35;
   text-overflow: ellipsis;
   display: -webkit-box;
@@ -164,7 +164,7 @@
 .ai-activity.is-compact.is-thinking .ai-activity-visual .app-icon { width: 17px; height: 17px; }
 .ai-activity.is-compact .ai-activity-halo.is-inner { inset: 3px; }
 .ai-activity.is-compact .ai-activity-spark { transform-origin: 16px 0; transform: translateX(-16px); }
-.ai-activity.is-compact .ai-activity-copy strong { font-size: .86rem; font-weight: 650; }
+.ai-activity.is-compact .ai-activity-copy strong { font-size: var(--text-sm); font-weight: 650; }
 
 /* The button spark: a gold ring turning around a pulsing core. */
 .ai-spark {

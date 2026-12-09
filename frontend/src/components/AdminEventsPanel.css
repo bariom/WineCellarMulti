@@ -18,17 +18,17 @@
 .admin-event { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .admin-event.is-paused { opacity: .72; }
 .admin-event-qr { display: grid; place-items: start; }
-.admin-event-qr img { width: 120px; height: 120px; border-radius: 10px; background: #fff; padding: 6px; box-sizing: border-box; }
+.admin-event-qr img { width: 120px; height: 120px; border-radius: var(--radius-control); background: #fff; padding: 6px; box-sizing: border-box; }
 .admin-event-body { display: grid; gap: 10px; min-width: 0; }
 .admin-event-body h3 { margin: 0; font: normal 1.3rem/1.2 var(--font-display); overflow-wrap: anywhere; }
 .admin-event-body h3 em { margin-left: 8px; font: 600 .75rem/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
 .admin-event-url { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; }
-.admin-event-url code { font-size: .8rem; overflow-wrap: anywhere; }
+.admin-event-url code { font-size: var(--text-xs); overflow-wrap: anywhere; }
 .admin-event-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 0; }
-.admin-event-stats div { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 12px; }
+.admin-event-stats div { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-card); }
 .admin-event-stats dt { font-size: var(--text-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
 .admin-event-stats dd { margin: 0; font-weight: 600; }
-.admin-event-config { margin: 0; font-size: .8rem; line-height: 1.5; color: var(--text-muted); overflow-wrap: anywhere; }
+.admin-event-config { margin: 0; font-size: var(--text-xs); line-height: 1.5; color: var(--text-muted); overflow-wrap: anywhere; }
 .admin-event-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .admin-event-actions a.secondary { display: inline-flex; align-items: center; text-decoration: none; }
 @media (max-width: 600px) {

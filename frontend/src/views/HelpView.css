@@ -1,5 +1,5 @@
 .help-center { display: grid; gap: 16px; }
-.help-hero, .help-article { display: grid; gap: 12px; padding: 26px; border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border)); border-radius: 22px; background: linear-gradient(135deg, color-mix(in srgb, var(--surface) 96%, var(--accent)) 0%, var(--hero-bg) 100%); box-shadow: var(--shadow-soft); }
+.help-hero, .help-article { display: grid; gap: 12px; padding: 26px; border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border)); border-radius: var(--radius-xl); background: linear-gradient(135deg, color-mix(in srgb, var(--surface) 96%, var(--accent)) 0%, var(--hero-bg) 100%); box-shadow: var(--shadow-soft); }
 .help-hero { position: relative; padding-right: 68px; }
 .help-hero h2, .help-center h3, .help-article h2 { margin: 0; color: var(--text); }
 .help-hero p, .help-card small, .help-card span, .help-summary, .help-article li, .help-article > small { color: var(--text-muted); line-height: 1.5; }
@@ -9,7 +9,7 @@
 .help-categories button, .help-related button, .help-feedback button { padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); color: var(--text); }
 .help-categories button[aria-current="page"], .help-feedback button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: var(--primary-contrast); }
 .help-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.help-card { display: grid; align-content: start; gap: 9px; min-height: 144px; padding: 18px; border: 1px solid color-mix(in srgb, var(--border) 82%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--surface) 94%, var(--surface-muted)); color: var(--text); text-align: left; box-shadow: 0 8px 22px color-mix(in srgb, var(--collector-depth) 10%, transparent); }
+.help-card { display: grid; align-content: start; gap: 9px; min-height: 144px; padding: 18px; border: 1px solid color-mix(in srgb, var(--border) 82%, transparent); border-radius: var(--radius-card); background: color-mix(in srgb, var(--surface) 94%, var(--surface-muted)); color: var(--text); text-align: left; box-shadow: 0 8px 22px color-mix(in srgb, var(--collector-depth) 10%, transparent); }
 .help-card:hover, .help-card:focus-visible { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 14px 28px color-mix(in srgb, var(--primary) 16%, transparent); }
 .help-card > span, .help-card em { font-size: var(--text-xs); font-style: normal; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
 .help-card em, .help-role-note, .help-warnings { padding: 10px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); border-radius: var(--radius-control); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--text); }

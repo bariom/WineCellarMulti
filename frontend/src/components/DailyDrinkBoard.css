@@ -8,7 +8,7 @@
   gap: 28px;
   padding: 26px 30px;
   border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   background:
     radial-gradient(circle at 12% 30%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 55%),
     linear-gradient(135deg, color-mix(in srgb, var(--accent-soft, var(--surface)) 45%, var(--surface)), var(--surface));
@@ -21,12 +21,12 @@
 /* A definite track, so the photo's 100% height means the box and not its natural size. */
 .daily-board-pick-visual .key-position-bottle-visual { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .daily-board-pick-copy { display: grid; gap: 10px; min-width: 0; }
-.daily-board-eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--accent-text); font-size: .76rem; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+.daily-board-eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--accent-text); font-size: var(--text-xs); font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
 .daily-board-pick h2 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.3rem); line-height: 1.1; overflow-wrap: anywhere; }
 .daily-board-identity { margin: 0; color: var(--text-muted); font-size: 1rem; }
 .daily-board-reason { margin: 0; font-size: 1.02rem; line-height: 1.5; }
 .daily-board-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.daily-board-chips > span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border)); border-radius: var(--radius-pill); background: var(--surface); font-size: .82rem; font-weight: 650; }
+.daily-board-chips > span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border)); border-radius: var(--radius-pill); background: var(--surface); font-size: var(--text-sm); font-weight: 650; }
 .daily-board-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; }
 .daily-board-actions button { display: inline-flex; align-items: center; gap: 8px; }
 .daily-board-link { border-color: transparent; background: transparent; box-shadow: none; color: var(--accent-text); }
@@ -39,11 +39,11 @@
 .daily-board-section { display: grid; gap: 14px; }
 .daily-board-section > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .daily-board-section h3 { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 1.15rem; }
-.daily-board-section > header p { margin: 0; color: var(--text-muted); font-size: .88rem; }
+.daily-board-section > header p { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
 .daily-board-filters { display: flex; flex-wrap: wrap; gap: 6px; }
-.daily-board-filters button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 5px 12px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); box-shadow: none; color: var(--text); font-size: .84rem; font-weight: 650; }
+.daily-board-filters button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 5px 12px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); box-shadow: none; color: var(--text); font-size: var(--text-sm); font-weight: 650; }
 .daily-board-filters button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: var(--primary-contrast); }
-.daily-board-filters small { opacity: .7; font-size: .76rem; }
+.daily-board-filters small { opacity: .7; font-size: var(--text-xs); }
 
 .daily-board-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .daily-board-card {
@@ -66,11 +66,11 @@
 .daily-board-card-visual .key-position-bottle-visual { width: 64px; height: 96px; }
 .daily-board-card-copy { display: grid; gap: 3px; min-width: 0; }
 .daily-board-card-copy strong { font-size: 1rem; overflow-wrap: anywhere; }
-.daily-board-card-copy > span { color: var(--text-muted); font-size: .8rem; }
-.daily-board-card-copy em { color: var(--text); font-size: .8rem; font-style: normal; line-height: 1.35; }
-.daily-board-card-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; color: var(--text-muted); font-size: .78rem; }
+.daily-board-card-copy > span { color: var(--text-muted); font-size: var(--text-xs); }
+.daily-board-card-copy em { color: var(--text); font-size: var(--text-xs); font-style: normal; line-height: 1.35; }
+.daily-board-card-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; color: var(--text-muted); font-size: var(--text-xs); }
 .daily-board-card-meta > span { display: inline-flex; align-items: center; gap: 5px; }
-.daily-board-card-meta b { color: var(--accent-text); font-size: .8rem; }
+.daily-board-card-meta b { color: var(--accent-text); font-size: var(--text-xs); }
 .daily-board-note { margin: 0; color: var(--text-muted); }
 
 .daily-board-premium { padding: 18px; border: 1px solid color-mix(in srgb, #d8b366 40%, var(--border)); border-radius: var(--radius-xl); background: linear-gradient(140deg, color-mix(in srgb, #d8b366 10%, var(--surface)), var(--surface)); }

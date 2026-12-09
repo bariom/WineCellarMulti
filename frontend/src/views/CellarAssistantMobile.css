@@ -15,7 +15,7 @@
     order: 0;
     padding: 10px 14px;
     gap: 10px;
-    border-radius: 16px;
+    border-radius: var(--radius-card);
   }
   .cellar-assistant-view .cellar-assistant-hero > div > span { display: none; }
   .cellar-assistant-view .cellar-assistant-hero h1 { margin: 0; font-size: 1.3rem; line-height: 1.15; }
@@ -35,7 +35,7 @@
     gap: 8px !important;
     padding: 10px !important;
     border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)) !important;
-    border-radius: 20px !important;
+    border-radius: var(--radius-xl) !important;
     background: var(--surface-raised) !important;
     box-shadow: 0 -12px 28px color-mix(in srgb, var(--collector-depth, black) 18%, transparent);
   }
@@ -64,7 +64,7 @@
   }
   .cellar-assistant-view .cellar-assistant-composer-footer { gap: 8px !important; }
   .cellar-assistant-view .cellar-assistant-voice-mode { min-height: 40px; }
-  .cellar-assistant-view .cellar-assistant-read-aloud { font-size: 0.78rem; }
+  .cellar-assistant-view .cellar-assistant-read-aloud { font-size: var(--text-xs); }
   .cellar-assistant-view .cellar-assistant-composer .assistant-activity { min-height: 56px; padding: 9px 12px; }
 
   /* Voice conversation and read-aloud share one row. */

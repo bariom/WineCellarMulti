@@ -23,7 +23,7 @@
 
 :root .admin-offers label > span {
   color: var(--text-muted);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -41,7 +41,7 @@
   min-width: 0;
   padding: 16px;
   border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
     var(--surface);
@@ -50,7 +50,7 @@
 .admin-offers-inbox p {
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .admin-offers-inbox-head {
@@ -83,7 +83,7 @@
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--surface-raised, var(--surface));
 }
 
@@ -111,7 +111,7 @@
 
 .admin-offers-mail-list small {
   color: var(--text-muted);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
 }
 
 .admin-offers-mail-list small.is-verified {
@@ -159,7 +159,7 @@
 .admin-offers-review-source {
   margin: 0;
   color: var(--accent-text);
-  font-size: 0.86rem;
+  font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 
@@ -170,7 +170,7 @@
   align-items: end;
   padding: 16px;
   border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--surface-muted) 70%, var(--surface));
 }
 
@@ -265,14 +265,14 @@
   gap: 10px;
   padding: 16px;
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
 }
 
 .admin-offers-enrichment p,
 .admin-offers-published p {
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .admin-offers-enrichment dl {
@@ -286,13 +286,13 @@
   display: grid;
   gap: 2px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--surface-muted);
 }
 
 .admin-offers-enrichment dt {
   color: var(--text-muted);
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
 }
 
 .admin-offers-enrichment dd {
@@ -344,7 +344,7 @@
 
 .admin-offers-published li small {
   color: var(--text-muted);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
 }
 
 .admin-offers-published li > span {
@@ -412,13 +412,13 @@
 
 .admin-ai-step header strong {
   color: var(--text);
-  font-size: 0.92rem;
+  font-size: var(--text-md);
 }
 
 .admin-ai-step header small {
   margin-left: auto;
   color: var(--text-muted);
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 
@@ -456,7 +456,7 @@
 }
 
 .admin-offers-enrichment .admin-ai-step p {
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 
 .admin-offers-enrichment .admin-ai-now {
@@ -477,7 +477,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 
 .admin-ai-feed li {
@@ -521,7 +521,7 @@
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--accent) 8%, transparent);
   cursor: pointer;
 }
@@ -555,7 +555,7 @@
 
 .admin-offers-special small {
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
 }
 
 .admin-offers-published li > .admin-offers-published-actions {
@@ -575,7 +575,7 @@
   gap: 10px;
   padding: 12px;
   border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--surface-muted);
 }
 

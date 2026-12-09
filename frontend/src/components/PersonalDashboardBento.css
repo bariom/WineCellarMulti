@@ -34,7 +34,7 @@
   gap: 16px;
   padding: 22px 24px 18px;
   border: 1px solid var(--tile-rule);
-  border-radius: 22px;
+  border-radius: var(--radius-xl);
   background: var(--surface);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--collector-depth, #192c20) 6%, transparent);
   transition: border-color var(--dur-base) ease, box-shadow var(--dur-base) ease, transform var(--dur-base) ease;
@@ -64,7 +64,7 @@
 .personal-dashboard .dashboard-summary .summary-body { align-content: start; }
 
 .personal-dashboard .dashboard-summary > footer { border-top-color: var(--tile-rule); padding-top: 8px; }
-.personal-dashboard .dashboard-summary .summary-explore { padding: 6px 0; font-size: .86rem; font-weight: 650; }
+.personal-dashboard .dashboard-summary .summary-explore { padding: 6px 0; font-size: var(--text-sm); font-weight: 650; }
 .personal-dashboard .summary-explore > span { transition: transform var(--dur-fast) ease; }
 .personal-dashboard .summary-explore:hover > span { transform: translate(2px, -2px); }
 
@@ -75,7 +75,7 @@
   font-variant-numeric: tabular-nums;
 }
 .personal-dashboard .summary-value > strong { font-size: clamp(2.2rem, 9cqi, 3.4rem); color: var(--text); }
-.personal-dashboard .summary-value > span { font-size: .8rem; }
+.personal-dashboard .summary-value > span { font-size: var(--text-xs); }
 .personal-dashboard .summary-numbers { padding-block: 6px 2px; gap: 10px; }
 .personal-dashboard .summary-numbers > div { gap: 6px; padding-left: 12px; border-left: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); }
 .personal-dashboard .summary-numbers strong { font-size: clamp(1.8rem, 9cqi, 3.2rem); }
@@ -103,7 +103,7 @@
 @media (max-width: 720px) {
   .personal-dashboard .today-in-cellar-card,
   .personal-dashboard .today-in-cellar-card:first-child {
-    padding: 14px; border: 1px solid var(--tile-rule, var(--border)); border-radius: 16px;
+    padding: 14px; border: 1px solid var(--tile-rule, var(--border)); border-radius: var(--radius-card);
     background: color-mix(in srgb, var(--surface-muted) 30%, var(--surface));
   }
 }

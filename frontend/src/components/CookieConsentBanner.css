@@ -43,7 +43,7 @@
 .cookie-consent-banner a {
   width: fit-content;
   color: var(--primary, #245142);
-  font-size: .85rem;
+  font-size: var(--text-sm);
   font-weight: 750;
 }
 

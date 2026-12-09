@@ -2,7 +2,7 @@
 .collector-atlas > header { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 16px; }
 .collector-atlas .eyebrow { font-size: var(--text-xs); letter-spacing: .12em; color: var(--accent-text); }
 .collector-atlas h2 { margin: 4px 0; font: normal 1.65rem/1.2 var(--font-display); }
-.collector-atlas header p { margin: 0; color: var(--text-muted); font-size: .8rem; }
+.collector-atlas header p { margin: 0; color: var(--text-muted); font-size: var(--text-xs); }
 .authenticated-app-shell .collector-atlas [role="tablist"] { display: flex; gap: 6px; border-bottom: 1px solid var(--editorial-rule); }
 .authenticated-app-shell .collector-atlas [role="tab"] { min-height: 44px; padding: 8px 16px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--text-muted); box-shadow: none; font-weight: 500; }
 .authenticated-app-shell .collector-atlas [role="tab"][aria-selected="true"] { border-bottom-color: var(--primary); color: var(--text); }

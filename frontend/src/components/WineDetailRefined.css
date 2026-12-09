@@ -643,7 +643,7 @@
   border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
   border-radius: 50%;
   color: var(--accent);
-  font-size: .95rem;
+  font-size: var(--text-md);
   transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 

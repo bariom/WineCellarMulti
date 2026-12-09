@@ -54,17 +54,17 @@
   .authenticated-app-shell.cellar-home-edition .home-dashboard-editorial .focus-switcher-primary button[aria-selected="true"] {
     border-color: var(--home-rule); background: color-mix(in srgb, var(--primary) 8%, var(--home-paper));
   }
-  .cellar-home-edition .dashboard-analysis-switcher > summary { min-height: 44px; padding: 10px; font-size: .78rem; }
+  .cellar-home-edition .dashboard-analysis-switcher > summary { min-height: 44px; padding: 10px; font-size: var(--text-xs); }
   .cellar-home-intro { display: grid; min-width: 0; gap: 16px; }
   .cellar-home-hero {
     display: block; grid-column: 1 / -1; padding: 20px 0 12px; color: #faf7ef;
   }
   .cellar-home-kicker { margin: 0 0 12px; color: #e4c5a2; font-size: var(--text-xs); letter-spacing: .18em; text-transform: uppercase; }
   .cellar-home-hero h2 { margin: 0 0 10px; font: normal clamp(2.2rem, 8.5vw, 3rem)/1.05 var(--font-display); letter-spacing: -.03em; color: inherit; }
-  .cellar-home-count { margin: 0; font-size: .88rem; letter-spacing: .04em; color: #f1f0e5; }
+  .cellar-home-count { margin: 0; font-size: var(--text-sm); letter-spacing: .04em; color: #f1f0e5; }
   .cellar-home-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(136px, 1fr); gap: 10px; min-width: 0; overflow-x: auto; padding: 2px 1px 10px; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--home-rule) transparent; }
   .cellar-home-stat { min-width: 0; display: grid; align-content: start; gap: 8px; padding: 12px; border: 1px solid var(--home-rule); border-radius: var(--radius-card); background: var(--home-paper); box-shadow: 0 5px 14px #192c2010; scroll-snap-align: start; color: inherit; text-align: left; font: inherit; cursor: pointer; }
-  .cellar-home-stat > .app-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--primary) 10%, var(--home-paper)); color: var(--primary); font-size: 1.1rem; }
+  .cellar-home-stat > .app-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--primary) 10%, var(--home-paper)); color: var(--primary); font-size: var(--text-lg); }
   .cellar-home-stat h3 { margin: 0; font-size: var(--text-xs); font-weight: 500; color: var(--text-muted); }
   .cellar-home-stat-values { display: grid; gap: 6px; }
   .cellar-home-stat strong { font: 500 1.25rem/1.2 var(--font-ui); letter-spacing: -.03em; overflow-wrap: anywhere; color: var(--text); }
@@ -93,7 +93,7 @@
   .cellar-home-edition .cellar-featured-origin { font-size: var(--text-xs); line-height: 1.5; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); }
   .cellar-home-edition .cellar-featured-identity > strong { font: normal clamp(1.4rem, 5.7vw, 1.9rem)/1.1 var(--font-display); color: var(--text); overflow-wrap: anywhere; }
   .cellar-home-edition .cellar-featured-producer { font: normal .86rem/1.4 var(--font-display); color: var(--text); }
-  .cellar-home-edition .cellar-featured-vintage { font-size: .8rem; color: var(--text-muted); }
+  .cellar-home-edition .cellar-featured-vintage { font-size: var(--text-xs); color: var(--text-muted); }
   .cellar-home-edition .collector-mobile-highlights .cellar-featured-wine > .cellar-featured-metric { grid-column: 2; grid-row: 2; padding-top: 12px; margin: 0; border-top: 1px solid var(--home-rule); }
   .cellar-home-edition .collector-highlight-label { font-size: var(--text-xs); line-height: 1.4; }
   .cellar-home-edition .collector-highlight-value { font: 500 1.5rem/1.25 var(--font-ui); letter-spacing: -.03em; margin-top: 8px; }
@@ -117,8 +117,8 @@
   .cellar-riserva > p:first-child { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; font: normal .75rem/1.4 var(--font-display); letter-spacing: .2em; }
   .cellar-riserva > p:first-child > span, .cellar-riserva .app-icon { color: #e1b293; }
   .cellar-riserva h2 { margin: 0 0 12px; font: normal 1.65rem/1.15 var(--font-display); color: inherit; }
-  .cellar-riserva > p { margin: 0; font-size: .8rem; line-height: 1.6; color: #e2e6d9; }
-  .cellar-riserva button { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 44px; margin-top: 20px; padding: 10px 16px; border-radius: var(--radius-control); border: 1px solid #d1a183; background: #9a6248; color: #fffaf2; box-shadow: none; font-size: .8rem; }
+  .cellar-riserva > p { margin: 0; font-size: var(--text-xs); line-height: 1.6; color: #e2e6d9; }
+  .cellar-riserva button { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 44px; margin-top: 20px; padding: 10px 16px; border-radius: var(--radius-control); border: 1px solid #d1a183; background: #9a6248; color: #fffaf2; box-shadow: none; font-size: var(--text-xs); }
   .cellar-home-edition .mobile-bottom-navigation { background: var(--home-paper); border: 1px solid var(--home-rule); border-bottom: 0; border-radius: 22px 22px 0 0; box-shadow: 0 -3px 16px #192c200c; backdrop-filter: none; align-items: center; padding-top: 8px; }
   .cellar-home-edition .mobile-bottom-navigation button { font-size: .72rem; white-space: nowrap; font-weight: 500; min-height: 52px; }
   .cellar-home-edition .mobile-bottom-navigation button .app-icon { font-size: 1.35rem; }
@@ -223,7 +223,7 @@
   :root .cellar-home-edition .topbar-brand .eyebrow { color: #faf7ef; font: normal 1.25rem/1.2 var(--home-serif); letter-spacing: .22em; }
   :root .cellar-home-edition .topbar-brand h1 { color: #e3e8dc; margin: 8px 0 0; font: normal .78rem/1.4 var(--font-ui); white-space: normal; overflow-wrap: anywhere; }
   .cellar-home-edition .topbar .tier-badge { color: #e5b698; background: transparent; border: 1px solid var(--home-copper); font: normal .75rem/1.2 var(--home-serif); letter-spacing: .12em; }
-  :root .cellar-home-edition .desktop-topbar-search { display: flex; grid-column: 2; grid-row: 1; width: 100%; background: #183c3180; color: #faf7ef; border: 1px solid #74887b; border-radius: 24px; }
+  :root .cellar-home-edition .desktop-topbar-search { display: flex; grid-column: 2; grid-row: 1; width: 100%; background: #183c3180; color: #faf7ef; border: 1px solid #74887b; border-radius: var(--radius-xl); }
   .cellar-home-edition .desktop-topbar-search input { color: #faf7ef; }
   .cellar-home-edition .desktop-topbar-search input::placeholder { color: #d5ddd3; }
   :root .cellar-home-edition .session-pill { grid-column: 3; grid-row: 1; display: flex; flex-wrap: nowrap; width: auto; gap: 6px; padding: 0; background: transparent; border: 0; box-shadow: none; }
@@ -241,7 +241,7 @@
   :root .cellar-home-edition .cellar-home-hero { display: block; grid-column: 1 / -1; padding: 12px 0 0; color: #faf7ef; }
   .cellar-home-edition .cellar-home-kicker { display: none; }
   .cellar-home-edition .cellar-home-hero h2 { margin: 0 0 8px; font: normal clamp(2.6rem, 3.2vw, 3.1rem)/1.05 var(--home-serif); color: inherit; letter-spacing: -.035em; }
-  .cellar-home-edition .cellar-home-count { margin: 0; color: #e3e8dc; font-size: .9rem; letter-spacing: .04em; }
+  .cellar-home-edition .cellar-home-count { margin: 0; color: #e3e8dc; font-size: var(--text-sm); letter-spacing: .04em; }
 
   /* Reuse the existing routes and permission-aware buttons as horizontal navigation. */
   :root .authenticated-app-shell.cellar-home-edition .home-workspace { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; border: 0; background: transparent; }
@@ -264,12 +264,12 @@
   :root .cellar-home-edition .focus-switcher-primary { margin: 0; padding: 0; }
   :root .cellar-home-edition .dashboard-analysis-switcher > summary { min-height: 44px; padding-block: 6px; }
   .cellar-home-edition .dashboard-focus-lead { display: none; }
-  .cellar-home-edition .focus-switcher-primary button { font-size: .85rem; }
+  .cellar-home-edition .focus-switcher-primary button { font-size: var(--text-sm); }
   .cellar-home-edition .cellar-home-intro { display: block; }
   .cellar-home-edition .cellar-home-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
   .cellar-home-edition .cellar-home-stat { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-content: start; gap: 10px 16px; padding: 24px; min-width: 0; border: 1px solid var(--home-rule); border-radius: var(--radius-card); background: var(--home-paper); box-shadow: var(--home-shadow); color: inherit; text-align: left; font: inherit; cursor: pointer; }
   .cellar-home-edition .cellar-home-stat > .app-icon { grid-column: 1; grid-row: 1 / 4; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: color-mix(in srgb, var(--primary) 10%, var(--home-paper)); font-size: 1.4rem; color: var(--primary); }
-  .cellar-home-edition .cellar-home-stat h3 { margin: 0; font-size: .85rem; font-weight: 400; color: var(--text-muted); }
+  .cellar-home-edition .cellar-home-stat h3 { margin: 0; font-size: var(--text-sm); font-weight: 400; color: var(--text-muted); }
   .cellar-home-edition .cellar-home-stat-values { display: grid; gap: 8px; }
   .cellar-home-edition .cellar-home-stat strong { font: normal clamp(1.6rem, 2.3vw, 2.4rem)/1.1 var(--home-serif); overflow-wrap: anywhere; color: var(--text); }
   .cellar-home-edition .cellar-home-stat p { margin: 0; grid-column: 2; font-size: var(--text-xs); line-height: 1.5; color: var(--text-muted); }
@@ -280,7 +280,7 @@
   :root .cellar-home-edition .collector-wine-stage > .key-position-card { grid-column: 1 / -1; grid-row: auto; width: 100%; border: 1px solid var(--home-rule); border-radius: var(--radius-card); background: var(--home-paper); box-shadow: var(--home-shadow); }
   :root .cellar-home-edition .collector-wine-stage > .key-position-card:has(> .empty-state) { min-height: 0; padding: 32px; }
   .cellar-home-edition .key-position-card > .empty-state { margin: 0; border: 0; background: transparent; }
-  :root .cellar-home-edition .key-position-card-heading { padding: 24px 32px 0; font-size: .85rem; letter-spacing: .1em; }
+  :root .cellar-home-edition .key-position-card-heading { padding: 24px 32px 0; font-size: var(--text-sm); letter-spacing: .1em; }
   :root .cellar-home-edition .key-position-card-heading > div > span { font: normal 1.75rem/1.2 var(--home-serif); letter-spacing: -.02em; text-transform: none; }
   :root .cellar-home-edition .key-position-nav { padding: 16px 24px 0 0; }
   :root .cellar-home-edition .key-position-nav button { width: 44px; height: 44px; border-radius: 50%; }
@@ -317,7 +317,7 @@
   .cellar-home-edition .cellar-riserva > p:first-child { display: flex; align-items: center; gap: 12px; font: normal .75rem var(--home-serif); letter-spacing: .18em; }
   .cellar-home-edition .cellar-riserva > p:first-child > span, .cellar-home-edition .cellar-riserva .app-icon { color: #e1b293; }
   .cellar-home-edition .cellar-riserva h2 { grid-column: 1; margin: 0; font: normal 2rem/1.2 var(--home-serif); color: inherit; }
-  .cellar-home-edition .cellar-riserva p { grid-column: 1; margin: 0; font-size: .9rem; line-height: 1.6; color: #e2e6d9; }
+  .cellar-home-edition .cellar-riserva p { grid-column: 1; margin: 0; font-size: var(--text-sm); line-height: 1.6; color: #e2e6d9; }
   .cellar-home-edition .cellar-riserva button { grid-column: 2; grid-row: 1 / 4; align-self: center; min-height: 48px; padding: 12px 24px; border: 1px solid #d1a183; border-radius: var(--radius-control); background: #9a6248; color: #fffaf2; box-shadow: none; }
   :root .cellar-home-edition .collector-wine-stage > .recent-wines-card { grid-column: 1; grid-row: auto; padding: 0; }
   :root .cellar-home-edition .collector-wine-stage > .priority-card { grid-column: 2; grid-row: auto; padding: 0 0 0 24px; border-left: 1px solid var(--home-rule); }

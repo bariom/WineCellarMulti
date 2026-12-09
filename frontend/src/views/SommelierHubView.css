@@ -5,7 +5,7 @@
   gap: 6px;
   padding: 26px 28px;
   border: 1px solid color-mix(in srgb, #e6c27a 30%, transparent);
-  border-radius: 22px;
+  border-radius: var(--radius-xl);
   background:
     radial-gradient(circle at 92% 0%, color-mix(in srgb, #e6c27a 24%, transparent), transparent 55%),
     linear-gradient(135deg, #0f1c17, #1f3128);
@@ -39,12 +39,12 @@
   box-shadow: 0 14px 30px -18px color-mix(in srgb, #0f1c17 60%, transparent);
   transform: translateY(-2px);
 }
-.sommelier-hub-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #0f1c17, #2a3b30); color: #e6c27a; font-size: 1.45rem; }
+.sommelier-hub-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: var(--radius-card); background: linear-gradient(135deg, #0f1c17, #2a3b30); color: #e6c27a; font-size: 1.45rem; }
 .sommelier-hub-icon .app-icon { color: #e6c27a; }
 .sommelier-hub-text { display: grid; gap: 4px; min-width: 0; }
 .sommelier-hub-text strong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; }
 .sommelier-hub-text strong em { padding: 2px 8px; border: 1px solid color-mix(in srgb, #b8964c 60%, transparent); border-radius: var(--radius-pill); color: #8a6a2c; font-family: var(--font-ui); font-size: var(--text-xs); font-style: normal; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.sommelier-hub-text > span { color: var(--text-muted); font-size: .9rem; line-height: 1.45; }
+.sommelier-hub-text > span { color: var(--text-muted); font-size: var(--text-sm); line-height: 1.45; }
 .sommelier-hub-go { color: var(--accent-text); font-size: 1.2rem; }
 
 @media (max-width: 620px) {

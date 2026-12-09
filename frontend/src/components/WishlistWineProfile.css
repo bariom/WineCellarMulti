@@ -5,7 +5,7 @@
   min-width: 0;
   padding: 14px;
   border: 1px solid color-mix(in srgb, var(--border) 68%, var(--accent));
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--surface-raised) 86%, transparent), color-mix(in srgb, var(--surface-muted) 90%, transparent));
   box-shadow:

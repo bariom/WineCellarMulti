@@ -4,18 +4,18 @@
 .wishlist-start-actions { display: grid; gap: 8px; }
 .wishlist-start-actions > button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 14px; text-align: left; white-space: normal; min-height: 64px; }
 .wishlist-start-actions strong, .wishlist-start-actions small { display: block; }
-.wishlist-start-actions strong { font-size: .94rem; }
-.wishlist-start-actions small { margin-top: 4px; font-size: .8rem; font-weight: 400; line-height: 1.4; }
+.wishlist-start-actions strong { font-size: var(--text-md); }
+.wishlist-start-actions small { margin-top: 4px; font-size: var(--text-xs); font-weight: 400; line-height: 1.4; }
 .wishlist-start-number { color: var(--accent-text); font-size: var(--text-xs); }
 .wishlist-overview-list { display: grid; gap: 12px; min-width: 0; border-top: 1px solid var(--border); padding-top: 16px; }
 .wishlist-overview-list label { display: grid; gap: 6px; min-width: 0; }
 .wishlist-overview-list select { width: 100%; min-width: 0; min-height: 44px; }
-.wishlist-list-options > summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-size: .85rem; }
+.wishlist-list-options > summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-size: var(--text-sm); }
 .wishlist-list-options .inline-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .wishlist-list-options dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 0; }
-.wishlist-list-options dt { font-size: .8rem; color: var(--text-muted); }
+.wishlist-list-options dt { font-size: var(--text-xs); color: var(--text-muted); }
 .wishlist-list-options dd { margin: 4px 0 0; font-weight: 700; overflow-wrap: anywhere; }
-.wishlist-next-step, .wishlist-start-hint { font-size: .82rem; }
+.wishlist-next-step, .wishlist-start-hint { font-size: var(--text-sm); }
 .wishlist-editor-help { color: var(--text-muted); line-height: 1.5; margin: 0; }
 @media (max-width: 600px) { .wishlist-overview { padding: 14px; gap: 14px; } .wishlist-start-actions > button { padding: 12px; gap: 10px; } }
 .wine-list .wishlist-row { grid-template-columns: minmax(0, 1fr) 200px; grid-template-rows: auto auto; }
@@ -40,7 +40,7 @@
 .wishlist-overview.is-compact header { display: grid; gap: 2px; }
 .wishlist-overview.is-compact h2 { margin: 0; font-size: var(--title-sm); }
 .wishlist-overview.is-compact .wishlist-start-actions > button { min-height: 44px; padding: 8px 12px; }
-.wishlist-overview.is-compact .wishlist-start-actions strong { font-size: .9rem; }
+.wishlist-overview.is-compact .wishlist-start-actions strong { font-size: var(--text-sm); }
 .wishlist-overview.is-compact .wishlist-overview-list { gap: 8px; padding-top: 10px; }
 .wishlist-overview.is-compact .wishlist-overview-list select { min-height: 40px; }
 .wishlist-overview.is-compact .wishlist-list-options > summary { min-height: 36px; padding: 6px 0; }
@@ -55,7 +55,7 @@
 }
 
 /* Premium polish: chevron instead of the native disclosure triangle and select arrow. */
-.wishlist-start-actions > button > .app-icon { color: var(--text-muted); font-size: 1.05rem; }
+.wishlist-start-actions > button > .app-icon { color: var(--text-muted); font-size: var(--text-lg); }
 .wishlist-list-options > summary { position: relative; padding-right: 28px; list-style: none; }
 .wishlist-list-options > summary::-webkit-details-marker { display: none; }
 .wishlist-list-options > summary::after { position: absolute; top: 50%; right: 4px; color: var(--text-muted); content: "›"; font-size: 1.4rem; line-height: 1; transform: translateY(-50%); transition: transform var(--dur-fast) var(--ease-out); }

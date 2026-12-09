@@ -5,11 +5,11 @@
 .admin-catalog-baselines .specific { background: var(--accent); }
 .admin-catalog-baselines .generic { background: var(--baseline-generic); }
 .admin-catalog-baselines .without { background: color-mix(in srgb, var(--text-muted) 45%, transparent); }
-.admin-catalog-baselines-coverage ul { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: 0.86rem; }
+.admin-catalog-baselines-coverage ul { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
 .admin-catalog-baselines-coverage li { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .admin-catalog-baselines-coverage li i { flex: none; align-self: center; width: 10px; height: 10px; border-radius: 3px; }
-.admin-catalog-baselines-coverage li strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-.admin-catalog-baselines-missing { min-width: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.admin-catalog-baselines-coverage li strong { font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
+.admin-catalog-baselines-missing { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .admin-catalog-baselines-missing summary { min-height: 44px; padding: 10px 12px; cursor: pointer; }
 .admin-catalog-baselines-missing summary strong { font-variant-numeric: tabular-nums; }
 .admin-catalog-baselines-missing ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0 16px; margin: 0; padding: 0 12px 8px; list-style: none; }
@@ -19,9 +19,9 @@
 .admin-catalog-baselines-none { color: var(--text-muted); }
 .admin-catalog-baselines-proposals { display: grid; gap: 8px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--border); }
 .admin-catalog-baselines-proposals-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.admin-catalog-baselines-proposals > p { margin: 0; color: var(--text-muted); font-size: 0.84rem; }
+.admin-catalog-baselines-proposals > p { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
 .admin-catalog-baselines-proposals > ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.admin-catalog-baselines-proposals > ul > li { display: grid; gap: 10px; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.admin-catalog-baselines-proposals > ul > li { display: grid; gap: 10px; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .admin-catalog-baselines-proposal-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .admin-catalog-baselines-proposal-head > div:first-child { display: grid; gap: 2px; min-width: 0; }
 .admin-catalog-baselines-proposal-head strong { text-transform: capitalize; overflow-wrap: anywhere; }
@@ -35,12 +35,12 @@
 .admin-catalog-baselines-proposals dd::before { content: ""; position: absolute; left: 0; right: 2.2rem; height: 5px; border-radius: var(--radius-pill); background: var(--border); }
 .admin-catalog-baselines-proposals dd { padding-right: 2.2rem; height: 16px; }
 .admin-catalog-baselines-proposals dd span { position: relative; height: 5px; max-width: 100%; border-radius: var(--radius-pill); background: var(--accent); }
-.admin-catalog-baselines-proposals dd b { position: absolute; right: 0; width: 1.8rem; text-align: right; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.admin-catalog-baselines-proposals dd b { position: absolute; right: 0; width: 1.8rem; text-align: right; font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
 .admin-catalog-baselines-recalculate { display: grid; justify-items: start; gap: 8px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--border); }
 .admin-catalog-baselines-recalculate p { margin: 0; }
 .admin-catalog-baselines-preview { display: grid; justify-items: start; gap: 10px; width: 100%; min-width: 0; }
 .admin-catalog-baselines-preview > ul { display: grid; gap: 8px; width: 100%; max-height: 28rem; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
-.admin-catalog-baselines-preview > ul > li { display: grid; gap: 10px; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.admin-catalog-baselines-preview > ul > li { display: grid; gap: 10px; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .admin-catalog-baselines-preview li > div { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .admin-catalog-baselines-preview small, .admin-catalog-baselines-preview dt { color: var(--text-muted); }
 .admin-catalog-baselines-preview dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 8px 16px; margin: 0; }
@@ -51,7 +51,7 @@
 .admin-catalog-baselines-preview .track span { display: block; height: 100%; border-radius: var(--radius-pill); }
 .admin-catalog-baselines-preview .before { background: color-mix(in srgb, var(--text-muted) 60%, transparent); }
 .admin-catalog-baselines-preview .after { background: var(--accent); }
-.admin-catalog-baselines-preview dd b { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 0.78rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.admin-catalog-baselines-preview dd b { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: var(--text-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 640px) {
   .admin-catalog-baselines-preview dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
   .admin-catalog-baselines-preview > button { width: 100%; }
