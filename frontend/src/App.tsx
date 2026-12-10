@@ -9164,7 +9164,7 @@ export function App() {
             }}
           >
             <AppIcon name="glass-sparkle" variant="ai" tone="accent" size="0.9rem" />
-            {t("dailySommelierAvailable")}
+            <span className="row-chip-label">{t("dailySommelierAvailable")}</span>
           </button>
         ) : null}
     </>);
@@ -12708,27 +12708,34 @@ export function App() {
                         .filter(Boolean)
                         .map((value, index) => <span key={`${value}-${index}`}>{value}</span>)}
                     </p>
-                    {wine.rating || wine.tags.length || wine.scores.length ? (
-                      <div className="row-meta-stack">
-                        {wine.rating || wine.tags.length ? (
-                          <div className="row-meta-group row-meta-group-primary">
-                            {wine.rating ? <span className="row-chip row-rating-chip"><StarRating value={wine.rating} label={t("rating")} /></span> : null}
-                            <TasteHearts wineId={wine.id} locale={locale} compact className="row-chip row-taste-chip" />
-                            {wine.tags.slice(0, 3).map((tag) => <span className="row-chip row-tag-chip" key={tag} style={tagColorStyle(tag, userTags)}>{tag}</span>)}
-                          </div>
-                        ) : null}
-                        {wine.scores.length ? (
-                          <div className="row-meta-group row-meta-group-secondary">
-                            {wine.scores.filter(score => score.verification_status !== "unverified").slice(0, 3).map((score) => <span className="row-chip row-score-chip" key={`${score.critic}-${score.score}`}>{score.critic} {score.score}</span>)}
-                          </div>
-                        ) : null}
+                    {/* Tags say what the bottle is for: their own line, right under its identity. */}
+                    {wine.tags.length ? (
+                      <div className="row-tags">
+                        {wine.tags.slice(0, 3).map((tag) => <span className="row-chip row-tag-chip" key={tag} style={tagColorStyle(tag, userTags)}>{tag}</span>)}
                       </div>
                     ) : null}
-                    {!wine.rating && !wine.tags.length ? <TasteHearts wineId={wine.id} locale={locale} compact className="row-chip row-taste-chip" /> : null}
-                    {activeView === "cellar" && (wine.storage_allocations?.length || isSommelierSpotlightWine(wine)) ? (
-                      // Interactive chips sit at the end so a tap on the middle of the row opens the wine.
-                      <p className="row-chips">{renderWineRowChips(wine)}</p>
-                    ) : null}
+                    <div className="row-footer">
+                      {wine.rating || wine.scores.length ? (
+                        <div className="row-meta-stack">
+                          {wine.rating ? (
+                            <div className="row-meta-group row-meta-group-primary">
+                              <span className="row-chip row-rating-chip"><StarRating value={wine.rating} label={t("rating")} /></span>
+                              <TasteHearts wineId={wine.id} locale={locale} compact className="row-chip row-taste-chip" />
+                            </div>
+                          ) : null}
+                          {wine.scores.length ? (
+                            <div className="row-meta-group row-meta-group-secondary">
+                              {wine.scores.filter(score => score.verification_status !== "unverified").slice(0, 3).map((score) => <span className="row-chip row-score-chip" key={`${score.critic}-${score.score}`}>{score.critic} {score.score}</span>)}
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : null}
+                      {!wine.rating ? <TasteHearts wineId={wine.id} locale={locale} compact className="row-chip row-taste-chip" /> : null}
+                      {activeView === "cellar" && (wine.storage_allocations?.length || isSommelierSpotlightWine(wine)) ? (
+                        // Interactive chips sit at the end so a tap on the middle of the row opens the wine.
+                        <p className="row-chips">{renderWineRowChips(wine)}</p>
+                      ) : null}
+                    </div>
                     {maturityFilter && isWineInExplicitIdealWindow(wine, maturityFilter.year) ? (
                       <div className="row-meta-stack">
                         <div className="row-meta-group row-meta-group-secondary">
