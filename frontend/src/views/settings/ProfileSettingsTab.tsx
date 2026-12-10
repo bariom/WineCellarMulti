@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, type Dispatch, type FormEvent, type 
 import { aiBudgetFillRatio, formatAiBudget, formatDisplayDate } from "../../components/panelSupport";
 import { translate, type TranslationKey } from "../../i18n";
 import { ThemePicker } from "../../components/ThemePicker";
+import { AmbassadorCard } from "./AmbassadorCard";
 import { api } from "../../services/api";
 import { openCookieConsentSettings } from "../../services/cookieConsent";
 import type { BillingStatus, Locale, Passkey, PaymentPlan, PrimaryDashboardFocus, RedeemCode, Session, ThemePreference } from "../../types";
@@ -239,11 +240,7 @@ export default function ProfileSettingsTab({
           </div>
           {billingStatus?.valid_until ? <strong>{formatDisplayDate(billingStatus.valid_until)}</strong> : null}
         </div>
-        {session?.is_ambassador ? <div className="invite-notice" role="status">
-          <strong>Vinaris Ambassador</strong>
-          <p>{locale === "it" ? "Accesso completo alle funzionalità utente fino al" : "Full access to user features until"} {formatDisplayDate(session.ambassador_until || "")}. {locale === "it" ? "Credito AI omaggio residuo:" : "Remaining promotional AI credit:"} {formatAiBudget(billingStatus?.ambassador_ai_credit_balance_usd || 0)} USD.</p>
-          <p>{locale === "it" ? "Il credito omaggio scade con l’affiliazione. Il credito acquistato resta disponibile." : "Promotional credit expires with the affiliation. Purchased credit stays available."}</p>
-        </div> : null}
+        {session?.is_ambassador ? <AmbassadorCard until={session.ambassador_until || ""} credit={billingStatus?.ambassador_ai_credit_balance_usd || 0} locale={locale} /> : null}
         {trialRedeemCodes.length ? (
           <div className="trial-redeem-list">
             {trialRedeemCodes.map((code) => renderRedeemCodeRow(code, true))}

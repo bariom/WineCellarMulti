@@ -1,0 +1,132 @@
+.ambassador-card {
+  display: grid;
+  gap: 14px;
+  margin: 4px 0 14px;
+  padding: 18px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  border-radius: var(--radius-card);
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%),
+    var(--surface-raised, var(--surface));
+  color: var(--text);
+}
+
+.ambassador-card > header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ambassador-card-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #e8cc8a, #c2a35e);
+}
+
+.ambassador-card-mark svg {
+  width: 20px;
+  height: 20px;
+  fill: #2a1f0c;
+}
+
+.ambassador-card > header div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ambassador-card > header strong {
+  font: 500 var(--title-sm, 1.25rem)/1.15 var(--font-display);
+}
+
+.ambassador-card > header span {
+  color: var(--text-muted);
+  font: 600 var(--text-xs)/1.2 var(--font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ambassador-card dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.ambassador-card dl > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.ambassador-card dt,
+.ambassador-card dl small {
+  color: var(--text-muted);
+  font: 500 var(--text-xs)/1.3 var(--font-ui);
+}
+
+.ambassador-card dd {
+  margin: 0;
+  color: var(--financial-text, var(--text));
+  font: 500 1.25rem/1.2 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.ambassador-card dl > div.is-soon {
+  border-color: color-mix(in srgb, #d0802e 60%, var(--border));
+}
+
+.ambassador-card dl > div.is-soon small {
+  color: color-mix(in srgb, #d0802e 75%, var(--text));
+  font-weight: 700;
+}
+
+.ambassador-card ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ambassador-card li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 var(--text-sm)/1.3 var(--font-ui);
+}
+
+.ambassador-card li svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ambassador-card > p {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font: 400 var(--text-sm)/1.45 var(--font-ui);
+}
+
+@media (max-width: 380px) {
+  .ambassador-card dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
