@@ -177,7 +177,12 @@ for (const [width, height] of [[390, 844], [1440, 1000]]) {
     }));
     expect(metrics.length).toBeGreaterThan(1);
     for (const metric of metrics) expect(metric).toEqual(metrics[0]);
-    expect(metrics[0].contextHeight).toBeGreaterThanOrEqual(300);
+    expect(metrics[0].contextHeight).toBeGreaterThanOrEqual(width > 900 ? 300 : 270);
+    if (width <= 900) {
+      // The whole card, title to actions, fits one phone screen above the bottom navigation.
+      const card = (await page.locator(".cq-today").boundingBox())!;
+      expect(card.height).toBeLessThanOrEqual(height - 72);
+    }
   });
 }
 
@@ -234,8 +239,8 @@ test("quadrante glass illustration is as large as a bottle photo when a wine has
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, stock.map(item => ({ ...item, photo_thumbnail_url: "", photo_detail_url: "" })));
   const glass = (await slides(page).first().locator(".cq-bottle svg").first().boundingBox())!;
-  expect(glass.width).toBeGreaterThanOrEqual(120);
-  expect(glass.height).toBeGreaterThanOrEqual(200);
+  expect(glass.width).toBeGreaterThanOrEqual(100);
+  expect(glass.height).toBeGreaterThanOrEqual(180);
 });
 
 test("quadrante empty cellar shows honest empty states", async ({ page }) => {

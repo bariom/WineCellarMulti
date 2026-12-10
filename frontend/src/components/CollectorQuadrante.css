@@ -77,6 +77,19 @@ html[data-theme="light"] .cq {
 .cq-today-actions button { min-height: 48px; min-width: 48px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: var(--radius-control); background: transparent; color: var(--cq-text); font: inherit; font-size: 1.3rem; cursor: pointer; }
 .cq-today-actions button:disabled { opacity: .35; cursor: default; }
 .cq-today-actions .cq-primary { flex: 1; border: 0; background: linear-gradient(180deg, #e8cc8a, #c9ae72); color: #1a1308; font-size: var(--text-md); font-weight: 700; letter-spacing: .02em; }
+/* Phones: a narrower bottle gives the copy room, so the whole card fits one screen. */
+@media (max-width: 620px) {
+  .cq-stage-top { grid-template-columns: 104px minmax(0, 1fr); gap: 14px; padding: 18px 16px 6px; }
+  .cq .cq-bottle .key-position-bottle-visual, .cq .cq-bottle .key-position-bottle-visual img, .cq .cq-bottle .key-position-wine-illustration, .cq .cq-bottle .key-position-wine-illustration svg { height: 190px; max-height: 190px; min-height: 190px; }
+  .cq-stage-copy h3 { font-size: 1.6rem; }
+  .cq-why { margin-top: 8px !important; line-height: 1.35; }
+  .cq-meta { margin-top: 6px !important; }
+  .cq-context { min-height: 270px; margin-inline: 16px; padding-bottom: 12px; }
+  .cq .cq-rank ol, .cq .cq-taste ol { gap: 6px; }
+  .cq .cq-rank li p, .cq .cq-taste li p { margin-bottom: 2px; }
+  .cq-trend svg { height: 96px; }
+  .cq-share-body svg { flex-basis: 96px; width: 96px; height: 96px; }
+}
 @media (min-width: 901px) {
   .cq-stage-top { grid-template-columns: 170px minmax(0, 1fr); gap: 26px; padding: 32px 32px 12px; }
   .cq .cq-bottle .key-position-bottle-visual, .cq .cq-bottle .key-position-bottle-visual img, .cq .cq-bottle .key-position-wine-illustration, .cq .cq-bottle .key-position-wine-illustration svg { height: 320px; max-height: 320px; min-height: 320px; }
