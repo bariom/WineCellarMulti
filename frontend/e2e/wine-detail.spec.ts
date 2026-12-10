@@ -319,7 +319,7 @@ test("cellar rows open and close from the keyboard", async ({ page }) => {
   await expect(row).not.toHaveClass(/selected/);
 });
 
-test("wine detail separates speculative legacy scores from ratings", async ({ page }, testInfo) => {
+test("wine detail separates speculative legacy scores from ratings", { tag: "@visual" }, async ({ page }, testInfo) => {
   await mockApi(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -461,7 +461,7 @@ test("value history keeps cents when a wine moves by a few centimes", async ({ p
   await card.screenshot({ path: testInfo.outputPath("value-history-cents-390.png"), animations: "disabled" });
 });
 
-test("wine sensory signature shows intensity and missing values across viewports", async ({ page }, testInfo) => {
+test("wine sensory signature shows intensity and missing values across viewports", { tag: "@visual" }, async ({ page }, testInfo) => {
   await page.addInitScript(() => sessionStorage.setItem("vinaris-test-sensory", JSON.stringify({
     identity_id: "sensory-test", generation_status: "available", source: "metadata", confidence: 0.65, validated: false,
     dimensions: { body: 0.8, acidity: 0.65, tannin: 0.75, sweetness: 0, aromatic_intensity: 0.7, fruit: 0.8, wood: null, spice: 0.4, minerality: 0.3 },
@@ -607,7 +607,7 @@ test.describe("Wine Detail compact/mobile", () => {
     }
   });
 
-  test("matches the compact visual baseline", async ({ page }) => {
+  test("matches the compact visual baseline", { tag: "@visual" }, async ({ page }) => {
     await openWineDetail(page);
     await expect(page).toHaveScreenshot("wine-detail-compact.png", { fullPage: true });
   });
@@ -631,7 +631,7 @@ async function persistStarEdits(page: Page) {
   });
 }
 
-test("personal stars set half points by holding a star and reset across responsive widths", async ({ page }, testInfo) => {
+test("personal stars set half points by holding a star and reset across responsive widths", { tag: "@visual" }, async ({ page }, testInfo) => {
   await openWineDetail(page);
   await persistStarEdits(page);
   const detail = page.locator(".wine-detail:visible").first();

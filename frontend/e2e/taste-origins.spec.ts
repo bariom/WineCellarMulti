@@ -57,7 +57,7 @@ for (const mode of ["discovery", "empty", "countries"] as const) {
 }
 
 for (const mode of ["photo", "detail", "missing", "broken"] as const) {
-  test(`taste discovery handles ${mode} bottle images in the real dashboard`, async ({ page }, testInfo) => {
+  test(`taste discovery handles ${mode} bottle images in the real dashboard`, { tag: "@visual" }, async ({ page }, testInfo) => {
     const locale = mode === "detail" ? "en" : "it";
     const theme = mode === "detail" ? "private-cellar" : "light";
     const candidate = { ...wine, id: "explore-wine", name: "Merlot da esplorare", region: "Valais", grapes: [{ name: "Merlot" }],

@@ -25,7 +25,7 @@ async function openWishlist(page: Page, width: number, empty = false, readOnly =
 }
 
 for (const width of [360, 390, 430, 1440]) {
-  test(`wishlist guided choices and purchase flow ${width}`, async ({ page }, testInfo) => {
+  test(`wishlist guided choices and purchase flow ${width}`, { tag: "@visual" }, async ({ page }, testInfo) => {
     await openWishlist(page, width);
     const overview = page.getByRole("region", { name: "La tua wishlist" });
     await expect(overview.getByRole("heading", { name: "Vini da scoprire e da scegliere" })).toBeVisible();

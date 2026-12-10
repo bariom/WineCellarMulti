@@ -7,7 +7,7 @@ for (const { width, locale, theme } of [
   { width: 390, locale: "en", theme: "private-cellar" },
   { width: 390, locale: "it", theme: "dark" }, { width: 1440, locale: "it", theme: "private-cellar" },
 ] as const) {
-  test(`Explore AI Pack opens subscription management at ${width}px (${locale}, ${theme})`, async ({ page }, testInfo) => {
+  test(`Explore AI Pack opens subscription management at ${width}px (${locale}, ${theme})`, { tag: "@visual" }, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: width === 1440 ? 1000 : 844 });
     await mockApi(page, [], false, memberships, [wine], {
       ...session, locale, theme_preference: theme, is_free_tier: true, has_active_entitlement: false, dashboard_focus: "daily",

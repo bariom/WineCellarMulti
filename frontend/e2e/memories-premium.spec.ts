@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { memberships, mockApi, session, tastingArchive, wine } from "./fixtures/app";
 
 for (const pack of [false, true]) {
-  test(`memories locked on the free plan, AI Pack=${pack}`, async ({ page }, testInfo) => {
+  test(`memories locked on the free plan, AI Pack=${pack}`, { tag: "@visual" }, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await mockApi(page, [], pack, memberships, [wine], {
       ...session, has_active_entitlement: false, is_free_tier: true, dashboard_focus: "personal",

@@ -72,7 +72,7 @@ test("polaroid captions fit medium and long titles without clipping or covering 
   await expect(book.locator(".memory-polaroid")).toHaveCount(4);
 });
 
-test("polaroid table supports dragging, tasting details and returning to the same arrangement", async ({ page }, testInfo) => {
+test("polaroid table supports dragging, tasting details and returning to the same arrangement", { tag: "@visual" }, async ({ page }, testInfo) => {
   const book = await openBook(page);
   await book.getByRole("button", { name: "Polaroid", exact: true }).click();
   const table = book.getByRole("region", { name: "Polaroid" });
@@ -218,7 +218,7 @@ test("memory album and polaroids follow the selected theme", async ({ page }, te
   }
 });
 
-test("browse memories, optionally open the map, and keep layouts inside the viewport", async ({ page }, testInfo) => {
+test("browse memories, optionally open the map, and keep layouts inside the viewport", { tag: "@visual" }, async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route(/tile\.openstreetmap\.org/, route => route.fulfill({ status: 204, body: "" }));
   const book = await openBook(page);
@@ -276,7 +276,7 @@ test("browse memories, optionally open the map, and keep layouts inside the view
   await expect(page.locator(".diary-moments").getByRole("button", { name: "Sfoglia i ricordi", exact: true })).toBeFocused();
 });
 
-test("portrait memories keep search, captions and navigation visible without vertical scrolling", async ({ page }, testInfo) => {
+test("portrait memories keep search, captions and navigation visible without vertical scrolling", { tag: "@visual" }, async ({ page }, testInfo) => {
   const photo = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="720"><rect width="400" height="720" fill="#a5b4aa"/><path d="M110 80h180l-25 290h-130Z" fill="#eee6cf"/><path d="M200 370v250m-80 20h160" stroke="#fffaf5" stroke-width="12"/></svg>')}`;
   const bottle = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="240"><path d="M64 12h32v58c0 12 20 24 20 42v104H44V112c0-18 20-30 20-42Z" fill="#304a38"/><path d="M44 132h72v62H44Z" fill="#faf1df"/></svg>')}`;
   const book = await openBook(page, "photos", bottle, photo);
@@ -529,7 +529,7 @@ test("filter memories by month with text search and reset paging", async ({ page
   await expect(book.getByRole("searchbox")).toHaveValue("");
 });
 
-test("world map groups nearby photos, previews them and opens memories beyond the first archive page", async ({ page }, testInfo) => {
+test("world map groups nearby photos, previews them and opens memories beyond the first archive page", { tag: "@visual" }, async ({ page }, testInfo) => {
   const book = await openBook(page);
   await page.route(/tile\.openstreetmap\.org/, route => route.fulfill({ contentType: "image/png", body: readFileSync("e2e/fixtures/maps/world.png") }));
   await expect(book.getByRole("heading", { name: "Un brindisi in Toscana" })).toBeVisible();
@@ -680,7 +680,7 @@ test("search memories by wine or companions, paginate matches, and clear an empt
   expect(await page.evaluate(() => (window as any).bookSearchRequests.at(-1))).toEqual({ query: "", offset: 0 });
 });
 
-test("catalog bottle photo sits beside the wine identity without obscuring the memory", async ({ page }, testInfo) => {
+test("catalog bottle photo sits beside the wine identity without obscuring the memory", { tag: "@visual" }, async ({ page }, testInfo) => {
   const bottleSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="240" viewBox="0 0 160 240"><path d="M64 12h32v58c0 12 20 24 20 42v104c0 10-6 14-16 14H60c-10 0-16-4-16-14V112c0-18 20-30 20-42Z" fill="#304a38"/><path d="M64 12h32v28H64Z" fill="#69283d"/><path d="M44 132h72v62H44Z" fill="#faf1df"/><text x="80" y="158" text-anchor="middle" fill="#69283d" font-family="serif" font-size="12">VINARIS</text><text x="80" y="176" text-anchor="middle" fill="#69283d" font-family="serif" font-size="10">2019</text></svg>';
   const book = await openBook(page, "photos", `data:image/svg+xml,${encodeURIComponent(bottleSvg)}`);
   const bottle = book.getByRole("img", { name: "Bottiglia: Un brindisi in Toscana", exact: true });

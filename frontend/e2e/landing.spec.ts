@@ -113,7 +113,7 @@ for (const locale of ["it", "en"] as const) {
     }
   });
 
-  test(`${locale}: registration-led landing stays clear and compact across viewports`, async ({ page }, testInfo) => {
+  test(`${locale}: registration-led landing stays clear and compact across viewports`, { tag: "@visual" }, async ({ page }, testInfo) => {
     await page.goto(`/?lang=${locale}`);
     const hero = page.getByRole("region", { name: locale === "it" ? "Sai cosa hai. Sai cosa aprire. Sai quanto vale." : "Know what you have. Know what to open. Know what it’s worth." });
     const register = hero.getByRole("button", { name: locale === "it" ? /Crea il tuo account gratis/ : /Create your free account/ });

@@ -155,7 +155,7 @@ test("Intelligence fills the desktop navigation width and stays within mobile bo
 
 
 for (const locale of ["it", "en"] as const) {
-  test(`stale Intelligence marks unavailable bottles without showing their IDs (${locale})`, async ({ page }, testInfo) => {
+  test(`stale Intelligence marks unavailable bottles without showing their IDs (${locale})`, { tag: "@visual" }, async ({ page }, testInfo) => {
     const it = locale === "it";
     await page.setViewportSize({ width: 1440, height: 900 });
     const consumedId = "17eaee64-b017-4f0a-8dd7-912e34048acf";

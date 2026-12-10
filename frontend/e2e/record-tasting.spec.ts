@@ -149,7 +149,7 @@ test("record tasting is available from History with origin filters", async ({ pa
 });
 
 for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 430, height: 932 }, { width: 1280, height: 900 }]) {
-  test(`record tasting responsive layout ${viewport.width}`, async ({ page }, testInfo) => {
+  test(`record tasting responsive layout ${viewport.width}`, { tag: "@visual" }, async ({ page }, testInfo) => {
     await page.setViewportSize(viewport);
     await mockApi(page);
     await page.goto("/");

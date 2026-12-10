@@ -3,7 +3,7 @@ import { mockApi, wine, session, memberships } from "./fixtures/app";
 test.setTimeout(30000);
 
 for (const mode of ["personal", "restaurant"] as const) {
-  test(`wine editor records a separate purchase and preserves stock in ${mode}`, async ({ page }, testInfo) => {
+  test(`wine editor records a separate purchase and preserves stock in ${mode}`, { tag: "@visual" }, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await mockApi(page, [], false, memberships, [wine], { ...session, active_household_mode: mode });
     await page.addInitScript(fixture => {

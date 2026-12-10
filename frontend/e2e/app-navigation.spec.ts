@@ -94,7 +94,7 @@ for (const width of [1100, 1440, 1920]) {
 }
 
 for (const [width, theme] of [[360, "atelier"], [390, "atelier"], [430, "atelier"], [1024, "atelier"], [1440, "atelier"], [1440, "private-cellar"], [1440, "maison-champagne"], [1440, "pietra-vigna"], [1440, "cave-privee"]] as const) {
-  test(`compact section header ${width} ${theme}`, async ({ page }, testInfo) => {
+  test(`compact section header ${width} ${theme}`, { tag: "@visual" }, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: width < 901 ? 844 : 1000 });
     await mockApi(page, [], false, [...memberships, { ...memberships[0], membership_id: "second", household_id: "second", household_name: "Seconda cantina" }], [wine], { ...session, theme_preference: theme });
     await page.goto("/");

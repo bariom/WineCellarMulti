@@ -57,7 +57,7 @@ test("existing user can defer and resume setup and retry without losing choices"
   await expect(setup).toHaveCount(0);
 });
 
-test("setup remains readable on compact and desktop screens", async ({ page }, testInfo) => {
+test("setup remains readable on compact and desktop screens", { tag: "@visual" }, async ({ page }, testInfo) => {
   await mockApi(page, [], false, memberships, [wine], { ...session, onboarding_completed: false, market_country: "CH" });
   await page.goto("/");
   const setup = page.getByRole("region", { name: "Configurazione iniziale" });

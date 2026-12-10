@@ -7,7 +7,7 @@ import { featuredValue } from "../src/domain/featuredValue";
 const drunkOut = [{ ...wine, quantity: 0, status: "Consumed" }];
 
 for (const width of [1024, 1280, 1366, 1440, 1600, 1920]) {
-  test(`desktop cellar editorial composition ${width}`, async ({ page }, testInfo) => {
+  test(`desktop cellar editorial composition ${width}`, { tag: "@visual" }, async ({ page }, testInfo) => {
     await page.clock.setFixedTime(new Date("2026-09-22T12:00:00Z"));
     await page.setViewportSize({ width, height: 1000 });
     const stock = Array.from({ length: 5 }, (_, index) => ({ ...wine, id: index ? `desktop-${index}` : wine.id, name: index ? `Riserva della collezione ${index}` : wine.name }));
@@ -91,7 +91,7 @@ for (const theme of ["atelier", "cave-privee"]) {
 }
 
 for (const width of [360, 390, 412, 430, 480, 768]) {
-  test(`collector premium Home composition ${width}`, async ({ page }, testInfo) => {
+  test(`collector premium Home composition ${width}`, { tag: "@visual" }, async ({ page }, testInfo) => {
     await page.clock.setFixedTime(new Date("2026-09-16T12:00:00Z"));
     await page.setViewportSize({ width, height: width === 360 ? 800 : width === 430 ? 932 : 844 });
     await mockApi(page, [], false, memberships, [wine, { ...wine, id: "second", name: "Una riserva dalla lunga storia", producer: "Un produttore dal nome particolarmente lungo", vintage: "2008", drink_to: 2025, drink_peak_to: 2025 }], { ...session, dashboard_focus: "collector", has_active_entitlement: false, is_free_tier: true });
@@ -508,7 +508,7 @@ test("collector evolution retries failures and labels partial movement history",
 });
 
 for (const width of [360, 390, 430, 1440]) {
-  test(`collector evolution uses recorded data ${width}`, async ({ page }, testInfo) => {
+  test(`collector evolution uses recorded data ${width}`, { tag: "@visual" }, async ({ page }, testInfo) => {
     await page.clock.setFixedTime(new Date("2026-09-16T12:00:00Z"));
     await page.setViewportSize({ width, height: 844 });
     await mockApi(page, [], false, memberships, [{ ...wine, drink_to: 2028 }, { ...wine, id: "eur", currency: "EUR", drink_to: 2035 }], { ...session, dashboard_focus: "collector" });
@@ -630,7 +630,7 @@ for (const width of [360, 390, 430, 1440]) {
 }
 
 for (const width of [360, 390, 430, 1440]) {
-  test(`collector glance summary and exclusive maturity ${width}`, async ({ page }, testInfo) => {
+  test(`collector glance summary and exclusive maturity ${width}`, { tag: "@visual" }, async ({ page }, testInfo) => {
     await page.clock.setFixedTime(new Date("2026-09-16T12:00:00Z"));
     await page.setViewportSize({ width, height: width === 360 ? 800 : width === 430 ? 932 : width === 1440 ? 1000 : 844 });
     const stock = [
@@ -726,7 +726,7 @@ test("collector overview has consistent counts, currency coverage and actionable
 });
 
 for (const width of [360, 390, 430, 1440]) {
-  test(`collector responsive layout ${width}`, async ({ page }, testInfo) => {
+  test(`collector responsive layout ${width}`, { tag: "@visual" }, async ({ page }, testInfo) => {
     await page.clock.setFixedTime(new Date("2026-09-16T12:00:00Z"));
     await page.setViewportSize({ width, height: width === 360 ? 800 : width === 430 ? 932 : width === 1440 ? 1000 : 844 });
     const galleryWines = Array.from({ length: 5 }, (_, index) => ({ ...wine, id: index ? `gallery-${index}` : wine.id, name: index ? `Riserva della collezione ${index}` : wine.name }));
@@ -1076,7 +1076,7 @@ test("collector excludes incomplete windows and keeps dated history changes cons
 });
 
 for (const width of [360, 390, 430]) {
-  test(`collector highlight insight ${width}`, async ({ page }, testInfo) => {
+  test(`collector highlight insight ${width}`, { tag: "@visual" }, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: width === 360 ? 800 : width === 430 ? 932 : 844 });
     const growth = { ...wine, price: "40", current_value: "60", order_date: "2024-01-01", ai_value_estimated_at: "2026-01-01T12:00:00Z",
       value_history: [{ id: "mid", value: "45", currency: "CHF", source: "manual", recorded_at: "2025-01-01T12:00:00Z" }] };

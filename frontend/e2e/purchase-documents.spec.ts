@@ -34,7 +34,7 @@ async function setupDocuments(page: Page, locale: "it" | "en", wineCount = 2) {
 }
 
 for (const locale of ["it", "en"] as const) {
-  test(`purchase originals can be opened, downloaded and deleted without deleting wine (${locale})`, async ({ page }, testInfo) => {
+  test(`purchase originals can be opened, downloaded and deleted without deleting wine (${locale})`, { tag: "@visual" }, async ({ page }, testInfo) => {
     const it = locale === "it";
     await page.setViewportSize({ width: 390, height: 844 });
     await setupDocuments(page, locale);

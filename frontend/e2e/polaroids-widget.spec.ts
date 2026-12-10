@@ -50,7 +50,7 @@ async function expectReadablePagination(button: Locator) {
 }
 
 for (const locale of ["it", "en"] as const) {
-  test(`Polaroid widget: ${locale} selection, layout, paging and return from details`, async ({ page }, testInfo) => {
+  test(`Polaroid widget: ${locale} selection, layout, paging and return from details`, { tag: "@visual" }, async ({ page }, testInfo) => {
     const it = locale === "it";
     await mockApi(page, [], false, memberships, [wine], { ...session, locale, theme_preference: it ? "light" : "private-cellar", dashboard_focus: "personal", personal_dashboard_widgets: [] });
     await page.addInitScript(archive => {

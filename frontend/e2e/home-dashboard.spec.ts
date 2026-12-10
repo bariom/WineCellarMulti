@@ -4,7 +4,7 @@ import { wine, session, memberships, mockApi } from "./fixtures/app";
 // One page per focus, measured at every width: loading the app once per focus instead of
 // once per width keeps the same checks at a quarter of the cost.
 for (const focus of ["daily", "balanced", "value", "readiness", "timeline", "data", "taste"]) {
-  test(`editorial dashboard ${focus}`, async ({ page }, testInfo) => {
+  test(`editorial dashboard ${focus}`, { tag: "@visual" }, async ({ page }, testInfo) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 360, height: 844 });
     await mockApi(page, [], false, memberships, [wine], { ...session, dashboard_focus: focus });

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { mockApi, session, snapshotChrome } from "./fixtures/app";
 
 for (const locale of ["it", "en"] as const) {
-  test(`My Taste portrait keeps its signature and metrics readable (${locale})`, async ({ page }, testInfo) => {
+  test(`My Taste portrait keeps its signature and metrics readable (${locale})`, { tag: "@visual" }, async ({ page }, testInfo) => {
     const it = locale === "it";
     await mockApi(page, [], false, undefined, undefined, { ...session, locale });
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -134,7 +134,7 @@ test.describe("Wine Detail compact/mobile", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   });
 
-  test("shows every preference as ranked bars in one open section", async ({ page }, testInfo) => {
+  test("shows every preference as ranked bars in one open section", { tag: "@visual" }, async ({ page }, testInfo) => {
     await mockApi(page);
     await page.goto("/");
     await page.locator(".dashboard-analysis-switcher > summary").click();
@@ -197,7 +197,7 @@ test.describe("Wine Detail compact/mobile", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   });
 
-  test("presents the personal taste profile as a responsive editorial portrait", async ({ page }) => {
+  test("presents the personal taste profile as a responsive editorial portrait", { tag: "@visual" }, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await mockApi(page);
     await page.goto("/");

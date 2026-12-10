@@ -42,7 +42,7 @@ for (const [width, locale] of [[390, "it"], [1440, "en"]] as const) {
 
 
 for (const [width, locale] of [[390, "it"], [1440, "en"]] as const) {
-  test(`${locale}: correct an external tasting wine without losing the memory at ${width}px`, async ({ page }, testInfo) => {
+  test(`${locale}: correct an external tasting wine without losing the memory at ${width}px`, { tag: "@visual" }, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
     const external = { ...tastingArchive.items[0], source: "external_tasting", tasting_id: "external-edit",
       wine_id: "external-edit", wine_name: "Lambrusco dolce", wine_type: "Sweet" };

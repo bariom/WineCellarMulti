@@ -161,7 +161,7 @@ test("purchase review leaves an unknown colour blank for the reviewer", async ({
 });
 
 for (const locale of ["it", "en"] as const) {
-  test(`purchase reference photo selection is optional, responsive and saved (${locale})`, async ({ page }, testInfo) => {
+  test(`purchase reference photo selection is optional, responsive and saved (${locale})`, { tag: "@visual" }, async ({ page }, testInfo) => {
     const it = locale === "it";
     await page.setViewportSize({ width: 390, height: 844 });
     const dialog = await openPurchase(page, locale);
@@ -304,7 +304,7 @@ for (const locale of ["it", "en"] as const) {
     await expect(dialog.getByText(`${it ? "Immagine" : "Image"} · another-receipt.png`, { exact: true })).toBeVisible();
   });
 
-  test(`purchase receipt review, responsive layout and bulk confirmation (${locale})`, async ({ page }, testInfo) => {
+  test(`purchase receipt review, responsive layout and bulk confirmation (${locale})`, { tag: "@visual" }, async ({ page }, testInfo) => {
     const it = locale === "it";
     await page.setViewportSize({ width: 390, height: 844 });
     const dialog = await openPurchase(page, locale);

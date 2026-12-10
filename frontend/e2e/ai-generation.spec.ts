@@ -29,7 +29,7 @@ async function startAnalysis(page: Page, locale: "it" | "en", fail = false) {
 }
 
 for (const locale of ["it", "en"] as const) {
-  test(`AI analysis has responsive artwork, real task context and reduced motion (${locale})`, async ({ page }, testInfo) => {
+  test(`AI analysis has responsive artwork, real task context and reduced motion (${locale})`, { tag: "@visual" }, async ({ page }, testInfo) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));

@@ -215,7 +215,7 @@ for (const origin of ["cellar", "external"] as const) {
 }
 
 for (const origin of ["cellar", "external"] as const) {
-  test(`record ${origin} tasting with a compact memory photo`, async ({ page }, testInfo) => {
+  test(`record ${origin} tasting with a compact memory photo`, { tag: "@visual" }, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await mockApi(page);
     await page.goto("/");
@@ -324,7 +324,7 @@ test("history displays a memory and lets the user remove it", async ({ page }, t
 });
 
 for (const theme of ["light", "private-cellar"] as const) {
-  test(`memory presentation preserves portraits and landscapes in ${theme}`, async ({ page }, testInfo) => {
+  test(`memory presentation preserves portraits and landscapes in ${theme}`, { tag: "@visual" }, async ({ page }, testInfo) => {
     await page.route("**/memory-presentation", route => route.fulfill({
       contentType: "text/html",
       body: `<html data-theme="${theme}"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><main style="max-width:720px;margin:0 auto;padding:20px"><div id="root"></div></main><script type="module">

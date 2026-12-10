@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { mockApi, session, wine, memberships } from "./fixtures/app";
 
 for (const locale of ["it", "en"] as const) {
-  test(`data import explains CellarTracker and backup sources, previews before confirmation (${locale})`, async ({ page }, testInfo) => {
+  test(`data import explains CellarTracker and backup sources, previews before confirmation (${locale})`, { tag: "@visual" }, async ({ page }, testInfo) => {
     const it = locale === "it";
     await page.setViewportSize({ width: 1440, height: 1000 });
     await mockApi(page, [], false, memberships, [wine], { ...session, locale });

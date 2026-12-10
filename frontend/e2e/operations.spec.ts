@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { memberships, mockApi, session, wine } from "./fixtures/app";
 
 for (const width of [390, 1440]) {
-  test(`Operations areas preserve tools and separate configuration ${width}`, async ({ page }, testInfo) => {
+  test(`Operations areas preserve tools and separate configuration ${width}`, { tag: "@visual" }, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 844 });
     await mockApi(page, [], false, memberships, [wine], { ...session, is_app_admin: true });
     await page.goto("/");

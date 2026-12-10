@@ -311,9 +311,13 @@ retry is flaky and shows as `≈ … (al secondo tentativo)` in
 `e2e-progress.log`. Do not edit `playwright.config.ts` or any spec while a run
 is going: new workers reload them and fail with "Project not found".
 
-`npm run test:e2e:shell` (navigation, Home, Wine Detail; about five minutes)
-covers shared shell and Home changes before a commit. The full suite takes about
-20–25 minutes with four workers.
+Locally, run only the specs of the section that was touched. For shared shell,
+Home or global-style changes add `npm run test:e2e:visual`: the tests that
+compare screenshots, tagged `{ tag: "@visual" }`, on two workers (116 tests,
+about 20 minutes at low priority; a timeout there is load, rerun it alone). CI ignores
+the Windows baselines, so this is the only visual check; a new test that calls
+`toHaveScreenshot` must carry the tag. The full suite (about 45 minutes on two
+workers) is left to CI, which runs it in six shards on every push.
 
 When parallel agents are requested, first assign disjoint features or checks.
 Each agent reports its exact command, scope, server/port, output directory,

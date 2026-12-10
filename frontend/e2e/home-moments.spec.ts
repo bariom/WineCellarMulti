@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { memberships, mockApi, session, wine } from "./fixtures/app";
 
 for (const [width, height, locale] of [[360, 800, "it"], [390, 844, "it"], [430, 932, "it"], [1440, 900, "it"], [390, 844, "en"]] as const) {
-  test(`Home invites users to record and browse moments at ${width}px in ${locale}`, async ({ page }, testInfo) => {
+  test(`Home invites users to record and browse moments at ${width}px in ${locale}`, { tag: "@visual" }, async ({ page }, testInfo) => {
     const it = locale === "it";
     await page.setViewportSize({ width, height });
     await mockApi(page, [], false, memberships, [wine], { ...session, locale, dashboard_focus: "daily" });

@@ -163,7 +163,7 @@ test("personal dashboard preview retries server errors without leaving the edito
   await expect(page.getByRole("button", { name: "Salva dashboard", exact: true })).toBeVisible();
 });
 
-test("personal dashboard previews without selecting and supports keyboard and compact screens", async ({ page }, testInfo) => {
+test("personal dashboard previews without selecting and supports keyboard and compact screens", { tag: "@visual" }, async ({ page }, testInfo) => {
   await mockApi(page, [], false, memberships, [wine], { ...session, dashboard_focus: "personal", personal_dashboard_widgets: [] });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
@@ -242,7 +242,7 @@ test("personal dashboard preview opens on touch and every widget can be inspecte
   await context.close();
 });
 
-test("personal dashboard scenic summaries share data and keep charts compact", async ({ page }, testInfo) => {
+test("personal dashboard scenic summaries share data and keep charts compact", { tag: "@visual" }, async ({ page }, testInfo) => {
   await page.clock.setFixedTime(new Date("2026-09-24T12:00:00Z"));
   const ids = ["collection_value", "featured", "recent", "taste", "taste_origins", "regions", "maturity", "styles", "best_tastings", "recent_tastings", "tasting_rhythm", "value_changes", "news"];
   const stock = [{ ...wine, value_history: [
@@ -396,7 +396,7 @@ test("personal dashboard editor keeps a single application through the last widg
   await expect(page.locator(".topbar")).toHaveCount(1);
 });
 
-test("personal dashboard saves selection, order, width and default; preserves edits on failure", async ({ page }, testInfo) => {
+test("personal dashboard saves selection, order, width and default; preserves edits on failure", { tag: "@visual" }, async ({ page }, testInfo) => {
   await page.clock.setFixedTime(new Date("2026-09-24T12:00:00Z"));
   await mockApi(page, [], false, memberships, [wine], { ...session, dashboard_focus: "personal" });
   await page.setViewportSize({ width: 390, height: 844 });
