@@ -120,7 +120,7 @@
   .cellar-riserva > p { margin: 0; font-size: var(--text-xs); line-height: 1.6; color: #e2e6d9; }
   .cellar-riserva button { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 44px; margin-top: 20px; padding: 10px 16px; border-radius: var(--radius-control); border: 1px solid #d1a183; background: #9a6248; color: #fffaf2; box-shadow: none; font-size: var(--text-xs); }
   .cellar-home-edition .mobile-bottom-navigation { background: var(--home-paper); border: 1px solid var(--home-rule); border-bottom: 0; border-radius: 22px 22px 0 0; box-shadow: 0 -3px 16px #192c200c; backdrop-filter: none; align-items: center; padding-top: 8px; }
-  .cellar-home-edition .mobile-bottom-navigation button { font-size: .72rem; white-space: nowrap; font-weight: 500; min-height: 52px; }
+  .cellar-home-edition .mobile-bottom-navigation button { font-size: .72rem; white-space: nowrap; font-weight: 500; padding-inline: 0; min-height: 52px; }
   .cellar-home-edition .mobile-bottom-navigation button .app-icon { font-size: 1.35rem; }
   :root .cellar-home-edition .mobile-bottom-navigation .mobile-bottom-navigation-add { margin: 0 auto; width: 56px; height: 56px; border: 3px solid var(--home-paper); background: #214b3c; color: white; box-shadow: 0 3px 10px #183c3120; }
   .cellar-home-edition .mobile-bottom-navigation .mobile-bottom-navigation-add > span { font-size: 2rem; line-height: 1; font-weight: 400; }

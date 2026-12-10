@@ -343,6 +343,17 @@
   font: 600 var(--text-md)/1.2 var(--font-ui);
 }
 
+/* Three actions share ~105px each on phones: stack the icon so "Abbinamento" fits. */
+@media (max-width: 420px) {
+  .mobile-detail-sheet:has(> .wine-detail) .mobile-wine-actions:has(> button:nth-child(3)) > button {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 2px;
+    padding-block: 6px;
+    font-size: var(--text-sm);
+  }
+}
+
 /* Storage: one row per place with its own Move action; the move form opens
  * under the row it starts from. */
 
