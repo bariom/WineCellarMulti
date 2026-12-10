@@ -214,24 +214,6 @@ export default function ProfileSettingsTab({
           {session ? <Suspense fallback={null}><MarketPreferences session={session} locale={locale} disabled={saving || offlineMode} onSave={setSession} onNotice={setNotice} onError={setError} onSetup={() => setOnboardingMode("open")} budget={{ value: dailyWineBudgetDraft, onChange: setDailyWineBudgetDraft, saving, onSave: saveDailyWineBudget }} /></Suspense> : null}
         </div>
       </section>
-      <section className="settings-card settings-card-compact">
-        <div className="settings-card-heading">
-          <div>
-            <span>{locale === "it" ? "Privacy" : "Privacy"}</span>
-            <h3>{locale === "it" ? "Preferenze cookie" : "Cookie preferences"}</h3>
-          </div>
-        </div>
-        <p className="settings-card-intro">
-          {locale === "it"
-            ? "Modifica il consenso per Google Ads e la misurazione delle conversioni."
-            : "Change your consent for Google Ads and conversion measurement."}
-        </p>
-        <div className="form-actions">
-          <button type="button" className="secondary" onClick={openCookieConsentSettings}>
-            {locale === "it" ? "Gestisci preferenze cookie" : "Manage cookie preferences"}
-          </button>
-        </div>
-      </section>
       <section ref={subscriptionSectionRef} className="settings-card settings-card-compact settings-subscription-card" aria-labelledby="subscription-settings-title">
         <div className="settings-card-heading">
           <div>
@@ -360,6 +342,24 @@ export default function ProfileSettingsTab({
         ) : (
           <p className="empty-state">{t("noPasskeys")}</p>
         )}
+      </section>
+      <section className="settings-card settings-card-compact">
+        <div className="settings-card-heading">
+          <div>
+            <span>{locale === "it" ? "Privacy" : "Privacy"}</span>
+            <h3>{locale === "it" ? "Preferenze cookie" : "Cookie preferences"}</h3>
+          </div>
+        </div>
+        <p className="settings-card-intro">
+          {locale === "it"
+            ? "Modifica il consenso per Google Ads e la misurazione delle conversioni."
+            : "Change your consent for Google Ads and conversion measurement."}
+        </p>
+        <div className="form-actions">
+          <button type="button" className="secondary" onClick={openCookieConsentSettings}>
+            {locale === "it" ? "Gestisci preferenze cookie" : "Manage cookie preferences"}
+          </button>
+        </div>
       </section>
       <section className="settings-card settings-card-wide account-danger-zone">
         <div className="settings-card-heading">
