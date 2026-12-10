@@ -550,7 +550,15 @@
     flex: none;
     white-space: nowrap;
   }
-  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .row-secondary { grid-area: origin; }
+  /* One line, shortened at the end: wrapped, its separators started new lines. */
+  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .row-secondary {
+    grid-area: origin;
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   /* Price beside the name, total beside the origin: the producer gets the full width. */
   :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-price-block { display: contents; }
   :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-price-block > div:first-child { grid-area: price; justify-self: end; }
@@ -632,6 +640,11 @@
     align-items: center;
     gap: 10px;
     margin: 0;
+  }
+
+  /* Critics' scores live in the wine detail: the footer has no room for them. */
+  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .row-footer .row-meta-group-secondary {
+    display: none;
   }
 
   :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .row-footer > .row-chips {
