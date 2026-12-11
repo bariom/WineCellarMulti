@@ -85,6 +85,7 @@ BACKUP_TABLES: tuple[BackupTable, ...] = (
         "coownership_payments", "parent", parent=("agreement_id", "coownership_agreements")
     ),
     BackupTable("household_regional_gap_settings", "household"),
+    BackupTable("label_aging_profiles", "household"),
     BackupTable("spreadsheet_import_maps", "household"),
     BackupTable("ai_audit_log", "household"),
     BackupTable("user_tags", "user"),
