@@ -41,6 +41,11 @@ export function localizedNotification(notification: UserNotification, locale: Lo
         : { title: "Missed deliveries", message: count ? `${count} expected deliveries have not arrived yet.` : "Some expected deliveries have not arrived yet." };
     case "smart_to_collect":
       return { title: "Bottles to collect", message: count ? `${count} wines are marked for collection.` : "Some wines are marked for collection." };
+    case "smart_ambassador_expiring": {
+      // "tra 9 giorni" only: "domani, il 20/12/2026" must not read as 20 days.
+      const days = notification.message.match(/(?:tra|in) (\d+) (?:giorni|days)/)?.[1];
+      return { title: "Your Ambassador affiliation is ending", message: `It ends ${days ? `in ${days} days` : "soon"}, together with the promotional AI credit. Your cellar and purchased credit stay; choose a subscription to keep every feature.` };
+    }
     case "smart_entitlement_expiring":
       return { title: "Access expiring", message: count ? `Your access expires in ${count} days.` : "Your access is about to expire." };
     case "trial_redeem_code":

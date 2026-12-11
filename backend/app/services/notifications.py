@@ -16,6 +16,7 @@ from app.models import (
     Wine,
     WineTastingEntry,
 )
+from app.services.ambassador import ambassador_valid_until
 
 # Bottles drunk in this window without stars get a gentle "how was it?" reminder:
 # from yesterday, so the evening is over, back to a week, while it is still fresh.
@@ -274,6 +275,23 @@ def _notification_copy(locale: str, key: str, **values: object) -> tuple[str, st
         return (
             "Access expiring",
             f"Your access expires in {values['days']} days, on {values['valid_until']}.",
+        )
+    if key == "ambassador_expiring":
+        days = int(str(values["days"]))
+        if italian:
+            when = "oggi" if days == 0 else "domani" if days == 1 else f"tra {days} giorni"
+            return (
+                "La tua affiliazione Ambassador sta per finire",
+                f"Termina {when}, il {values['valid_until']}, e con essa il credito AI omaggio. "
+                "La cantina e il credito acquistato restano. "
+                "Per continuare con tutte le funzioni, scegli un abbonamento.",
+            )
+        when = "today" if days == 0 else "tomorrow" if days == 1 else f"in {days} days"
+        return (
+            "Your Ambassador affiliation is ending",
+            f"It ends {when}, on {values['valid_until']}, together with the promotional AI credit. "
+            "Your cellar and purchased credit stay. "
+            "To keep every feature, choose a subscription.",
         )
     raise ValueError(f"Unsupported notification copy key: {key}")
 
@@ -551,14 +569,22 @@ def ensure_smart_notifications(db: Session, context: CurrentContext) -> int:
     if not context.user.is_app_admin and context.entitlement_valid_until is not None:
         valid_until = as_aware_utc(context.entitlement_valid_until)
         days_remaining = max(math.ceil((valid_until - now_utc()).total_seconds() / 86400), 0)
-        if days_remaining <= 7:
+        # Access ends with the Ambassador affiliation (no later subscription): its own
+        # message, two weeks ahead, so there is time to choose a subscription.
+        ambassador_until = ambassador_valid_until(context.user)
+        ambassador_ends = ambassador_until is not None and ambassador_until >= valid_until
+        if days_remaining <= (14 if ambassador_ends else 7):
             title, message = _notification_copy(
                 locale,
-                "entitlement_expiring",
+                "ambassador_expiring" if ambassador_ends else "entitlement_expiring",
                 days=days_remaining,
                 valid_until=valid_until.strftime("%d/%m/%Y"),
             )
-            fingerprint = f"smart:entitlement:{valid_until.date().isoformat()}"
+            fingerprint = (
+                f"smart:ambassador:{valid_until.date().isoformat()}"
+                if ambassador_ends
+                else f"smart:entitlement:{valid_until.date().isoformat()}"
+            )
             before = db.scalar(
                 select(UserNotification.id).where(
                     UserNotification.user_id == context.user.id,
@@ -568,10 +594,14 @@ def ensure_smart_notifications(db: Session, context: CurrentContext) -> int:
             create_user_notification(
                 db,
                 context.user,
-                kind="smart_entitlement_expiring",
+                kind=(
+                    "smart_ambassador_expiring" if ambassador_ends else "smart_entitlement_expiring"
+                ),
                 title=title,
                 message=message,
-                action_url="/settings/profile",
+                action_url=(
+                    "/settings/profile#subscription" if ambassador_ends else "/settings/profile"
+                ),
                 fingerprint=fingerprint,
             )
             created += 0 if before else 1

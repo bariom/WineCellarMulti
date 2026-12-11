@@ -339,3 +339,42 @@ def test_ambassador_without_credit_cannot_bypass_budget(clients, monkeypatch):
                 app_funded=True,
             )
         assert error.value.status_code == 402
+
+
+def ambassador_notices(member):
+    return [
+        item
+        for item in member.get("/api/v1/notifications").json()
+        if item["kind"] in {"smart_ambassador_expiring", "smart_entitlement_expiring"}
+    ]
+
+
+@pytest.mark.parametrize(("days", "expected"), [(10, 1), (20, 0)])
+def test_ambassador_expiry_notice_two_weeks_ahead_points_to_subscription(clients, days, expected):
+    admin, member, user_id = clients
+    assert grant(admin, user_id, days=days).status_code == 200
+    notices = ambassador_notices(member)
+    assert len(notices) == expected
+    if expected:
+        notice = notices[0]
+        assert notice["kind"] == "smart_ambassador_expiring"
+        assert notice["action_url"] == "/settings/profile#subscription"
+        assert "Ambassador" in notice["title"] and "abbonamento" in notice["message"]
+        assert f"tra {days} giorni" in notice["message"]
+
+
+def test_ambassador_notice_yields_to_a_longer_subscription(clients):
+    admin, member, user_id = clients
+    assert grant(admin, user_id, days=10).status_code == 200
+    with harness.TestingSessionLocal() as db:
+        db.add(
+            UserEntitlement(
+                user_id=UUID(user_id),
+                source="paid",
+                valid_from=datetime.now(UTC),
+                valid_until=datetime.now(UTC) + timedelta(days=90),
+            )
+        )
+        db.commit()
+    # Access does not end with the affiliation: no Ambassador notice, nor a generic one yet.
+    assert ambassador_notices(member) == []

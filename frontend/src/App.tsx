@@ -962,7 +962,7 @@ function notificationSvgIcon(kind: string) {
   if (kind === "smart_past_window") return dashboardStatSvgIcon("past_window");
   if (kind === "smart_future_deliveries" || kind === "smart_missed_deliveries") return dashboardStatSvgIcon("future_deliveries");
   if (kind === "smart_to_collect") return dashboardStatSvgIcon("to_collect");
-  if (kind === "smart_entitlement_expiring") return dashboardStatSvgIcon("missing_data");
+  if (kind === "smart_entitlement_expiring" || kind === "smart_ambassador_expiring") return dashboardStatSvgIcon("missing_data");
   if (kind === "pending_users") return dashboardStatSvgIcon("shared");
   if (kind === "invite") return dashboardStatSvgIcon("shared");
   if (kind === "share_offer") return dashboardStatSvgIcon("shared");
@@ -3696,6 +3696,8 @@ export function App() {
     if (notification.action_url?.includes("coownership_token=")) {
       const url = new URL(notification.action_url, window.location.origin);
       setCoOwnershipToken(url.searchParams.get("coownership_token") || "");
+    } else if (notification.action_url?.includes("/settings/profile#subscription")) {
+      openSubscriptionSettings();
     } else if (notification.action_url?.includes("/settings/profile")) {
       setActiveView("settings");
       setSettingsTab("profile");
