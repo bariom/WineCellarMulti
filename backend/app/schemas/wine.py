@@ -368,3 +368,26 @@ class WineShareOfferResponse(BaseModel):
     status: str
     created_at: datetime
     decided_at: datetime | None = None
+
+
+class LabelAgingUpdate(BaseModel):
+    peak_years: int = Field(ge=1, le=80)
+    end_years: int = Field(ge=1, le=100)
+    # False changes only this vintage's window and saves no rule for the label.
+    save_label: bool = True
+
+    @model_validator(mode="after")
+    def peak_within_end(self) -> "LabelAgingUpdate":
+        if self.peak_years > self.end_years:
+            raise ValueError("peak_years cannot exceed end_years")
+        return self
+
+
+class LabelAgingResponse(BaseModel):
+    peak_years: int
+    end_years: int
+
+
+class LabelAgingResult(BaseModel):
+    label_aging: LabelAgingResponse | None
+    wines: list[WineResponse]

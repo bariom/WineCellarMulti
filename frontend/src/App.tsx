@@ -10062,8 +10062,9 @@ export function App() {
             wines={wines}
             canRecognize={canRecognizeBottlePhoto}
             onClose={() => setRecordTastingOpen(false)}
-            onSaved={(updated) => {
-              if (updated) setWines(current => current.map(wine => wine.id === updated.id ? updated : wine));
+            onSaved={(updated, others = []) => {
+              const changed = [...(updated ? [updated] : []), ...others];
+              if (changed.length) setWines(current => current.map(wine => changed.find(item => item.id === wine.id) ?? wine));
               void Promise.all([loadTastingArchiveOverview(), ...(activeView === "history" ? [loadTastingArchive(0)] : [])]).catch(() => setError(locale === "it" ? "Bevuta salvata. Riapri il Diario per aggiornare l’elenco." : "Tasting saved. Reopen your Journal to refresh the list."));
             }}
             onWishlist={(identity) => {

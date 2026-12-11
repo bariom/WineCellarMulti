@@ -2370,3 +2370,7 @@ export type SpreadsheetImportResult = {
   tastings_imported: number;
   movements_imported: number;
 };
+
+/** Years after the vintage a label peaks and ends, as this household found it. */
+export type LabelAging = { peak_years: number; end_years: number };
+export type LabelAgingResult = { label_aging: LabelAging | null; wines: Wine[] };

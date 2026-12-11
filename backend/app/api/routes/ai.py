@@ -184,6 +184,7 @@ from app.services.demo_events import (
 )
 from app.services.free_tier import ensure_free_tier_label_capacity, is_free_tier
 from app.services.grape_names import clean_grape_entries
+from app.services.label_aging import apply_label_aging
 from app.services.merchants import get_or_create_merchant
 from app.services.openai_client import TokenUsage, create_response, parse_json_response
 from app.services.score_sources import public_page_text
@@ -1091,6 +1092,8 @@ def reuse_shared_wine_feature(
         db, wine, locale=locale, market_country=context.user.market_country
     )
     changed = apply_shared_fact(wine, fact, only_missing=False)
+    if "drink_window" in hydrated or (feature == "drink_window" and changed):
+        apply_label_aging(db, wine)
     if feature == "scores" and not changed and feature not in hydrated:
         return False
     if feature == "value" and (changed or feature in hydrated):
@@ -5276,6 +5279,7 @@ def generate_all_wine_ai(
                     sources=[{"kind": "shared_data", "features": applied}],
                     provider_source="shared_cache",
                 )
+                apply_label_aging(db, wine)
                 db.commit()
                 db.refresh(wine)
                 return ai_wine_response(db, context, wine)
@@ -5622,6 +5626,8 @@ def generate_all_wine_ai(
         provider_source=provider_source,
         extra_cost_usd=extra_cost,
     )
+    # After publishing and the audit: the household's own rule never reaches shared data.
+    apply_label_aging(db, wine)
     db.commit()
     db.refresh(wine)
     return ai_wine_response(db, context, wine)
@@ -5874,6 +5880,8 @@ def generate_drink_window(
         usage=response.usage,
         provider_source=provider_source,
     )
+    # After publishing and the audit: the household's own rule never reaches shared data.
+    apply_label_aging(db, wine)
     db.commit()
     db.refresh(wine)
     return ai_wine_response(db, context, wine)

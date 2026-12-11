@@ -39,6 +39,7 @@ from app.db.session import get_db
 from app.models import (
     ExternalWineTasting,
     Household,
+    LabelAgingProfile,
     Membership,
     User,
     UserNotification,
@@ -53,6 +54,9 @@ from app.models import (
 )
 from app.schemas.perceived import clean_perceived
 from app.schemas.wine import (
+    LabelAgingResponse,
+    LabelAgingResult,
+    LabelAgingUpdate,
     MemoryPhotoLocationResponse,
     MemoryPhotoLocationUpdate,
     TastingArchiveItemResponse,
@@ -80,6 +84,14 @@ from app.services.catalog_sync import propose_wine_catalog_entry
 from app.services.cellar_assistant import share_pct
 from app.services.critic_scores import scores_for_display
 from app.services.free_tier import ensure_free_tier_label_capacity
+from app.services.label_aging import (
+    apply_aging_years,
+    apply_label_aging,
+    get_label_aging,
+    label_keys,
+    vintage_year,
+    wines_of_label,
+)
 from app.services.merchants import get_or_create_merchant
 from app.services.notifications import create_user_notification
 from app.services.portfolio_history import portfolio_points
@@ -1552,6 +1564,8 @@ def create_wine(
     shared_features = hydrate_wine_from_shared(
         db, wine, locale=context.user.locale or "it", market_country=context.user.market_country
     )
+    if "drink_window" in shared_features or wine.drink_to is None:
+        apply_label_aging(db, wine)
     propose_wine_catalog_entry(db, wine)
     record_wine_value_history(db, wine, source="shared" if "value" in shared_features else "manual")
     set_user_wine_tags(db, context, wine, tag_names)
@@ -1589,9 +1603,12 @@ def get_wine(
             wine.drink_to,
         )
     ):
-        if hydrate_wine_from_shared(
+        hydrated = hydrate_wine_from_shared(
             db, wine, locale=context.user.locale or "it", market_country=context.user.market_country
-        ):
+        )
+        if "drink_window" in hydrated:
+            apply_label_aging(db, wine)
+        if hydrated:
             db.commit()
             db.refresh(wine)
     return wine_response(
@@ -2073,10 +2090,10 @@ def update_wine(
     for feature, fields in local_feature_fields.items():
         if fields.intersection(changed_fields):
             mark_local_feature(wine, feature)
-    if identity_changed:
-        hydrate_wine_from_shared(
-            db, wine, locale=context.user.locale or "it", market_country=context.user.market_country
-        )
+    if identity_changed and "drink_window" in hydrate_wine_from_shared(
+        db, wine, locale=context.user.locale or "it", market_country=context.user.market_country
+    ):
+        apply_label_aging(db, wine)
     if (
         "current_value" in data
         and wine.current_value is not None
@@ -2296,6 +2313,99 @@ def delete_wine_tasting_entry(
         user_tag_names_by_wine(db, context, [wine.id]).get(wine.id),
         wine_value_history_by_wine(db, [wine.id]).get(wine.id),
     )
+
+
+@router.get("/{wine_id}/label-aging", response_model=LabelAgingResponse | None)
+def get_wine_label_aging(
+    wine_id: UUID,
+    db: Session = Depends(get_db),
+    context: CurrentContext = Depends(get_current_context),
+) -> LabelAgingResponse | None:
+    wine = get_household_wine(db, context, wine_id)
+    profile = get_label_aging(db, context.household.id, wine)
+    if profile is None:
+        return None
+    return LabelAgingResponse(peak_years=profile.peak_years, end_years=profile.end_years)
+
+
+@router.put("/{wine_id}/label-aging", response_model=LabelAgingResult)
+def set_wine_label_aging(
+    wine_id: UUID,
+    payload: LabelAgingUpdate,
+    db: Session = Depends(get_db),
+    context: CurrentContext = Depends(require_write_context),
+) -> LabelAgingResult:
+    wine = get_household_wine(db, context, wine_id)
+    if vintage_year(wine) is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="The wine needs a vintage year",
+        )
+    profile = get_label_aging(db, context.household.id, wine) if payload.save_label else None
+    if payload.save_label:
+        keys = label_keys(wine)
+        if keys is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="The wine needs a producer and a name",
+            )
+        if profile is None:
+            profile = LabelAgingProfile(
+                household_id=context.household.id, producer_key=keys[0], name_key=keys[1]
+            )
+            db.add(profile)
+        profile.peak_years = payload.peak_years
+        profile.end_years = payload.end_years
+        profile.updated_by_user_id = context.user.id
+        profile.updated_at = datetime.now(UTC)
+        targets = wines_of_label(db, context.household.id, wine)
+    else:
+        targets = [wine]
+    changed = [
+        target
+        for target in targets
+        if user_can_see_wine(context, target)
+        and apply_aging_years(target, payload.peak_years, payload.end_years)
+    ]
+    for target in changed:
+        mark_local_feature(target, "drink_window")
+    db.commit()
+    ids = [target.id for target in changed]
+    tags = user_tag_names_by_wine(db, context, ids)
+    history = wine_value_history_by_wine(db, ids)
+    allocations = allocation_responses_by_wine(db, ids)
+    for target in changed:
+        db.refresh(target)
+    return LabelAgingResult(
+        label_aging=(
+            LabelAgingResponse(peak_years=profile.peak_years, end_years=profile.end_years)
+            if profile is not None
+            else None
+        ),
+        wines=[
+            wine_response(
+                target,
+                tags.get(target.id),
+                history.get(target.id),
+                storage_allocations=allocations.get(target.id, []),
+            )
+            for target in changed
+        ],
+    )
+
+
+@router.delete("/{wine_id}/label-aging", status_code=status.HTTP_204_NO_CONTENT)
+def delete_wine_label_aging(
+    wine_id: UUID,
+    db: Session = Depends(get_db),
+    context: CurrentContext = Depends(require_write_context),
+) -> Response:
+    wine = get_household_wine(db, context, wine_id)
+    profile = get_label_aging(db, context.household.id, wine)
+    if profile is not None:
+        db.delete(profile)
+        db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.delete("/{wine_id}", status_code=status.HTTP_204_NO_CONTENT)

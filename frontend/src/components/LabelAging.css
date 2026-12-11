@@ -1,0 +1,32 @@
+.maturity-check { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.maturity-check legend { padding: 0; font-weight: 750; }
+.maturity-check > p { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
+.maturity-check-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.maturity-check-options button { display: grid; justify-items: center; gap: 2px; min-width: 0; min-height: 52px; padding: 8px 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: var(--text-sm); font-weight: 650; box-shadow: none; }
+.maturity-check-options button small { color: var(--text-muted); font-size: var(--text-xs); font-weight: 500; }
+.maturity-check-options button.selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+.maturity-check-proposal { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+.maturity-check-proposal > p { margin: 0; font-size: var(--text-sm); }
+/* Beats .consume-form label, which stacks a label's parts. */
+.maturity-check .maturity-check-proposal label { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-muted); }
+.maturity-check-proposal input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); }
+.maturity-check .maturity-check-proposal span { display: grid; gap: 2px; min-width: 0; color: var(--text); font-size: var(--text-sm); font-weight: 500; letter-spacing: normal; text-transform: none; }
+.maturity-check-proposal b { font-weight: 700; }
+.maturity-check-proposal small { color: var(--text-muted); font-size: var(--text-xs); }
+
+.label-aging { display: grid; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.label-aging-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.label-aging-head > div { display: grid; gap: 2px; min-width: 0; }
+.label-aging-kicker { color: var(--accent-text); font-size: var(--text-xs); font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase; }
+.label-aging > p { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
+.label-aging-editor { display: grid; gap: 10px; }
+.label-aging-stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.label-aging-stepper > span { display: grid; gap: 2px; font-weight: 650; }
+.label-aging-stepper small { color: var(--text-muted); font-size: var(--text-xs); font-weight: 500; }
+.label-aging-stepper > div { display: flex; align-items: center; gap: 8px; }
+.label-aging-stepper button { min-width: 44px; min-height: 44px; font-size: 18px; }
+.label-aging-stepper strong { min-width: 28px; text-align: center; font-size: 20px; font-variant-numeric: tabular-nums; }
+.label-aging-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 380px) {
+  .maturity-check-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

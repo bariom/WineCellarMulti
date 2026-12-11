@@ -21,6 +21,7 @@ from app.models.household_preferences import (
     UserOperationalActionSnooze,
 )
 from app.models.invite import HouseholdInvite
+from app.models.label_aging import LabelAgingProfile
 from app.models.map_places import MapPlaceCache
 from app.models.membership import Membership
 from app.models.merchant import Merchant
@@ -116,6 +117,7 @@ __all__ = [
     "UserPasskey",
     "UserSession",
     "UserTag",
+    "LabelAgingProfile",
     "UserWineTag",
     "SensoryBatchRun",
     "SensoryProfileBaseline",

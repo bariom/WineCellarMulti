@@ -11,6 +11,7 @@ import "./RecordTastingDialog.css";
 import { tastingRequest } from "../domain/tasting";
 import { TastingMemoryPhotoInput } from "./TastingMemoryPhoto";
 import LocalizedDateInput from "./LocalizedDateInput";
+import { MaturityCheck, emptyMaturityCheck, maturityProposal, saveLabelAging, vintageYear } from "./LabelAging";
 
 const blankWine = (): TastingWineIdentity => ({ name: "", producer: "", vintage: "", format: "", type: "", region: "", appellation: "" });
 
@@ -19,7 +20,8 @@ export default function RecordTastingDialog({ locale, wines, canRecognize, onClo
   wines: Wine[];
   canRecognize: boolean;
   onClose: () => void;
-  onSaved: (wine?: Wine) => void;
+  /** others: further wines changed with it (the vintages a label's typical aging rewrote). */
+  onSaved: (wine?: Wine, others?: Wine[]) => void;
   onWishlist: (wine: TastingWineIdentity) => void;
 }) {
   const it = locale === "it";
@@ -41,6 +43,7 @@ export default function RecordTastingDialog({ locale, wines, canRecognize, onClo
   const [searchError, setSearchError] = useState("");
   const [recognition, setRecognition] = useState<WineImageRecognitionResult | null>(null);
   const [saved, setSaved] = useState(false);
+  const [maturityCheck, setMaturityCheck] = useState(emptyMaturityCheck);
 
   useEffect(() => {
     const element = dialog.current!;
@@ -103,14 +106,22 @@ export default function RecordTastingDialog({ locale, wines, canRecognize, onClo
     try {
       const payload = { ...tastingRequest(draft), storage_allocation_id: draft.storage_allocation_id || undefined };
       let updated: Wine | undefined;
+      let others: Wine[] = [];
       if (mode === "cellar" && selected) {
         updated = await api<Wine>(`/api/v1/wines/${selected.id}/consume`, { method: "POST", body: JSON.stringify(payload) });
+        const aging = maturityProposal(selected, draft.consumed_at, maturityCheck.verdict);
+        if (aging && (maturityCheck.saveLabel || maturityCheck.thisVintage)) {
+          // The bottle is already recorded: a failure here only leaves the window as it was.
+          const result = await saveLabelAging(selected.id, aging, maturityCheck.saveLabel).catch(() => null);
+          updated = result?.wines.find(wine => wine.id === selected.id) ?? updated;
+          others = result?.wines.filter(wine => wine.id !== selected.id) ?? [];
+        }
       } else if (mode === "external") {
         const external: StandaloneWineTastingCreate = { ...identity, ...payload, name: identity.name.trim(), producer: identity.producer.trim(), vintage: identity.vintage.trim() };
         await api("/api/v1/wishlist/tastings", { method: "POST", body: JSON.stringify(external) });
       } else return;
       setSaved(true);
-      onSaved(updated);
+      onSaved(updated, others);
     } catch (cause) { setError(cause instanceof Error ? cause.message : (it ? "Impossibile salvare la bevuta." : "Unable to save tasting.")); }
     finally { setBusy(false); }
   }
@@ -166,6 +177,7 @@ export default function RecordTastingDialog({ locale, wines, canRecognize, onClo
           <label><span>{it ? "Ti è piaciuto?" : "Did you enjoy it?"}</span><TastingEnjoymentInput disabled={busy} value={draft.tasting_enjoyment} t={t} onChange={tasting_enjoyment => setDraft(current => ({ ...current, tasting_enjoyment }))} /></label>
           <label><span>{it ? "Voto (facoltativo)" : "Score (optional)"}</span><select value={draft.tasting_rating} onChange={event => setDraft(current => ({ ...current, tasting_rating: event.target.value }))}>{RATING_HALF_STEPS.map((score) => <option key={score} value={String(score)}>{score ? `${score}/6` : "—"}</option>)}</select></label>
           <PerceivedTraitsInput locale={locale} disabled={busy} wineType={selected?.type || identity.type} value={draft.tasting_perceived} onChange={tasting_perceived => setDraft(current => ({ ...current, tasting_perceived }))} />
+          {mode === "cellar" && selected && vintageYear(selected) !== null ? <MaturityCheck wine={selected} consumedAt={draft.consumed_at} value={maturityCheck} onChange={setMaturityCheck} disabled={busy} locale={locale} /> : null}
           <label><span>{it ? "Un ricordo di questo vino" : "A memory of this wine"}</span><textarea rows={2} maxLength={5000} value={draft.note} onChange={event => setDraft(current => ({ ...current, note: event.target.value }))} /></label>
           <TastingMemoryPhotoInput locale={locale} value={draft.memory_photo} disabled={busy} onChange={memory_photo => setDraft(current => ({ ...current, memory_photo }))} onProcessingChange={memory_photo_processing => setDraft(current => ({ ...current, memory_photo_processing }))} />
           {(selected?.storage_allocations || []).length > 1 ? <label><span>{it ? "Preleva da" : "Take from"}</span><select required value={draft.storage_allocation_id} onChange={event => setDraft(current => ({ ...current, storage_allocation_id: event.target.value }))}><option value="">—</option>{selected?.storage_allocations?.map(allocation => <option key={allocation.id} value={allocation.id}>{allocation.location_name || (it ? "Da collocare" : "Unassigned")}{allocation.bin_name ? ` · ${allocation.bin_name}` : ""} ({allocation.quantity})</option>)}</select></label> : null}

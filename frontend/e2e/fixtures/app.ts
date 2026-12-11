@@ -383,6 +383,7 @@ export async function mockApi(
     if (path.endsWith("/intelligence/allocations/bulk")) return fulfillJson(route, { changed_wines: 1, assigned_bottles: 4, purpose: "maturation" });
     if (path.includes("/intelligence/wines/")) return fulfillJson(route, strategyAllocations);
     if (path.includes("/storage/allocations")) return fulfillJson(route, []);
+    if (path.endsWith("/label-aging")) return fulfillJson(route, null);
     if (path.endsWith("/merchants")) return fulfillJson(route, merchants);
     if (path.endsWith("/taste-profile/wines/matches")) {
       const wineIds = route.request().postDataJSON()?.wine_ids || [];

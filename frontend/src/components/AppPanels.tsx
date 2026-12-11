@@ -24,6 +24,7 @@ import WishlistOffers from "./WishlistOffers";
 import { TastingMemoryPhoto, TastingMemoryPhotoInput } from "./TastingMemoryPhoto";
 import { WineSensorySignaturePanel } from "./WineSensorySignaturePanel";
 import OtherExitPanel from "./OtherExitPanel";
+import { LabelAgingRow, MaturityCheck, emptyMaturityCheck, maturityProposal, saveLabelAging, vintageYear } from "./LabelAging";
 import "./WishlistWineProfile.css";
 import { highFetchPriority } from "../utils/fetchPriority";
 import { localizeRegion, localizeCountry } from "../domain/places";
@@ -1284,6 +1285,7 @@ export function WineDetail({
         ? t("idealWindow")
         : t("youngWine");
   const [consumeDraft, setConsumeDraft] = useState<ConsumeWineDraft>(emptyConsumeWineDraft);
+  const [maturityCheck, setMaturityCheck] = useState(emptyMaturityCheck);
   const [saleDraft, setSaleDraft] = useState<WineSaleDraft>({ sold_at: new Date().toISOString().slice(0, 10), quantity: "1", unit_sale_price: wine.sale_price || "", note: "", sale_kind: "bottle" });
   const [glassSaleDraft, setGlassSaleDraft] = useState<WineSaleDraft>({ sold_at: new Date().toISOString().slice(0, 10), quantity: "1", unit_sale_price: wine.glass_price || "", note: "", sale_kind: "glass" });
   const [aiToolsOpen, setAiToolsOpen] = useState(false);
@@ -1360,6 +1362,7 @@ export function WineDetail({
 
   useEffect(() => {
     setConsumeDraft(emptyConsumeWineDraft());
+    setMaturityCheck(emptyMaturityCheck());
     setSaleDraft({ sold_at: new Date().toISOString().slice(0, 10), quantity: "1", unit_sale_price: wine.sale_price || "", note: "", sale_kind: "bottle" });
     setGlassSaleDraft({ sold_at: new Date().toISOString().slice(0, 10), quantity: "1", unit_sale_price: wine.glass_price || "", note: "", sale_kind: "glass" });
     setAiToolsOpen(false);
@@ -1371,8 +1374,14 @@ export function WineDetail({
   async function submitConsume(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (consumeDraft.memory_photo_processing) return;
+    const aging = maturityProposal(wine, consumeDraft.consumed_at, maturityCheck.verdict);
     await onConsume(consumeDraft);
+    if (aging && (maturityCheck.saveLabel || maturityCheck.thisVintage)) {
+      // The window change is its own request: a failure here leaves the recorded bottle as it is.
+      await saveLabelAging(wine.id, aging, maturityCheck.saveLabel).then(() => onLotsChanged()).catch(() => undefined);
+    }
     setConsumeDraft(emptyConsumeWineDraft());
+    setMaturityCheck(emptyMaturityCheck());
     setActiveOperation(null);
   }
 
@@ -1670,6 +1679,8 @@ export function WineDetail({
                 {drinkNotesExpanded ? (locale === "it" ? "Mostra meno" : "Show less") : (locale === "it" ? "Mostra altro" : "Show more")}
               </button> : null}
             </div> : null}
+            {/* onLotsChanged reloads the wine list: the rule rewrites every vintage of the label. */}
+            {!restaurantMode ? <LabelAgingRow wine={wine} canWrite={canWrite} locale={locale} onWinesChanged={onLotsChanged} /> : null}
           </div>
         ) : null}
       </div>
@@ -1884,6 +1895,7 @@ export function WineDetail({
               </label>
             </div>
             <PerceivedTraitsInput locale={locale} disabled={saving} wineType={wine.type} value={consumeDraft.tasting_perceived} onChange={(tasting_perceived) => setConsumeDraft({ ...consumeDraft, tasting_perceived })} />
+            {vintageYear(wine) !== null ? <MaturityCheck wine={wine} consumedAt={consumeDraft.consumed_at} value={maturityCheck} onChange={setMaturityCheck} disabled={saving} locale={locale} /> : null}
             <label>
               <span>{t("tastingCompanions")}</span>
               <input
