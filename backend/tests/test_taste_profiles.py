@@ -49,13 +49,13 @@ from app.services.taste_profiles import (
     declared_taste,
     generate_wine_sensory_profile,
     personal_neutral_rating,
+    ranking_auc,
     rating_weight,
     rebuild_user_taste_profile,
     record_user_wine_rating,
     save_taste_declaration,
     tasting_preference_weight,
     unassigned_tasting_count,
-    ranking_auc,
     validate_taste_profile_algorithms,
 )
 
@@ -106,6 +106,8 @@ def test_existing_shared_profile_is_reused_without_ai() -> None:
     wine = make_wine(db, household)
     first = generate_wine_sensory_profile(db, wine)
     assert first is not None and first.source == "metadata"
+    # Estimated from metadata, not by the AI: still to be validated.
+    assert not first.validated
     called = False
 
     def ai(_wine):
@@ -241,6 +243,8 @@ def test_ai_fallback_generates_a_profile_when_metadata_has_no_signal() -> None:
     assert profile.source == "ai"
     assert profile.dimensions == {"body": 0.7, "fruit": 0.6}
     assert profile.model == "test-model"
+    # A profile the AI created starts validated.
+    assert profile.validated
 
 
 @pytest.mark.parametrize(

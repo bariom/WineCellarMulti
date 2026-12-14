@@ -40,6 +40,12 @@ inferred metadata. After saving, open **Profili sensoriali**, select **Catalogo
 condiviso completo** and generate the missing profile. Existing validated profiles
 remain protected.
 
+A profile the AI creates (source `ai`, or applied agent research) starts validated,
+and research proposals open in the editor with **Validato** ticked. Profiles estimated
+from metadata stay unvalidated. An administrator removes the validation by unticking
+**Validato** in the profile editor; only then can the AI regenerate the profile.
+Migration `0146_validate_ai_sensory` validated the AI profiles that already existed.
+
 ### Completing entries without grapes or country
 
 **Catalogo vini → Cerca e gestisci le schede → Completa le schede senza vitigni o

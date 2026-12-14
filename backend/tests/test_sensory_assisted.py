@@ -210,7 +210,8 @@ def test_explicit_selected_revision_preserves_protected_profile_history(setup, s
     assert profile.dimensions["wood"] == 0.75
     assert profile.dimensions["body"] == baseline["body"]
     assert profile.dimensions["spice"] == baseline["spice"]
-    assert not profile.validated
+    # An explicit revision is applied research too: it starts validated.
+    assert profile.validated
     snapshot = run.results[0]["previous_profile"]
     assert snapshot["dimensions"] == baseline
     assert snapshot["source"] == source and snapshot["validated"] == validated

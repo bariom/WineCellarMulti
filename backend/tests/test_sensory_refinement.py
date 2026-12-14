@@ -189,7 +189,8 @@ def test_refinement_route_is_opt_in_billed_and_preserves_other_dimensions(setup,
     monkeypatch.setattr(ai, "record_ai_audit", lambda *args, **kwargs: audit.update(kwargs))
     result = routes.refine_sensory_profile(wine.shared_identity_id, db, context)
     assert result.dimensions == {"body": 0.68, "fruit": 0.6}
-    assert not result.validated and result.estimated_cost_usd == "0.05"
+    # The proposal opens with "Validated" ticked.
+    assert result.validated and result.estimated_cost_usd == "0.05"
     assert seen["model"] == settings.openai_sensory_refinement_model
     assert seen["reasoning_effort"] == "high" and seen["max_tool_calls"] == 5
     assert audit["feature"] == "wine.sensory_refinement" and "system_prompt" not in audit

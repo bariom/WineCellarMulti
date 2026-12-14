@@ -354,6 +354,9 @@ def generate_wine_sensory_profile(
     profile.provenance = {}
     profile.source = source
     profile.confidence = confidence
+    # A profile the AI created starts validated; an admin can take that back in the editor.
+    if source == "ai":
+        profile.validated = True
     profile.generation_status = "available"
     profile.model = model[:120]
     profile.generated_at = datetime.now(UTC)

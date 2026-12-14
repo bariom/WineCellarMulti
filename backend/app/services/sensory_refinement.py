@@ -240,7 +240,8 @@ def refine_profile(db, context, wine, profile):
         dimensions=dimensions,
         provenance=provenance,
         source="hybrid",
-        validated=False,
+        # Opens in the editor with "Validated" ticked; the admin can untick it before applying.
+        validated=True,
         generation_status="available",
         confidence=sum(float(provenance[key].get("confidence", 0)) for key in dimensions) / 9,
         model=response.model[:120],

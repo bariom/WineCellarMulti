@@ -249,7 +249,8 @@ def apply_research(
     }
     profile.source = "hybrid" if preview.retained else "ai"
     profile.confidence = round(sum(i.confidence for i in preview.dimensions.values()) / 9, 4)
-    profile.validated, profile.generation_status = False, "available"
+    # Applied agent research starts validated; an admin can take that back in the editor.
+    profile.validated, profile.generation_status = True, "available"
     profile.model, profile.last_modified_by_user_id = result.model[:120], context.user.id
     profile.generated_at = datetime.now(UTC)
     result.status = "applied"

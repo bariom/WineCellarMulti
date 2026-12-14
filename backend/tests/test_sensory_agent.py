@@ -731,7 +731,8 @@ def test_apply_complete_profile_persists_provenance_and_legacy_generator_preserv
     profile = db.scalar(select(WineSensoryProfile))
     assert len(profile.dimensions) == 9 and len(profile.provenance) == 9
     assert profile.provenance["body"]["origin"] == "corroborated"
-    assert not profile.validated
+    # Applied research starts validated.
+    assert profile.validated
     before = dict(profile.dimensions)
     assert generate_wine_sensory_profile(db, wine, force_refresh=True) is profile
     assert profile.dimensions == before
@@ -826,7 +827,7 @@ def test_apply_is_explicit_and_protects_validated_profiles(setup, protected):
         profile = db.scalar(select(WineSensoryProfile))
         assert (
             profile.source == "hybrid"
-            and not profile.validated
+            and profile.validated
             and profile.dimensions["body"] == 0.75
         )
 
