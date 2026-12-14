@@ -227,7 +227,8 @@ test("value by type opens the cellar filtered by the chosen type", async ({ page
   const card = page.getByRole("region", { name: "Come si compone" });
   await expect(card).toContainText("Rosso");
   await card.getByRole("button", { name: "Apri in cantina", exact: true }).click();
-  await expect(page.locator(".filter-row select").first()).toHaveValue("Red");
+  await expect(page.locator(".active-cellar-filters")).toContainText("Rosso");
+  await expect(page.locator('.cellar-type-pills button[aria-pressed="true"]')).toHaveText("Rosso");
   await expect(page.locator(".value-composition")).toHaveCount(0);
   await expect(page.getByText(wine.name).first()).toBeVisible();
 });
