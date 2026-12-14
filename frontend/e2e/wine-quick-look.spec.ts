@@ -65,10 +65,54 @@ test("will I like it: scan a label from home, explain it on request, then add it
   await expect(page.getByRole("textbox", { name: "Nome", exact: true }).first()).toHaveValue("Barolo Cannubi");
 });
 
-test("will I like it is not offered without label recognition", async ({ page }) => {
+test("will I like it needs label recognition and AI credit or a key", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await mockApi(page);
+  // Recognition on, but no AI credit and no key.
+  await mockApi(page, [], false, memberships, [wine], { ...session, can_use_label_recognition: true });
   await page.goto("/");
-  await expect(page.locator(".cellar-home-hero, .home-mobile-experience").first()).toBeVisible();
+  await expect(page.locator(".cellar-home-hero").first()).toBeVisible();
   await expect(page.getByRole("button", { name: /Mi piacerà\?/ })).toHaveCount(0);
+});
+
+test("will I like it sits with the home tools, beside the cellar's figures", async ({ page }, testInfo) => {
+  await mockApi(page, [], true, memberships, [wine], { ...session, can_use_label_recognition: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const entry = page.getByRole("button", { name: /Mi piacerà\?/ });
+  const hero = page.locator(".cellar-home-hero").first();
+  await expect(entry).toBeVisible();
+  const [entryBox, heroBox] = await Promise.all([entry.boundingBox(), hero.boundingBox()]);
+  // Desktop: in the right column, clear of the title and figures.
+  expect(entryBox!.x).toBeGreaterThanOrEqual(heroBox!.x + heroBox!.width);
+  expect(entryBox!.height).toBeLessThanOrEqual(48);
+  await page.screenshot({ path: testInfo.outputPath("home-1440.png"), clip: { x: 0, y: 0, width: 1440, height: 420 } });
+  for (const width of [360, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(entry).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    const [phoneEntry, phoneHero] = await Promise.all([entry.boundingBox(), hero.boundingBox()]);
+    // Phone: one line under the figures.
+    expect(phoneEntry!.y).toBeGreaterThanOrEqual(phoneHero!.y + phoneHero!.height - 1);
+    expect(phoneEntry!.height).toBeLessThanOrEqual(56);
+    await page.screenshot({ path: testInfo.outputPath(`home-${width}.png`), clip: { x: 0, y: 0, width, height: 520 } });
+  }
+  // The Add menu offers it too.
+  await page.getByRole("button", { name: "Aggiungi", exact: true }).first().click();
+  await expect(page.getByRole("dialog", { name: "Cosa vuoi aggiungere?" }).getByRole("button", { name: /Mi piacerà\?/ })).toBeVisible();
+});
+
+test("on desktop, will I like it lines up under the assistant bar", async ({ page }, testInfo) => {
+  await mockApi(page, [], true, memberships, [wine], { ...session, can_use_label_recognition: true, cellar_ai_assistant_available: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const ask = page.locator(".home-assistant-ask");
+  const entry = page.getByRole("button", { name: /Mi piacerà\?/ });
+  await expect(ask).toBeVisible();
+  await expect(entry).toBeVisible();
+  const [askBox, entryBox] = await Promise.all([ask.boundingBox(), entry.boundingBox()]);
+  expect(entryBox!.y).toBeGreaterThanOrEqual(askBox!.y + askBox!.height);
+  expect(entryBox!.y - (askBox!.y + askBox!.height)).toBeLessThanOrEqual(16);
+  expect(Math.abs(entryBox!.x - askBox!.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(entryBox!.width - askBox!.width)).toBeLessThanOrEqual(1);
+  await page.screenshot({ path: testInfo.outputPath("home-1440-assistant.png"), clip: { x: 0, y: 0, width: 1440, height: 420 } });
 });

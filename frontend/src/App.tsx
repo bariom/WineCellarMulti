@@ -9830,7 +9830,6 @@ export function App() {
           </form>
         ) : null}
         {authenticated && activeView === "home" && !isRestaurant ? <CellarHomeHero wines={ownedCellarWines} locale={locale} stats={homeHeroStats} /> : null}
-        {authenticated && activeView === "home" && !isRestaurant && canUseLabelRecognition && !offlineMode ? <Suspense fallback={null}><HomeQuickLook locale={locale} onOpen={() => setQuickLookToken(Date.now())} /></Suspense> : null}
         {authenticated && activeView === "home" && !isRestaurant && canAccessCellarAssistant && session?.cellar_ai_assistant_subscribed ? <Suspense fallback={null}><HomeAssistantAsk locale={locale} onAsk={(text) => {
           setAssistantQuestion({ id: Date.now(), text });
           leaveHelpFor("assistant"); setWineFormOpen(false); setWishlistFormOpen(false); setSelectedWineId(null); clearFilters("assistant");
@@ -9840,6 +9839,7 @@ export function App() {
           setAssistantVoiceStart(Date.now());
           leaveHelpFor("assistant"); setWineFormOpen(false); setWishlistFormOpen(false); setSelectedWineId(null); clearFilters("assistant");
         }} /></Suspense> : null}
+        {authenticated && activeView === "home" && !isRestaurant && canRecognizeBottlePhoto && !offlineMode ? <Suspense fallback={null}><HomeQuickLook locale={locale} onOpen={() => setQuickLookToken(Date.now())} /></Suspense> : null}
       </header>
       ) : null}
 
@@ -10067,10 +10067,10 @@ export function App() {
               }, 0);
             } : undefined}
             onWishlist={() => { setAddWineChooserOpen(false); openView("wishlist"); startAddWishlistItem(); }}
-            onQuickLook={canUseLabelRecognition && !offlineMode ? () => { setAddWineChooserOpen(false); setQuickLookToken(Date.now()); } : undefined}
+            onQuickLook={canRecognizeBottlePhoto && !offlineMode ? () => { setAddWineChooserOpen(false); setQuickLookToken(Date.now()); } : undefined}
             onReceipt={() => { setAddWineChooserOpen(false); setPurchaseImportOpen(true); }}
           /></Suspense> : null}
-          {quickLookToken && canUseLabelRecognition ? <Suspense fallback={null}><WishlistLiveTasteScanner
+          {quickLookToken && canRecognizeBottlePhoto ? <Suspense fallback={null}><WishlistLiveTasteScanner
             disabled={wineRecognitionLoading}
             locale={locale}
             title={locale === "it" ? "Mi piacerà?" : "Will I like it?"}
@@ -10080,7 +10080,7 @@ export function App() {
               candidate={recognized}
               catalogGrapes={catalogGrapes}
               locale={locale}
-              onExplain={canGenerateAi ? () => explainQuickLook(recognized) : undefined}
+              onExplain={() => explainQuickLook(recognized)}
             /></Suspense>}
             renderActions={(recognized, close) => <>
               <button type="button" className="secondary" onClick={() => { close(); addQuickLookTo("wishlist", recognized); }}>{locale === "it" ? "Aggiungi alla wishlist" : "Add to wishlist"}</button>
