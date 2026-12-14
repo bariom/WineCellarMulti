@@ -107,3 +107,24 @@ class WineImageRecognitionConfirmationResponse(BaseModel):
     catalog_status: Literal["existing", "pending", "skipped"] = "skipped"
     sensory_profile_status: Literal["available", "pending", "skipped"] = "skipped"
     sensory_profile_source: str = ""
+
+
+class WineQuickLookRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    producer: str = Field(default="", max_length=200)
+    vintage: str = Field(default="", max_length=16)
+    type: str = Field(default="", max_length=80)
+    region: str = Field(default="", max_length=120)
+    appellation: str = Field(default="", max_length=120)
+    country: str = Field(default="", max_length=120)
+    locale: str = Field(default="it", pattern="^(it|en)$")
+    # Only for the AI request: the model the user chose.
+    model: str | None = Field(default=None, max_length=120)
+
+
+class WineQuickLookResponse(BaseModel):
+    grapes_text: str = ""
+    notes: str = ""
+    # True once the notes come from this request's AI call and are saved for everyone.
+    generated: bool = False
+    estimated_cost_usd: float = 0

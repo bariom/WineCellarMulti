@@ -1,0 +1,74 @@
+import { expect, test, type Page } from "@playwright/test";
+import { memberships, mockApi, session, wine } from "./fixtures/app";
+
+const recognition = {
+  recognition_id: "scan-1", status: "recognized", producer: "Brezza", estate: "", wine_name: "Barolo Cannubi", cuvee: "",
+  vintage: "2019", appellation: "Barolo DOCG", region: "Piemonte", country: "Italia", wine_type: "Red",
+  label_text: ["BAROLO CANNUBI"], alternative_candidates: [], needs_user_confirmation: false, recognition_notes: [],
+  provider: "luna", matches: [], estimated_cost_usd: "0.0018",
+};
+
+/** Answers the label scan, the affinity and the quick look; keeps the AI request's body. */
+async function mockQuickLook(page: Page) {
+  await page.evaluate((scan) => {
+    const original = window.fetch;
+    window.fetch = async (input, init) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes("/catalog/recognize-bottle")) return Response.json(scan);
+      if (url.includes("/wishlist/taste-match-preview")) return Response.json({ score: 0.8, confidence: 0.6, matching_traits: ["body", "tannin"], conflicting_traits: [] });
+      if (url.includes("/catalog/quick-look")) return Response.json({ grapes_text: "Nebbiolo 100%", notes: "", generated: false, estimated_cost_usd: 0 });
+      if (url.includes("/ai/wine-quick-look")) {
+        sessionStorage.setItem("quick-look-body", String(init?.body));
+        return Response.json({ grapes_text: "Nebbiolo 100%", notes: "Barolo austero e floreale: rosa, ciliegia e catrame, tannino fitto. Chiede tempo e piatti importanti.", generated: true, estimated_cost_usd: 0.0021 });
+      }
+      return original(input, init);
+    };
+  }, recognition);
+}
+
+test("will I like it: scan a label from home, explain it on request, then add it to the wishlist", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page, [], true, memberships, [wine], { ...session, can_use_label_recognition: true });
+  await page.goto("/");
+  await mockQuickLook(page);
+  await page.getByRole("button", { name: /Mi piacerà\?/ }).click();
+  const scanner = page.getByRole("dialog", { name: "Scansiona etichetta" });
+  await expect(scanner).toBeVisible();
+  await scanner.locator('input[type="file"]').setInputFiles({
+    name: "label.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="300"><rect width="240" height="300" fill="#602339"/></svg>'),
+  });
+
+  await expect(scanner.getByRole("heading", { name: "Barolo Cannubi" })).toBeVisible();
+  await expect(scanner.getByText("5/6")).toBeVisible();
+  await expect(scanner.getByText("Nebbiolo 100%")).toBeVisible();
+  await scanner.getByRole("button", { name: "Spiegami questo vino" }).click();
+  await expect(scanner.getByText(/Barolo austero e floreale/)).toBeVisible();
+  await expect(scanner.getByText(/Salvato nel catalogo Vinaris/)).toBeVisible();
+  const body = await page.evaluate(() => JSON.parse(sessionStorage.getItem("quick-look-body") || "null"));
+  expect(body).toMatchObject({ name: "Barolo Cannubi", producer: "Brezza", vintage: "2019", locale: "it" });
+
+  const wishlist = scanner.getByRole("button", { name: "Aggiungi alla wishlist" });
+  const cellar = scanner.getByRole("button", { name: "Aggiungi in cantina" });
+  for (const width of [360, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    const [wishlistBox, cellarBox] = await Promise.all([wishlist.boundingBox(), cellar.boundingBox()]);
+    expect(wishlistBox!.y + wishlistBox!.height).toBeLessThanOrEqual(844);
+    expect(wishlistBox!.x + wishlistBox!.width <= cellarBox!.x).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`quick-look-${width}.png`) });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await wishlist.click();
+  await expect(scanner).toBeHidden();
+  await expect(page.getByRole("textbox", { name: "Nome", exact: true }).first()).toHaveValue("Barolo Cannubi");
+});
+
+test("will I like it is not offered without label recognition", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page);
+  await page.goto("/");
+  await expect(page.locator(".cellar-home-hero, .home-mobile-experience").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Mi piacerà\?/ })).toHaveCount(0);
+});

@@ -2374,3 +2374,11 @@ export type SpreadsheetImportResult = {
 /** Years after the vintage a label peaks and ends, as this household found it. */
 export type LabelAging = { peak_years: number; end_years: number };
 export type LabelAgingResult = { label_aging: LabelAging | null; wines: Wine[] };
+
+/** What is known about a wine seen on a shelf; notes come from the AI only on request. */
+export type WineQuickLook = {
+  grapes_text: string;
+  notes: string;
+  generated: boolean;
+  estimated_cost_usd: number;
+};

@@ -1,4 +1,4 @@
-import { ChangeEvent, useEffect, useRef, useState } from "react";
+import { ChangeEvent, ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Locale, TasteMatch, WineImageRecognitionCandidate, WineImageRecognitionResult } from "../types";
 import { AppIcon } from "./AppIcon";
@@ -100,11 +100,23 @@ export function WishlistLiveTasteScanner({
   locale,
   onAnalyse,
   onConfirm,
+  title,
+  startToken,
+  renderDetails,
+  renderActions,
 }: {
   disabled: boolean;
   locale: Locale;
   onAnalyse: (image: Blob) => Promise<WishlistLiveTasteScan>;
-  onConfirm: (candidate: WineImageRecognitionCandidate, recognitionId: string) => void;
+  onConfirm?: (candidate: WineImageRecognitionCandidate, recognitionId: string) => void;
+  /** Replaces the header's tagline. */
+  title?: string;
+  /** When set, the scanner has no button of its own and opens each time the token changes. */
+  startToken?: number;
+  /** More about the identified wine, below the affinity. */
+  renderDetails?: (recognized: WineImageRecognitionResult, catalogGrapes: string) => ReactNode;
+  /** Replaces "Continue with this wine". */
+  renderActions?: (recognized: WineImageRecognitionResult, close: () => void) => ReactNode;
 }) {
   const italian = locale === "it";
   const [open, setOpen] = useState(false);
@@ -153,6 +165,11 @@ export function WishlistLiveTasteScanner({
         video: { facingMode: { ideal: "environment" }, width: { ideal: 1440 }, height: { ideal: 1920 } },
         audio: false,
       });
+      // A photo chosen while the camera permission was pending wins over the camera.
+      if (analysisStartedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
       await resetCameraZoom(stream);
       if (videoRef.current) {
@@ -161,6 +178,7 @@ export function WishlistLiveTasteScanner({
       }
       setCameraReady(true);
     } catch {
+      if (analysisStartedRef.current) return;
       setPhase("error");
       setGuide(italian ? "Fotocamera non disponibile. Puoi scegliere una foto." : "Camera unavailable. You can choose a photo.");
     }
@@ -203,6 +221,12 @@ export function WishlistLiveTasteScanner({
   useEffect(() => () => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
   }, []);
+
+  useEffect(() => {
+    if (startToken) void startCamera();
+    // Only a new token opens the scanner.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startToken]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -275,13 +299,13 @@ export function WishlistLiveTasteScanner({
     : Math.min(6, Math.max(1, Math.round(scan.match.score * 6)));
 
   return <>
-    <button type="button" className="wishlist-live-scan-launch" disabled={disabled} onClick={() => void startCamera()}>
+    {startToken === undefined ? <button type="button" className="wishlist-live-scan-launch" disabled={disabled} onClick={() => void startCamera()}>
       <AppIcon name="camera" />
       <span>{italian ? "Scansiona etichetta" : "Scan label"}</span>
-    </button>
+    </button> : null}
     {open ? createPortal(<div className="wishlist-live-scan-layer" role="dialog" aria-modal="true" aria-label={italian ? "Scansiona etichetta" : "Scan label"}>
       <section className="wishlist-live-scan-modal">
-        <header><div><span>VINARIS VISION</span><strong>{italian ? "Inquadra. Riconosci. Scopri." : "Frame. Identify. Discover."}</strong></div><button type="button" onClick={close} aria-label={italian ? "Chiudi" : "Close"}>×</button></header>
+        <header><div><span>VINARIS VISION</span><strong>{title || (italian ? "Inquadra. Riconosci. Scopri." : "Frame. Identify. Discover.")}</strong></div><button type="button" onClick={close} aria-label={italian ? "Chiudi" : "Close"}>×</button></header>
         <div className={`wishlist-live-scan-stage${phase === "result" ? " has-result" : ""}`}>
           {previewUrl ? <img src={previewUrl} alt="" /> : <video ref={videoRef} autoPlay muted playsInline />}
           <div className={`wishlist-live-scan-reticle ${phase}`} aria-hidden="true"><i /><i /><i /><i /></div>
@@ -301,13 +325,15 @@ export function WishlistLiveTasteScanner({
             {hearts ? <div className="wishlist-live-affinity" aria-label={`${hearts}/6`}><div>{Array.from({ length: 6 }, (_, index) => <i key={index} className={index < hearts ? "filled" : ""}>♥</i>)}</div><span><small>{scan.match && scan.match.confidence < .3 ? (italian ? "Affinità iniziale" : "Early affinity") : (italian ? "Affinità personale" : "Personal affinity")}</small><strong>{hearts}/6</strong></span></div> : <div className="wishlist-live-affinity-unavailable"><strong>{italian ? "Affinità non ancora disponibile" : "Affinity not available yet"}</strong><small>{italian ? "Puoi comunque continuare e aggiungere questo vino alla wishlist." : "You can still continue and add this wine to your wishlist."}</small></div>}
             {scan.match?.matching_traits.length ? <small>{italian ? "In sintonia" : "In tune"}: {scan.match.matching_traits.map((trait) => traitLabel(trait, locale)).join(", ")}</small> : null}
             {!hearts && scan ? <p className="wishlist-live-affinity-explanation">{affinityExplanation(scan, italian)}</p> : null}
+            {canConfirm ? renderDetails?.(recognized, catalog?.grapes_text || "") : null}
             <small className="wishlist-live-ai-cost">{italian ? "Riconoscimento AI" : "AI identification"} · ${Number(recognized.estimated_cost_usd || 0).toFixed(4)}<span>{italian ? "Identifica il vino dalla foto. L’affinità richiede anche i profili sensoriali." : "Identifies the wine from the photo. Affinity also requires sensory profiles."}</span></small>
           </article> : null}
         </div>
-        <footer className={phase}>
+        <footer className={`${phase}${renderActions ? " has-actions" : ""}`}>
           <input ref={fileRef} type="file" accept="image/*" onChange={(event) => void selectFile(event)} />
           {phase === "framing" ? <><button type="button" className="secondary" onClick={() => fileRef.current?.click()}>{italian ? "Scegli foto" : "Choose photo"}</button><button type="button" disabled={!cameraReady} onClick={() => void capture()}><AppIcon name="camera" />{italian ? "Scatta ora" : "Capture now"}</button></> : null}
-          {canConfirm && recognized ? <button type="button" className="wishlist-live-continue" onClick={() => { onConfirm(recognized, recognized.recognition_id); close(); }}>{italian ? "Continua con questo vino" : "Continue with this wine"}</button> : null}
+          {canConfirm && recognized && renderActions ? renderActions(recognized, close) : null}
+          {canConfirm && recognized && onConfirm && !renderActions ? <button type="button" className="wishlist-live-continue" onClick={() => { onConfirm(recognized, recognized.recognition_id); close(); }}>{italian ? "Continua con questo vino" : "Continue with this wine"}</button> : null}
           {phase === "result" || phase === "error" ? <button type="button" className="secondary" onClick={() => void startCamera()}>{italian ? "Riprova" : "Try again"}</button> : null}
         </footer>
       </section>

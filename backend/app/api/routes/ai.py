@@ -24,7 +24,7 @@ from app.api.deps import (
     require_write_context,
 )
 from app.api.routes.billing import stripe_ai_credit_amount
-from app.api.routes.catalog import search_catalog_entries
+from app.api.routes.catalog import ensure_catalog_entry_for_wine_data, search_catalog_entries
 from app.api.routes.intelligence import build_cellar_intelligence_snapshot
 from app.api.routes.wines import (
     get_household_wine,
@@ -129,6 +129,7 @@ from app.schemas.ai import (
     WishlistPortfolioStrategyRequest,
     WishlistPortfolioStrategyResponse,
 )
+from app.schemas.catalog import WineQuickLookRequest, WineQuickLookResponse
 from app.schemas.wine import WineResponse
 from app.schemas.wishlist import WishlistResponse
 from app.services import cellar_command_actions as wine_actions
@@ -208,6 +209,7 @@ from app.services.wine_consumption import (
     record_wine_consumption,
 )
 from app.services.wine_image_recognition import optimized_wine_images, shelf_photo_sections
+from app.services.wine_quick_look import known_quick_look, quick_look_wine
 
 router = APIRouter(prefix="/ai")
 
@@ -6579,6 +6581,73 @@ def generate_wishlist_notes(
     db.commit()
     db.refresh(item)
     return wishlist_item_response(db, context, item)
+
+
+@router.post("/wine-quick-look", response_model=WineQuickLookResponse)
+def explain_quick_look_wine(
+    payload: WineQuickLookRequest,
+    db: Session = Depends(get_db),
+    context: CurrentContext = Depends(require_write_context),
+) -> WineQuickLookResponse:
+    """Describe a wine seen on a shelf, and keep the notes in the catalog and shared data."""
+    wine = quick_look_wine(context.household.id, payload)
+    grapes, notes = known_quick_look(db, wine, payload.locale)
+    if notes:
+        return WineQuickLookResponse(grapes_text=grapes, notes=notes)
+    user_settings = get_or_create_user_ai_settings(db, context)
+    configured_model = (
+        validate_model(payload.model) if payload.model else user_settings.ai_notes_model
+    )
+    # The notes a cellar or wishlist wine receives, so they can be shared with them.
+    prompt = ai_notes_prompt(locale=payload.locale, wine_context=wine_lookup_context(wine))
+    response, provider_source = create_ai_response(
+        db,
+        context,
+        user_settings,
+        model=configured_model,
+        task_type="ai_notes",
+        system_prompt=prompt.system,
+        user_prompt=prompt.user,
+    )
+    effective_model = effective_response_model(response, configured_model)
+    notes = response.text.strip()[:4000]
+    publish_shared_fact(
+        db, wine, "notes", {"ai_notes": notes}, locale=payload.locale, model=effective_model
+    )
+    entry = ensure_catalog_entry_for_wine_data(
+        db,
+        {
+            "name": wine.name,
+            "producer": wine.producer,
+            "region": wine.region,
+            "appellation": wine.appellation,
+            "type": wine.type,
+            "country": wine.country,
+        },
+        source="quick_look",
+    )
+    # A new entry waits for an admin's approval; an existing one only gains what it lacks.
+    if entry is not None and not entry.description.strip():
+        entry.description = notes[:1500]
+    record_ai_audit(
+        db,
+        context,
+        entity_type="catalog",
+        entity_id=context.household.id,
+        feature="wine_quick_look",
+        model=effective_model,
+        summary=f"{wine.producer} {wine.name} {wine.vintage}".strip(),
+        reasoning_effort=response.reasoning_effort or "",
+        usage=response.usage,
+        provider_source=provider_source,
+    )
+    db.commit()
+    return WineQuickLookResponse(
+        grapes_text=grapes,
+        notes=notes,
+        generated=True,
+        estimated_cost_usd=float(response.charged_cost_usd),
+    )
 
 
 @router.post("/wishlist/{item_id}/purpose", response_model=WishlistResponse)

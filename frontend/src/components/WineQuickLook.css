@@ -1,0 +1,10 @@
+.wine-quick-look-notes { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.14); }
+.wine-quick-look-notes h3 { margin: 0; color: #e8c56d; font-size: var(--text-xs); letter-spacing: .05em; }
+.wishlist-live-result .wine-quick-look-notes p { color: #fffaf0; font-size: var(--text-sm); line-height: 1.5; }
+.wine-quick-look-notes p.is-clamped { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.wine-quick-look-more { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: #ffe09a; font-weight: 700; text-decoration: underline; }
+.wishlist-live-result .wine-quick-look-saved { color: #b7dca6; font-size: var(--text-xs); font-weight: 700; }
+.wine-quick-look-explain { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.14); }
+.wine-quick-look-explain button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border: 1px solid #c2ac66; border-radius: 12px; background: #2a2a1c; color: #f3e3ad; font-weight: 700; }
+.wishlist-live-result .wine-quick-look-explain small { color: #bdb7aa; font-size: var(--text-xs); text-align: center; }
+.wishlist-live-result .wine-quick-look-error { color: #ffb4a8; }

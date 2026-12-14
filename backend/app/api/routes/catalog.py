@@ -34,6 +34,8 @@ from app.schemas.catalog import (
     WineImageRecognitionConfirmation,
     WineImageRecognitionConfirmationResponse,
     WineImageRecognitionResponse,
+    WineQuickLookRequest,
+    WineQuickLookResponse,
 )
 from app.services.ambassador import is_ambassador
 from app.services.openai_client import OpenAIResponse
@@ -45,6 +47,7 @@ from app.services.taste_profiles import (
     validated_dimensions,
 )
 from app.services.wine_image_recognition import recognize_wine_from_image
+from app.services.wine_quick_look import known_quick_look, quick_look_wine
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -519,6 +522,19 @@ def empty_image_candidate() -> dict[str, str]:
         "country": "",
         "wine_type": "",
     }
+
+
+@router.post("/catalog/quick-look", response_model=WineQuickLookResponse)
+def quick_look_known_wine(
+    payload: WineQuickLookRequest,
+    db: Session = Depends(get_db),
+    context: CurrentContext = Depends(get_current_context),
+) -> WineQuickLookResponse:
+    """What the catalog and other cellars already know about a wine: free, saves nothing."""
+    grapes, notes = known_quick_look(
+        db, quick_look_wine(context.household.id, payload), payload.locale
+    )
+    return WineQuickLookResponse(grapes_text=grapes, notes=notes)
 
 
 @router.post("/catalog/recognize-bottle", response_model=WineImageRecognitionResponse)

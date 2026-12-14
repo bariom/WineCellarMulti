@@ -20,7 +20,7 @@ import { formatDisplayDate, formatAiBudget, formatMoney, readableLegacyAiText, w
 import type { Session, Wine, WinePhotoSuggestion, ConsumeWineDraft, CatalogWine, WineLabelEnrichment, WineDraft, WineTone, UserTag, Passkey, ImportMode, ImportPreview, ImportResult, WineShareOffer, WineShareOfferRecipient, CoOwnershipAgreement, TastingArchivePage, WishlistItem, WishlistList, WishlistDraft, WishlistOpportunity, HouseholdMembership, Member, InviteDraft, PendingUser, AppUser, UserAdminStats, RedeemCode, UserNotification, NotificationCenterCategory, NotificationCenterItem, NotificationCenterResponse, OperationalActionSnoozeRecord, OperationalActionSnoozes, BillingStatus, PaymentPlan, CheckoutSession, BillingPortalSession, RedeemCodeDraft, Invite, AiAuditLog, MarketViewContext, AiUsage, AiSettings, AiSettingsDraft, PairingResult, RestaurantWineListScanResult, RestaurantWineListQuestionPayload, RestaurantWineListQuestionResult, WineShelfScanResult, BuyingAdviceResult, WineCompareAiResult, WishlistPortfolioStrategy, RegionalGapProfile, RegionalGapAiSuggestion, RegionalGapSettings, AuthDraft, ContactSupportDraft, ExportSelection, ImportSelection, SortMode, Locale, AiOverlayProgress, DashboardFocus, PrimaryDashboardFocus, SettingsTab, ViewName, HistorySection, QuickWineFilter, MaturityFilter, RegionalGapTarget, RegionalGapTargetDraft, OperationalActionItem, WineAiFeature, ThemePreference, TastingArchiveEntry, TastingReflectionResult, BreakdownMetric, WineCollectionFilters, OperationalMetricsOverview, UserActivityLogEntry, WineSalesHistory, CellarCommandPurchaseDraft, WineStrategyPurpose } from "./types";
 import { displayValue, reasoningEffortTranslationKey, translate } from "./i18n";
 import type { TranslationKey } from "./i18n";
-import type { WineImageRecognitionCandidate, WineImageRecognitionConfirmationResult, WineImageRecognitionResult } from "./types";
+import type { WineImageRecognitionCandidate, WineImageRecognitionConfirmationResult, WineImageRecognitionResult, WineQuickLook } from "./types";
 import type { WineSaleDraft } from "./types";
 import { canonicalWineTypes, normalizeWineType } from "./domain/wineTypes";
 import { initializeTabletLayout, isTabletDevice, saveTabletLayout } from "./domain/tabletLayout";
@@ -43,6 +43,7 @@ import type { HelpRole } from "./help/types";
 import { HelpContext } from "./help/HelpContext";
 import type { PreparedBottlePhoto } from "./components/BottlePhotoCapture";
 import type { WishlistLiveTasteScan } from "./components/WishlistLiveTasteScanner";
+import { quickLookIdentity } from "./domain/quickLook";
 import { useChartReveal } from "./components/chartMotion";
 import { PortfolioValueSparkline, dashboardStatSvgIcon } from "./components/dashboardGraphics";
 import { CollectorReadyWines } from "./components/CollectorReadyWines";
@@ -188,6 +189,7 @@ const BATCH_AI_CONCURRENCY = 3;
 const SommelierHubView = lazy(() => import("./views/SommelierHubView"));
 const FeatureSuggestions = lazy(() => import("./components/FeatureSuggestions"));
 const WishlistLiveTasteScanner = lazy(() => import("./components/WishlistLiveTasteScanner"));
+const WineQuickLookDetails = lazy(() => import("./components/WineQuickLook"));
 const CellarIntelligenceView = lazy(() => import("./views/CellarIntelligenceView"));
 const AI_PACK_ENHANCEMENT_DISMISS_KEY = "vinaris.ai-pack-enhancement-dismissed-until";
 const AI_PACK_ENHANCEMENT_REMINDER_MS = 7 * 24 * 60 * 60 * 1000;
@@ -202,6 +204,7 @@ const BuyingAdviceView = lazy(() => import("./views/BuyingAdviceView"));
 const MemoryBookButton = lazy(() => import("./views/MemoryBookButton"));
 const MemoryBook = lazy(() => import("./views/MemoryBook"));
 const HomeAssistantAsk = lazy(() => import("./components/HomeAssistantAsk"));
+const HomeQuickLook = lazy(() => import("./components/HomeQuickLook"));
 const MemoriesWidget = lazy(() => import("./components/MemoriesWidget"));
 const PolaroidsWidget = lazy(() => import("./components/PolaroidsWidget"));
 const TastingArchiveSection = lazy(() => import("./views/TastingArchiveSection"));
@@ -1261,6 +1264,8 @@ export function App() {
   const [wineEditorExpanded, setWineEditorExpanded] = useState(false);
   const [purchaseImportOpen, setPurchaseImportOpen] = useState(false);
   const [addWineChooserOpen, setAddWineChooserOpen] = useState(false);
+  // Each new value opens the "Will I like it?" scanner.
+  const [quickLookToken, setQuickLookToken] = useState(0);
   const [bottlePhotoImportOpen, setBottlePhotoImportOpen] = useState(false);
   // The button that opened the "+" sheet, where focus returns from what it opens.
   const addTriggerRef = useRef<HTMLElement | null>(null);
@@ -1680,13 +1685,13 @@ export function App() {
     }
   }
 
-  async function recognizeBottleImage(source: Blob, target: "wine" | "wishlist" = "wine", applyRecognizedCandidate = true): Promise<WineImageRecognitionResult | null> {
+  async function recognizeBottleImage(source: Blob, target: "wine" | "wishlist" = "wine", applyRecognizedCandidate = true, knownText?: string): Promise<WineImageRecognitionResult | null> {
     if (wineRecognitionLoading) return null;
     const formData = new FormData();
     const extension = source.type === "image/png" ? "png" : source.type === "image/webp" ? "webp" : "jpg";
     formData.append("image", source, `wine-bottle.${extension}`);
     formData.append("locale", locale);
-    formData.append("known_text", (target === "wine" ? draft.name : wishlistDraft.name).trim());
+    formData.append("known_text", (knownText ?? (target === "wine" ? draft.name : wishlistDraft.name)).trim());
     setWineRecognitionLoading(true);
     setWineRecognitionTarget(target);
     setWineImageRecognitionResult(null);
@@ -1762,8 +1767,8 @@ export function App() {
     return result;
   }
 
-  async function analyseWishlistLiveTaste(source: Blob): Promise<WishlistLiveTasteScan> {
-    const recognition = await recognizeBottleImage(source, "wishlist", false);
+  async function analyseWishlistLiveTaste(source: Blob, knownText?: string): Promise<WishlistLiveTasteScan> {
+    const recognition = await recognizeBottleImage(source, "wishlist", false, knownText);
     if (!recognition) throw new Error(t("recognitionCouldNotIdentify"));
     const name = wineImageCandidateName(recognition);
     let match = null;
@@ -1783,6 +1788,30 @@ export function App() {
       }).catch(() => { matchFailed = true; return null; });
     }
     return { recognition, match, matchFailed };
+  }
+
+  // A bottle on a shelf: nothing from an open form hints the label.
+  const analyseQuickLook = (source: Blob) => analyseWishlistLiveTaste(source, "");
+
+  function addQuickLookTo(target: "wine" | "wishlist", recognized: WineImageRecognitionResult) {
+    if (target === "wine") startDetailedWine();
+    else { openView("wishlist"); startAddWishlistItem(); }
+    // After the reset above, so saving the entry confirms this recognition.
+    setWineImageRecognitionResult(recognized);
+    setWineRecognitionTarget(target);
+    applyWineImageCandidate(recognized, target);
+  }
+
+  async function explainQuickLook(recognized: WineImageRecognitionResult) {
+    const model = await requestAiModelAdvice(t("aiNotes"), "economy", aiSettings?.ai_notes_model || aiSettingsDraft.ai_notes_model);
+    // null is a cancel; an empty model leaves the choice to the user's settings on the server.
+    if (model === null) return null;
+    const result = await api<WineQuickLook>("/api/v1/ai/wine-quick-look", {
+      method: "POST",
+      body: JSON.stringify({ ...quickLookIdentity(recognized, locale), model: model || null }),
+    });
+    void Promise.all([loadAiAudit(), loadAiUsage(), loadBilling()]).catch(() => undefined);
+    return result;
   }
 
   function confirmWishlistLiveTaste(candidate: WineImageRecognitionCandidate) {
@@ -9801,6 +9830,7 @@ export function App() {
           </form>
         ) : null}
         {authenticated && activeView === "home" && !isRestaurant ? <CellarHomeHero wines={ownedCellarWines} locale={locale} stats={homeHeroStats} /> : null}
+        {authenticated && activeView === "home" && !isRestaurant && canUseLabelRecognition && !offlineMode ? <Suspense fallback={null}><HomeQuickLook locale={locale} onOpen={() => setQuickLookToken(Date.now())} /></Suspense> : null}
         {authenticated && activeView === "home" && !isRestaurant && canAccessCellarAssistant && session?.cellar_ai_assistant_subscribed ? <Suspense fallback={null}><HomeAssistantAsk locale={locale} onAsk={(text) => {
           setAssistantQuestion({ id: Date.now(), text });
           leaveHelpFor("assistant"); setWineFormOpen(false); setWishlistFormOpen(false); setSelectedWineId(null); clearFilters("assistant");
@@ -10037,7 +10067,25 @@ export function App() {
               }, 0);
             } : undefined}
             onWishlist={() => { setAddWineChooserOpen(false); openView("wishlist"); startAddWishlistItem(); }}
+            onQuickLook={canUseLabelRecognition && !offlineMode ? () => { setAddWineChooserOpen(false); setQuickLookToken(Date.now()); } : undefined}
             onReceipt={() => { setAddWineChooserOpen(false); setPurchaseImportOpen(true); }}
+          /></Suspense> : null}
+          {quickLookToken && canUseLabelRecognition ? <Suspense fallback={null}><WishlistLiveTasteScanner
+            disabled={wineRecognitionLoading}
+            locale={locale}
+            title={locale === "it" ? "Mi piacerà?" : "Will I like it?"}
+            startToken={quickLookToken}
+            onAnalyse={analyseQuickLook}
+            renderDetails={(recognized, catalogGrapes) => <Suspense fallback={null}><WineQuickLookDetails
+              candidate={recognized}
+              catalogGrapes={catalogGrapes}
+              locale={locale}
+              onExplain={canGenerateAi ? () => explainQuickLook(recognized) : undefined}
+            /></Suspense>}
+            renderActions={(recognized, close) => <>
+              <button type="button" className="secondary" onClick={() => { close(); addQuickLookTo("wishlist", recognized); }}>{locale === "it" ? "Aggiungi alla wishlist" : "Add to wishlist"}</button>
+              <button type="button" onClick={() => { close(); addQuickLookTo("wine", recognized); }}>{locale === "it" ? "Aggiungi in cantina" : "Add to cellar"}</button>
+            </>}
           /></Suspense> : null}
           {bottlePhotoImportOpen && canWriteWine ? <Suspense fallback={<LoadingState label={t("loadingData")} />}><BottlePhotoImport
             key={session?.active_household_id}

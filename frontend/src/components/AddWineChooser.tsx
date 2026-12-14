@@ -8,7 +8,7 @@ import "./BottlePhotoImport.css";
  * Everything the user records, behind the one "+" button: wines into the cellar
  * (from a photo, the full form or a receipt), a tasting, or a wine to buy.
  */
-export default function AddWineChooser({ locale, onQuick, onDetailed, onReceipt, onTasting, onWishlist, onClose }: {
+export default function AddWineChooser({ locale, onQuick, onDetailed, onReceipt, onTasting, onWishlist, onQuickLook, onClose }: {
   locale: Locale;
   onQuick: () => void;
   onDetailed: () => void;
@@ -16,6 +16,8 @@ export default function AddWineChooser({ locale, onQuick, onDetailed, onReceipt,
   /** Absent where a tasting cannot be recorded, e.g. offline. */
   onTasting?: () => void;
   onWishlist: () => void;
+  /** Absent where labels cannot be recognised. */
+  onQuickLook?: () => void;
   onClose: () => void;
 }) {
   const it = locale === "it";
@@ -69,6 +71,10 @@ export default function AddWineChooser({ locale, onQuick, onDetailed, onReceipt,
           <AppIcon name="wishlist" />
           <span><strong>{it ? "Aggiungi alla wishlist" : "Add to the wishlist"}</strong><small>{it ? "Un vino da comprare, con il prezzo che vuoi pagare." : "A wine to buy, with the price you want to pay."}</small></span>
         </button>
+        {onQuickLook ? <button type="button" className="add-wine-more-item" onClick={onQuickLook}>
+          <AppIcon name="camera" />
+          <span><strong>{it ? "Mi piacerà?" : "Will I like it?"}</strong><small>{it ? "Inquadra un'etichetta: affinità, uvaggio e com'è il vino, senza salvarlo." : "Frame a label: affinity, grapes and what the wine is like, without saving it."}</small></span>
+        </button> : null}
       </div>
     </dialog>,
     document.body,
