@@ -4,6 +4,8 @@ import { tastingRequest } from "./domain/tasting";
 import { CSSProperties, ChangeEvent, ComponentProps, FormEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent, Suspense, UIEvent, lazy, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { AppIcon, AppIconName } from "./components/AppIcon";
+import { GrapeFilterPicker, SensoryLevelFilter } from "./components/CellarFilterControls";
+import { matchesSensoryFilter, sensoryLevelLabel, sensoryScore, sensoryTraitLabel, SENSORY_TRAITS, type SensoryFilter, type WineSensoryDimensions } from "./domain/sensoryFilter";
 import PremiumMemoriesNotice from "./components/PremiumMemoriesNotice";
 import LocalizedDateInput from "./components/LocalizedDateInput";
 import type { AmbassadorChange } from "./components/AdminAmbassadorEditor";
@@ -1401,7 +1403,9 @@ export function App() {
   const [minBottlePriceFilter, setMinBottlePriceFilter] = useState("");
   const [maxBottlePriceFilter, setMaxBottlePriceFilter] = useState("");
   const [tagOptionQuery, setTagOptionQuery] = useState("");
-  const [grapeOptionQuery, setGrapeOptionQuery] = useState("");
+  const [sensoryFilter, setSensoryFilter] = useState<SensoryFilter>({});
+  const [wineSensoryDimensions, setWineSensoryDimensions] = useState<WineSensoryDimensions | null>(null);
+  const [cellarFiltersOpened, setCellarFiltersOpened] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>("name");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -6148,9 +6152,11 @@ export function App() {
   })))).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
   const wishlistStatusOptions = uniqueSorted(wishlist.map((item) => item.status));
   const tagOptions = uniqueSorted(activeWineCollection.flatMap((wine) => wine.tags));
-  const grapeOptions = uniqueSorted(activeWineCollection.flatMap((wine) => wine.grapes.map((grape) => grape.name)));
+  const grapeFilterOptions = Array.from(activeWineCollection.reduce((counts, wine) => {
+    new Set(wine.grapes.map((grape) => grape.name)).forEach((name) => counts.set(name, (counts.get(name) || 0) + 1));
+    return counts;
+  }, new Map<string, number>())).map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name));
   const filteredTagOptions = tagOptions.filter((tag) => tag.toLowerCase().includes(tagOptionQuery.trim().toLowerCase()));
-  const filteredGrapeOptions = grapeOptions.filter((grape) => grape.toLowerCase().includes(grapeOptionQuery.trim().toLowerCase()));
   const wineFormTagOptions = uniqueSorted([...userTags.map((tag) => tag.name), ...draft.tags]);
   const activeTypeOptions = isWineCollectionView ? wineTypeOptions : wishlistTypeOptions;
   const activeStatusOptions = isWineCollectionView ? wineStatusOptions : wishlistStatusOptions;
@@ -6243,13 +6249,23 @@ export function App() {
     now,
     session,
   };
-  const filteredWines = activeWineCollection
+  const winesBeforeSensoryFilter = activeWineCollection
     .filter((wine) => matchesWineCollectionFilters(wine, wineCollectionFilters))
     .filter((wine) => {
       if (!maturityFilter || activeView !== "cellar") return true;
       return wineTone(wine.type) === maturityFilter.tone && isWineInExplicitIdealWindow(wine, maturityFilter.year);
-    })
-    .sort(compareWines(sortMode));
+    });
+  const sensoryFilterActive = activeView === "cellar" && Object.keys(sensoryFilter).length > 0;
+  const sensorySortTrait = activeView === "cellar" && sortMode.startsWith("sensory_") ? sortMode.slice("sensory_".length) as keyof WineSensoryDimensions[string] : null;
+  // Wines without a sensory profile cannot match a sensory filter: counted so the list can say so.
+  const sensoryUnprofiledCount = sensoryFilterActive ? winesBeforeSensoryFilter.filter((wine) => !wineSensoryDimensions?.[wine.id]).length : 0;
+  const filteredWines = (sensoryFilterActive
+    ? winesBeforeSensoryFilter.filter((wine) => matchesSensoryFilter(wineSensoryDimensions?.[wine.id], sensoryFilter))
+    : winesBeforeSensoryFilter)
+    .sort(sensorySortTrait
+      ? (first, second) => (wineSensoryDimensions?.[second.id]?.[sensorySortTrait] ?? -1) - (wineSensoryDimensions?.[first.id]?.[sensorySortTrait] ?? -1) || first.name.localeCompare(second.name)
+      : compareWines(sortMode));
+  const sensoryDataNeeded = activeView === "cellar" && (cellarFiltersOpened || sensoryFilterActive || Boolean(sensorySortTrait));
   const tastingFilterWineIds = new Set(
     activeWineCollection
       .filter((wine) => matchesWineCollectionFilters(wine, { ...wineCollectionFilters, query: "" }))
@@ -6404,6 +6420,14 @@ export function App() {
       : isWineCollectionView
         ? filteredWines.length
         : filteredWishlist.length;
+  useEffect(() => {
+    if (!sensoryDataNeeded || !session?.authenticated || offlineMode) return;
+    let active = true;
+    api<{ dimensions: WineSensoryDimensions }>("/api/v1/taste-profile/wines/sensory")
+      .then((result) => { if (active) setWineSensoryDimensions(result.dimensions || {}); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [sensoryDataNeeded, session?.authenticated, session?.active_household_id, offlineMode, wines.length]);
   const filteredWineBottleCount = filteredWines.reduce((sum, wine) => sum + Math.max(Number(wine.quantity || 0), 0), 0);
 
   useEffect(() => {
@@ -7557,7 +7581,16 @@ export function App() {
       onRemove: () => { setMinBottlePriceFilter(""); setMaxBottlePriceFilter(""); },
     }] : []),
     ...(tagFilter.length ? [{ key: "tags", label: `${t("tag")}: ${tagFilter.length}`, onRemove: () => setTagFilter([]) }] : []),
-    ...(grapeFilter.length ? [{ key: "grapes", label: `${t("grapes")}: ${grapeFilter.length}`, onRemove: () => setGrapeFilter([]) }] : []),
+    ...grapeFilter.map((grape) => ({ key: `grape-${grape}`, label: grape, onRemove: () => setGrapeFilter((current) => current.filter((item) => item !== grape)) })),
+    ...(activeView === "cellar" ? (Object.entries(sensoryFilter) as Array<[keyof SensoryFilter, NonNullable<SensoryFilter[keyof SensoryFilter]>]>).map(([trait, level]) => ({
+      key: `sensory-${trait}`,
+      label: `${sensoryTraitLabel(trait, locale)} ${sensoryLevelLabel(level, locale).toLocaleLowerCase()}`,
+      onRemove: () => setSensoryFilter((current) => {
+        const next = { ...current };
+        delete next[trait];
+        return next;
+      }),
+    })) : []),
   ];
 
   function startAddWine() {
@@ -8072,7 +8105,7 @@ export function App() {
     setMinBottlePriceFilter("");
     setMaxBottlePriceFilter("");
     setTagOptionQuery("");
-    setGrapeOptionQuery("");
+    setSensoryFilter({});
     setSortMode(nextView === "wishlist" ? "priority" : "name");
   }
 
@@ -8109,7 +8142,7 @@ export function App() {
     setMinBottlePriceFilter("");
     setMaxBottlePriceFilter("");
     setTagOptionQuery("");
-    setGrapeOptionQuery("");
+    setSensoryFilter({});
     setSortMode("name");
     setQuickWineFilter((current) => current === filter ? "" : filter);
     setMaturityFilter(null);
@@ -8128,7 +8161,7 @@ export function App() {
     setMinBottlePriceFilter("");
     setMaxBottlePriceFilter("");
     setTagOptionQuery("");
-    setGrapeOptionQuery("");
+    setSensoryFilter({});
     setSortMode("name");
     setQuickWineFilter(filter);
     setMaturityFilter(null);
@@ -8153,7 +8186,7 @@ export function App() {
     setMinBottlePriceFilter("");
     setMaxBottlePriceFilter("");
     setTagOptionQuery("");
-    setGrapeOptionQuery("");
+    setSensoryFilter({});
     setSortMode("name");
     setSelectedWineId(null);
     setWineFormOpen(false);
@@ -8174,7 +8207,7 @@ export function App() {
     setMinBottlePriceFilter("");
     setMaxBottlePriceFilter("");
     setTagOptionQuery("");
-    setGrapeOptionQuery("");
+    setSensoryFilter({});
     setSortMode("drink_window");
     setMaturityFilter((current) => current?.year === year && current.tone === tone ? null : { year, tone });
     setOpenWineToneGroups((current) => ({ ...current, [tone]: true }));
@@ -8333,7 +8366,7 @@ export function App() {
     setMinBottlePriceFilter("");
     setMaxBottlePriceFilter("");
     setTagOptionQuery("");
-    setGrapeOptionQuery("");
+    setSensoryFilter({});
     setQuickWineFilter("");
     setMaturityFilter(null);
     setSortMode(drilldown.metric === "value" ? "value" : "name");
@@ -8426,7 +8459,7 @@ export function App() {
     setTagFilter([]);
     setGrapeFilter([]);
     setTagOptionQuery("");
-    setGrapeOptionQuery("");
+    setSensoryFilter({});
     setQuickWineFilter("");
     setMaturityFilter(null);
     setSortMode("name");
@@ -8493,7 +8526,7 @@ export function App() {
     setMinBottlePriceFilter("");
     setMaxBottlePriceFilter("");
     setTagOptionQuery("");
-    setGrapeOptionQuery("");
+    setSensoryFilter({});
     setSortMode("name");
     setSelectedWineId(null);
     setWineFormOpen(false);
@@ -9159,6 +9192,232 @@ export function App() {
           />
         </Suspense>
       </section>
+    );
+  }
+
+  function renderCollectionSearchField() {
+    return (
+              <label>
+                <span>{t("search")}</span>
+                <input
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") filterPanelRef.current?.removeAttribute("open");
+                  }}
+                  placeholder={t("searchPlaceholder")}
+                />
+              </label>
+    );
+  }
+
+  function renderBottlePriceFilter() {
+    return (
+                <div className="price-filter-panel">
+                  <div className="price-filter-head">
+                    <span>{t("bottlePrice")}</span>
+                    <button type="button" className="secondary compact" onClick={() => { setMinBottlePriceFilter(""); setMaxBottlePriceFilter(""); }}>
+                      {t("resetPriceRange")}
+                    </button>
+                  </div>
+                  <div className="price-filter-chart" aria-hidden="true">
+                    {priceHistogram.map((count, index) => (
+                      <span
+                        key={index}
+                        className="price-filter-bar"
+                        style={{ height: `${(count / maxHistogramCount) * 100}%` }}
+                      />
+                    ))}
+                  </div>
+                  <div className="price-filter-slider">
+                    <div
+                      className="price-filter-selection"
+                      style={{
+                        left: `${bottlePriceSelectionLeft}%`,
+                        width: `${Math.max(bottlePriceSelectionRight - bottlePriceSelectionLeft, 0)}%`,
+                      }}
+                    />
+                    <input
+                      type="range"
+                      min={bottlePriceRangeMin}
+                      max={bottlePriceRangeMax}
+                      step="1"
+                      value={sliderMinBottlePrice}
+                      onChange={(event) => updateMinBottlePrice(event.target.value)}
+                      aria-label={t("minPrice")}
+                    />
+                    <input
+                      type="range"
+                      min={bottlePriceRangeMin}
+                      max={bottlePriceRangeMax}
+                      step="1"
+                      value={sliderMaxBottlePrice}
+                      onChange={(event) => updateMaxBottlePrice(event.target.value)}
+                      aria-label={t("maxPrice")}
+                    />
+                  </div>
+                  <div className="price-filter-inputs">
+                    <label>
+                      <span>{t("minPrice")}</span>
+                      <div className="price-filter-input-shell">
+                        <strong>CHF</strong>
+                        <input
+                          type="number"
+                          min={bottlePriceRangeMin}
+                          max={sliderMaxBottlePrice}
+                          step="0.01"
+                          value={minBottlePriceFilter}
+                          onChange={(event) => updateMinBottlePrice(event.target.value)}
+                          placeholder={String(bottlePriceRangeMin)}
+                        />
+                      </div>
+                    </label>
+                    <label>
+                      <span>{t("maxPrice")}</span>
+                      <div className="price-filter-input-shell">
+                        <strong>CHF</strong>
+                        <input
+                          type="number"
+                          min={sliderMinBottlePrice}
+                          max={bottlePriceRangeMax}
+                          step="0.01"
+                          value={maxBottlePriceFilter}
+                          onChange={(event) => updateMaxBottlePrice(event.target.value)}
+                          placeholder={String(bottlePriceRangeMax)}
+                        />
+                      </div>
+                    </label>
+                  </div>
+                </div>
+    );
+  }
+
+  function renderTagFilter() {
+    return (
+                  <div className="filter-choice-group">
+                    <span>{t("tag")}</span>
+                    {tagOptions.length > 6 ? (
+                      <input
+                        className="filter-choice-search"
+                        value={tagOptionQuery}
+                        onChange={(event) => setTagOptionQuery(event.target.value)}
+                        placeholder={t("searchTags")}
+                      />
+                    ) : null}
+                    <div className="tag-choice-list compact roomy">
+                      {filteredTagOptions.length ? filteredTagOptions.map((tag) => (
+                        <label key={tag} style={tagFilter.includes(tag) ? tagColorStyle(tag, userTags) : undefined}>
+                          <input type="checkbox" checked={tagFilter.includes(tag)} onChange={() => setTagFilter((current) => toggleListValue(current, tag))} />
+                          <span>{tag}</span>
+                        </label>
+                      )) : <span className="empty-state">{tagOptions.length ? t("searchTags") : t("allTags")}</span>}
+                    </div>
+                  </div>
+    );
+  }
+
+  function renderCollectionSortField() {
+    return (
+                <label>
+                  <span>{t("sort")}</span>
+                  <select value={sortMode} onChange={(event) => setSortMode(event.target.value as SortMode)}>
+                    <option value="name">{t("name")}</option>
+                    <option value="vintage">{t("vintage")}</option>
+                    <option value="value">{t("value")}</option>
+                    {activeView === "wishlist" ? <option value="priority">{t("priority")}</option> : null}
+                    {activeView === "wishlist" ? <option value="opportunity">{locale === "it" ? "Migliori occasioni" : "Best opportunities"}</option> : null}
+                    {isWineCollectionView ? <option value="drink_window">{t("drinkWindow")}</option> : null}
+                    {activeView === "cellar" ? <optgroup label={locale === "it" ? "Profilo sensoriale" : "Sensory profile"}>
+                      {SENSORY_TRAITS.map(([trait]) => <option key={trait} value={`sensory_${trait}`}>{sensoryTraitLabel(trait, locale)}{locale === "it" ? ", dal più alto" : ", highest first"}</option>)}
+                    </optgroup> : null}
+                  </select>
+                </label>
+    );
+  }
+
+  function sortModeLabel() {
+    if (sortMode.startsWith("sensory_")) return sensoryTraitLabel(sortMode.slice("sensory_".length), locale);
+    return t(sortMode === "name" ? "name" : sortMode === "vintage" ? "vintage" : sortMode === "value" ? "value" : "drinkWindow");
+  }
+
+  function renderCellarFilterBody() {
+    const it = locale === "it";
+    const placeSummary = [statusFilter && displayValue(statusFilter, locale, "status"), storageFilter && (storageFilterOptions.find((item) => item.value === storageFilter)?.label || storageFilter), strategyPurposeFilter && strategyPurposeLabel(strategyPurposeFilter, locale), ownershipFilter && (ownershipFilter === "mine" ? t("myBottles") : t("sharedBottles"))].filter(Boolean).join(" · ");
+    const priceSummary = minBottlePriceFilter || maxBottlePriceFilter ? `CHF ${minBottlePriceFilter || bottlePriceRangeMin}–${maxBottlePriceFilter || bottlePriceRangeMax}` : (it ? "Tutti" : "Any");
+    return (
+      <div className="cellar-filter-columns">
+        <div>
+          {renderCollectionSearchField()}
+          {renderCollectionSortField()}
+          <div className="cellar-filter-section">
+            <h3>{t("type")}</h3>
+            <div className="cellar-type-pills">
+              {activeTypeOptions.map((type) => (
+                <button type="button" key={type} aria-pressed={typeFilter === type} onClick={() => setTypeFilter((current) => current === type ? "" : type)}>
+                  {displayValue(type, locale, "type")}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="cellar-filter-section">
+            <h3>{t("grapes")}</h3>
+            <GrapeFilterPicker options={grapeFilterOptions} selected={grapeFilter} onChange={setGrapeFilter} locale={locale} />
+          </div>
+        </div>
+        <div className="cellar-filter-section">
+          <h3>{it ? "Profilo sensoriale" : "Sensory profile"}</h3>
+          <SensoryLevelFilter value={sensoryFilter} onChange={setSensoryFilter} locale={locale} />
+        </div>
+        <div>
+          <details className="cellar-filter-more">
+            <summary>{it ? "Stato, collocazione e obiettivo" : "Status, storage and purpose"}<small>{placeSummary || (it ? "Tutti" : "All")}</small></summary>
+            <div className="filter-row">
+                <label>
+                  <span>{t("status")}</span>
+                  <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+                    <option value="">{t("allStatuses")}</option>
+                    {activeStatusOptions.map((status) => <option key={status} value={status}>{displayValue(status, locale, "status")}</option>)}
+                  </select>
+                </label>
+                {activeView === "cellar" ? <label>
+                  <span>{locale === "it" ? "Collocazione" : "Storage"}</span>
+                  <select value={storageFilter} onChange={(event) => setStorageFilter(event.target.value)}>
+                    <option value="">{locale === "it" ? "Tutte le posizioni" : "All positions"}</option>
+                    {storageFilterOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                  </select>
+                </label> : null}
+                {activeView === "cellar" ? <label>
+                  <span>{locale === "it" ? "Obiettivo cantina" : "Cellar purpose"}</span>
+                  <select value={strategyPurposeFilter} onChange={(event) => setStrategyPurposeFilter(event.target.value as WineStrategyPurpose | "")}>
+                    <option value="">{locale === "it" ? "Tutti gli obiettivi" : "All purposes"}</option>
+                    {(["drink", "maturation", "investment", "special_occasion", "undecided"] as WineStrategyPurpose[]).map((purpose) => <option key={purpose} value={purpose}>{strategyPurposeLabel(purpose, locale)}</option>)}
+                  </select>
+                </label> : null}
+                {isWineCollectionView ? (
+                  <label>
+                    <span>{t("ownership")}</span>
+                    <select value={ownershipFilter} onChange={(event) => setOwnershipFilter(event.target.value)}>
+                      <option value="">{t("allBottles")}</option>
+                      <option value="mine">{t("myBottles")}</option>
+                      <option value="shared">{t("sharedBottles")}</option>
+                    </select>
+                  </label>
+                ) : null}
+            </div>
+          </details>
+          <details className="cellar-filter-more">
+            <summary>{t("bottlePrice")}<small>{priceSummary}</small></summary>
+            {renderBottlePriceFilter()}
+          </details>
+          <details className="cellar-filter-more">
+            <summary>{t("tag")}<small>{tagFilter.length ? tagFilter.join(", ") : (it ? "Nessuno" : "None")}</small></summary>
+            {renderTagFilter()}
+          </details>
+              <button type="button" className="secondary compact" onClick={() => clearFilters(activeView)}>
+                {t("clearFilters")}
+              </button>
+        </div>
+      </div>
     );
   }
 
@@ -12259,7 +12518,7 @@ export function App() {
             </>
             )}
             {!(activeView === "history" && historyWithoutList) ? <div className={`collection-filter-dock${activeView === "cellar" ? " collection-filter-dock--cellar" : ""}`}>
-            <details id={activeView === "cellar" ? "cellar-advanced-filters" : undefined} ref={filterPanelRef} className={`filter-panel ${activeView === "cellar" ? "cellar-filter-panel" : ""}`}>
+            <details id={activeView === "cellar" ? "cellar-advanced-filters" : undefined} ref={filterPanelRef} className={`filter-panel ${activeView === "cellar" ? "cellar-filter-panel" : ""}`} onToggle={(event) => { if (activeView === "cellar" && event.currentTarget.open) setCellarFiltersOpened(true); }}>
               <summary>
                 {activeView === "cellar" ? (
                   <>
@@ -12271,21 +12530,12 @@ export function App() {
                       </strong>
                       <small>{activeCollectionFilterChips.length ? `${activeCollectionFilterChips.length} ${locale === "it" ? "attivi" : "active"}` : (locale === "it" ? "Tutti i vini" : "All wines")}</small>
                     </span>
-                    <span className="cellar-filter-sort-summary"><AppIcon name="sort" /> {t(sortMode === "name" ? "name" : sortMode === "vintage" ? "vintage" : sortMode === "value" ? "value" : "drinkWindow")}</span>
+                    <span className="cellar-filter-sort-summary"><AppIcon name="sort" /> {sortModeLabel()}</span>
                   </>
                 ) : <>{t("search")} / {t("sort")}</>}
               </summary>
-              <label>
-                <span>{t("search")}</span>
-                <input
-                  value={searchQuery}
-                  onChange={(event) => setSearchQuery(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") filterPanelRef.current?.removeAttribute("open");
-                  }}
-                  placeholder={t("searchPlaceholder")}
-                />
-              </label>
+              {activeView === "cellar" ? renderCellarFilterBody() : <>
+              {renderCollectionSearchField()}
               <div className="filter-row">
                 <label>
                   <span>{t("type")}</span>
@@ -12301,140 +12551,14 @@ export function App() {
                     {activeStatusOptions.map((status) => <option key={status} value={status}>{displayValue(status, locale, "status")}</option>)}
                   </select>
                 </label>
-                {activeView === "cellar" ? <label>
-                  <span>{locale === "it" ? "Collocazione" : "Storage"}</span>
-                  <select value={storageFilter} onChange={(event) => setStorageFilter(event.target.value)}>
-                    <option value="">{locale === "it" ? "Tutte le posizioni" : "All positions"}</option>
-                    {storageFilterOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-                  </select>
-                </label> : null}
-                {activeView === "cellar" ? <label>
-                  <span>{locale === "it" ? "Obiettivo cantina" : "Cellar purpose"}</span>
-                  <select value={strategyPurposeFilter} onChange={(event) => setStrategyPurposeFilter(event.target.value as WineStrategyPurpose | "")}>
-                    <option value="">{locale === "it" ? "Tutti gli obiettivi" : "All purposes"}</option>
-                    {(["drink", "maturation", "investment", "special_occasion", "undecided"] as WineStrategyPurpose[]).map((purpose) => <option key={purpose} value={purpose}>{strategyPurposeLabel(purpose, locale)}</option>)}
-                  </select>
-                </label> : null}
               </div>
-              {isWineCollectionView ? (
-                <div className="price-filter-panel">
-                  <div className="price-filter-head">
-                    <span>{t("bottlePrice")}</span>
-                    <button type="button" className="secondary compact" onClick={() => { setMinBottlePriceFilter(""); setMaxBottlePriceFilter(""); }}>
-                      {t("resetPriceRange")}
-                    </button>
-                  </div>
-                  <div className="price-filter-chart" aria-hidden="true">
-                    {priceHistogram.map((count, index) => (
-                      <span
-                        key={index}
-                        className="price-filter-bar"
-                        style={{ height: `${(count / maxHistogramCount) * 100}%` }}
-                      />
-                    ))}
-                  </div>
-                  <div className="price-filter-slider">
-                    <div
-                      className="price-filter-selection"
-                      style={{
-                        left: `${bottlePriceSelectionLeft}%`,
-                        width: `${Math.max(bottlePriceSelectionRight - bottlePriceSelectionLeft, 0)}%`,
-                      }}
-                    />
-                    <input
-                      type="range"
-                      min={bottlePriceRangeMin}
-                      max={bottlePriceRangeMax}
-                      step="1"
-                      value={sliderMinBottlePrice}
-                      onChange={(event) => updateMinBottlePrice(event.target.value)}
-                      aria-label={t("minPrice")}
-                    />
-                    <input
-                      type="range"
-                      min={bottlePriceRangeMin}
-                      max={bottlePriceRangeMax}
-                      step="1"
-                      value={sliderMaxBottlePrice}
-                      onChange={(event) => updateMaxBottlePrice(event.target.value)}
-                      aria-label={t("maxPrice")}
-                    />
-                  </div>
-                  <div className="price-filter-inputs">
-                    <label>
-                      <span>{t("minPrice")}</span>
-                      <div className="price-filter-input-shell">
-                        <strong>CHF</strong>
-                        <input
-                          type="number"
-                          min={bottlePriceRangeMin}
-                          max={sliderMaxBottlePrice}
-                          step="0.01"
-                          value={minBottlePriceFilter}
-                          onChange={(event) => updateMinBottlePrice(event.target.value)}
-                          placeholder={String(bottlePriceRangeMin)}
-                        />
-                      </div>
-                    </label>
-                    <label>
-                      <span>{t("maxPrice")}</span>
-                      <div className="price-filter-input-shell">
-                        <strong>CHF</strong>
-                        <input
-                          type="number"
-                          min={sliderMinBottlePrice}
-                          max={bottlePriceRangeMax}
-                          step="0.01"
-                          value={maxBottlePriceFilter}
-                          onChange={(event) => updateMaxBottlePrice(event.target.value)}
-                          placeholder={String(bottlePriceRangeMax)}
-                        />
-                      </div>
-                    </label>
-                  </div>
-                </div>
-              ) : null}
+              {isWineCollectionView ? renderBottlePriceFilter() : null}
               <div className="filter-row">
-                {isWineCollectionView ? (
-                  <div className="filter-choice-group">
-                    <span>{t("tag")}</span>
-                    {tagOptions.length > 6 ? (
-                      <input
-                        className="filter-choice-search"
-                        value={tagOptionQuery}
-                        onChange={(event) => setTagOptionQuery(event.target.value)}
-                        placeholder={t("searchTags")}
-                      />
-                    ) : null}
-                    <div className="tag-choice-list compact roomy">
-                      {filteredTagOptions.length ? filteredTagOptions.map((tag) => (
-                        <label key={tag} style={tagFilter.includes(tag) ? tagColorStyle(tag, userTags) : undefined}>
-                          <input type="checkbox" checked={tagFilter.includes(tag)} onChange={() => setTagFilter((current) => toggleListValue(current, tag))} />
-                          <span>{tag}</span>
-                        </label>
-                      )) : <span className="empty-state">{tagOptions.length ? t("searchTags") : t("allTags")}</span>}
-                    </div>
-                  </div>
-                ) : null}
+                {isWineCollectionView ? renderTagFilter() : null}
                 {isWineCollectionView ? (
                   <div className="filter-choice-group">
                     <span>{t("grapes")}</span>
-                    {grapeOptions.length > 6 ? (
-                      <input
-                        className="filter-choice-search"
-                        value={grapeOptionQuery}
-                        onChange={(event) => setGrapeOptionQuery(event.target.value)}
-                        placeholder={t("searchGrapes")}
-                      />
-                    ) : null}
-                    <div className="tag-choice-list compact roomy grapes-list">
-                      {filteredGrapeOptions.length ? filteredGrapeOptions.map((grape) => (
-                        <label key={grape} className={grapeFilter.includes(grape) ? "selected-filter-chip" : undefined}>
-                          <input type="checkbox" checked={grapeFilter.includes(grape)} onChange={() => setGrapeFilter((current) => toggleListValue(current, grape))} />
-                          <span>{grape}</span>
-                        </label>
-                      )) : <span className="empty-state">{grapeOptions.length ? t("searchGrapes") : t("grapes")}</span>}
-                    </div>
+                    <GrapeFilterPicker options={grapeFilterOptions} selected={grapeFilter} onChange={setGrapeFilter} locale={locale} />
                   </div>
                 ) : null}
                 {isWineCollectionView ? (
@@ -12447,21 +12571,12 @@ export function App() {
                     </select>
                   </label>
                 ) : null}
-                <label>
-                  <span>{t("sort")}</span>
-                  <select value={sortMode} onChange={(event) => setSortMode(event.target.value as SortMode)}>
-                    <option value="name">{t("name")}</option>
-                    <option value="vintage">{t("vintage")}</option>
-                    <option value="value">{t("value")}</option>
-                    {activeView === "wishlist" ? <option value="priority">{t("priority")}</option> : null}
-                    {activeView === "wishlist" ? <option value="opportunity">{locale === "it" ? "Migliori occasioni" : "Best opportunities"}</option> : null}
-                    {isWineCollectionView ? <option value="drink_window">{t("drinkWindow")}</option> : null}
-                  </select>
-                </label>
+                {renderCollectionSortField()}
               </div>
               <button type="button" className="secondary compact" onClick={() => clearFilters(activeView)}>
                 {t("clearFilters")}
               </button>
+              </>}
             </details>
             {activeView === "cellar" && activeCollectionFilterChips.length ? (
               <div className="active-cellar-filters" aria-label={locale === "it" ? "Filtri attivi" : "Active filters"}>
@@ -12474,6 +12589,13 @@ export function App() {
                 </div>
                 <button type="button" className="clear-active-cellar-filters" onClick={() => clearFilters(activeView)}>{t("clearFilters")}</button>
               </div>
+            ) : null}
+            {sensoryFilterActive ? (
+              <p className="cellar-sensory-note" aria-live="polite">
+                {locale === "it"
+                  ? `${filteredWines.length} ${filteredWines.length === 1 ? "vino trovato" : "vini trovati"}${sensoryUnprofiledCount ? ` · ${sensoryUnprofiledCount} senza profilo sensoriale non considerati` : ""}`
+                  : `${filteredWines.length} ${filteredWines.length === 1 ? "wine found" : "wines found"}${sensoryUnprofiledCount ? ` · ${sensoryUnprofiledCount} without a sensory profile left out` : ""}`}
+              </p>
             ) : null}
             </div> : null}
             {!(activeView === "history" && historyWithoutList) ? <div className={`list-header${activeView === "cellar" ? " cellar-list-header" : ""}`}>
@@ -12759,6 +12881,11 @@ export function App() {
                         .filter(Boolean)
                         .map((value, index) => <span key={`${value}-${index}`}>{value}</span>)}
                     </p>
+                    {sensorySortTrait && wineSensoryDimensions?.[wine.id]?.[sensorySortTrait] !== undefined ? (
+                      <div className="row-tags">
+                        <span className="row-chip row-sensory-chip">{sensoryTraitLabel(sensorySortTrait, locale)} {sensoryScore(wineSensoryDimensions[wine.id][sensorySortTrait]!, locale)}</span>
+                      </div>
+                    ) : null}
                     {/* Tags say what the bottle is for: their own line, right under its identity. */}
                     {wine.tags.length ? (
                       <div className="row-tags">

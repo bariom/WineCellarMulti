@@ -1325,7 +1325,7 @@ export type ExportSelection = {
 
 export type ImportSelection = ExportSelection;
 
-export type SortMode = "name" | "vintage" | "value" | "drink_window" | "priority" | "opportunity";
+export type SortMode = "name" | "vintage" | "value" | "drink_window" | "priority" | "opportunity" | `sensory_${string}`;
 
 export type Locale = "en" | "it";
 

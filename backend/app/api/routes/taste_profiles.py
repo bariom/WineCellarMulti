@@ -75,6 +75,7 @@ from app.schemas.taste_profile import (
     TasteProfileCollectionResponse,
     TasteProfileEvidence,
     TasteProfileResponse,
+    WineSensoryDimensionsResponse,
     WishlistSensorySignatureResponse,
 )
 from app.services.openai_client import OpenAIResponse, create_response
@@ -99,6 +100,7 @@ from app.services.taste_profiles import (
     infer_sensory_profile,
     mark_wine_for_sensory_enrichment,
     rebuild_user_taste_profile,
+    reliable_sensory_dimensions,
     save_taste_declaration,
     sensory_profile_for_wine,
     unassigned_tasting_count,
@@ -570,6 +572,46 @@ def claim_legacy_tastings(
             for profile in profiles
         ],
     )
+
+
+@router.get("/wines/sensory", response_model=WineSensoryDimensionsResponse)
+def household_wine_sensory_dimensions(
+    db: Session = Depends(get_db),
+    context: CurrentContext = Depends(get_current_context),
+) -> WineSensoryDimensionsResponse:
+    """Read the sensory traits of every visible household wine, to filter and sort the cellar.
+
+    Read-only: wines without an available profile are simply left out.
+    """
+    wines = [
+        wine
+        for wine in db.scalars(select(Wine).where(Wine.household_id == context.household.id))
+        if user_can_see_wine(context, wine)
+    ]
+    keys_by_wine = {
+        wine.id: wine_identity_key(parts)
+        for wine in wines
+        if (parts := identity_parts(wine)) is not None
+    }
+    if not keys_by_wine:
+        return WineSensoryDimensionsResponse()
+    profiles_by_key = {
+        key: profile
+        for key, profile in db.execute(
+            select(SharedWineIdentity.identity_key, WineSensoryProfile)
+            .join(WineSensoryProfile, WineSensoryProfile.identity_id == SharedWineIdentity.id)
+            .where(
+                SharedWineIdentity.identity_key.in_(set(keys_by_wine.values())),
+                WineSensoryProfile.generation_status == "available",
+            )
+        ).tuples()
+    }
+    dimensions: dict[UUID, dict[str, float]] = {}
+    for wine_id, key in keys_by_wine.items():
+        profile = profiles_by_key.get(key)
+        if profile is not None and (values := reliable_sensory_dimensions(profile)):
+            dimensions[wine_id] = values
+    return WineSensoryDimensionsResponse(dimensions=dimensions)
 
 
 @router.get("/wines/{wine_id}/sensory", response_model=SensoryProfileResponse | None)

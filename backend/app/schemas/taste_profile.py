@@ -193,6 +193,10 @@ class TasteMatchBatchResponse(BaseModel):
     matches: dict[UUID, TasteMatchResponse] = Field(default_factory=dict)
 
 
+class WineSensoryDimensionsResponse(BaseModel):
+    dimensions: dict[UUID, dict[str, float]] = Field(default_factory=dict)
+
+
 class SensoryProfileUpdate(BaseModel):
     expected_baseline_revision: str | None = Field(default=None, min_length=64, max_length=64)
     dimensions: dict[str, float | None]

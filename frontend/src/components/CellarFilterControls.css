@@ -1,0 +1,234 @@
+.grape-filter-picker,
+.sensory-level-filter {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.grape-filter-selected,
+.grape-filter-popular > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filter-panel .grape-filter-chip,
+.cellar-type-pills button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  box-shadow: none;
+}
+
+.filter-panel .grape-filter-chip.is-selected,
+.cellar-type-pills button[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-contrast);
+}
+
+.grape-filter-chip i {
+  font-style: normal;
+  opacity: 0.8;
+}
+
+.grape-filter-search {
+  position: relative;
+}
+
+.grape-filter-search input {
+  width: 100%;
+}
+
+.grape-filter-suggestions {
+  position: absolute;
+  z-index: 5;
+  inset: calc(100% + 4px) 0 auto;
+  display: grid;
+  max-height: 260px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-raised);
+  box-shadow: var(--vinaris-shadow-card);
+  list-style: none;
+}
+
+.filter-panel .grape-filter-suggestions button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 600;
+  text-align: left;
+  box-shadow: none;
+}
+
+.filter-panel .grape-filter-suggestions button:hover,
+.filter-panel .grape-filter-suggestions button:focus-visible {
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+}
+
+.grape-filter-suggestions small,
+.grape-filter-popular > small,
+.sensory-level-filter > p,
+.cellar-sensory-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.sensory-level-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(168px, 1.2fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.filter-panel .sensory-level-row > span {
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.sensory-level-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.filter-panel .sensory-level-seg button {
+  min-height: 34px;
+  padding: 0 4px;
+  border: 0;
+  border-left: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 650;
+  box-shadow: none;
+}
+
+.filter-panel .sensory-level-seg button:first-child {
+  border-left: 0;
+}
+
+.filter-panel .sensory-level-seg button.is-on {
+  background: var(--primary);
+  color: var(--primary-contrast);
+}
+
+.cellar-type-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cellar-filter-section {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cellar-filter-section > h3 {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cellar-filter-more {
+  border-bottom: 1px solid var(--border);
+}
+
+.cellar-filter-more > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--text);
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+
+.cellar-filter-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.filter-panel .cellar-filter-more > summary {
+  position: relative;
+  padding-right: 20px;
+}
+
+/* The panel's own open arrow would otherwise show every section as open. */
+.filter-panel[open] .cellar-filter-more:not([open]) > summary::after {
+  color: var(--text-muted);
+  transform: translateY(-50%) rotate(-90deg);
+}
+
+.filter-panel .cellar-filter-more > summary small {
+  flex: 0 0 auto;
+  max-width: 50%;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cellar-filter-more > :not(summary) {
+  margin-bottom: 10px;
+}
+
+.cellar-filter-columns {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cellar-filter-columns > div {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.row-chip.row-sensory-chip {
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+  color: var(--primary);
+  font-weight: 700;
+}
+
+@media (min-width: 1100px) {
+  .cellar-filter-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 22px;
+  }
+}
