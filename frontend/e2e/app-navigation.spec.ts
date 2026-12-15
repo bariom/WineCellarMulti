@@ -249,6 +249,8 @@ for (const [index, scene] of homeScenes.entries()) {
     await page.evaluate(() => { Math.random = () => 0.99; });
     await page.getByRole("button", { name: /^Cantina/ }).first().click();
     await expect(backdrop).toHaveCount(0);
+    // Inner pages draw the same scene in a much shallower masthead.
+    await page.locator(".topbar.cellar-compact-header").screenshot({ path: testInfo.outputPath("scene-compact.png") });
     await page.getByRole("button", { name: "Home", exact: true }).click();
     await expect(backdrop).toHaveAttribute("data-scene", scene);
     // A full reload boots the app again: under parallel load that takes longer than

@@ -7,6 +7,8 @@ A random scene is saved in sessionStorage under `vinaris.home-backdrop.v1`. In-a
 
 The decorative image layer is independent of theme background rules. Desktop uses a compact photographic masthead and transparent navigation over the page surface; dashboard choices retain their shared position below navigation.
 
+Inner pages draw the session's scene in a much shallower masthead (`CellarRefined.css`, `center 42%`). Scenes whose landmark sits lower set their own vertical focus in `COMPACT_POSITION` (`CellarHomeBackdrop.tsx`); the backdrop session test saves `scene-compact.png` for each scene to review it.
+
 Header colors are centralized in `frontend/src/components/CellarHeaderTheme.css` for all 18 resolved themes (System resolves to Light or Dark). Inner pages use a dark surface matched to the palette; Home retains the photograph with a matching translucent tint. Ivory text and notification icons remain unchanged. Theme changes do not choose another photograph. Failed photographs now fall back to the theme's header surface. The scoped palette does not recolor cards, Riserva artwork or restaurant headers.
 
 Targeted regression coverage: `npx playwright test -g "header palettes|compact section header|Home backdrop themes"`. This checks both header compositions, text contrast, notification layering and responsive layouts; inspect generated screenshots before accepting visual baselines.

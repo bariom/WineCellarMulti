@@ -57,7 +57,7 @@ import { CellarHomeHero, CellarHomeStats, type CellarHomeHeroStat } from "./comp
 import { CellarShowcase } from "./components/CellarShowcase";
 import { curatedTheme } from "./domain/themes";
 import { appUserRoleLabel } from "./domain/appUsers";
-import { CellarHomeBackdrop, resetHomeBackdropSession, sessionBackdropSrc } from "./components/CellarHomeBackdrop";
+import { CellarHomeBackdrop, resetHomeBackdropSession, sessionBackdropPosition, sessionBackdropSrc } from "./components/CellarHomeBackdrop";
 import { RiservaBanner } from "./components/RiservaBanner";
 import { featuredExplanation, featuredHighlight } from "./components/FeaturedWineDetails";
 import type { PersonalDashboardWidget } from "./types";
@@ -9678,7 +9678,7 @@ export function App() {
     <HelpContext.Provider value={{ openHelp }}>
     <main className={`app-shell${authenticated ? " authenticated-app-shell" : ""}${isCollectionView ? " collection-workspace-shell" : ""}${activeView === "home" && !isRestaurant ? " home-mobile-experience" : ""}${authenticated && activeView === "home" && !isRestaurant ? " cellar-home-edition" : ""}`}>
       {authenticated || shouldPrioritizeAuthAction ? (
-      <header className={`topbar${authenticated && !isRestaurant && activeView !== "home" ? " cellar-compact-header" : ""}`} style={!authenticated && isMobileViewport ? { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", alignItems: "stretch", gap: "12px" } : authenticated && !isRestaurant && activeView !== "home" ? { "--session-backdrop": `url("${sessionBackdropSrc()}")` } as CSSProperties : undefined}>
+      <header className={`topbar${authenticated && !isRestaurant && activeView !== "home" ? " cellar-compact-header" : ""}`} style={!authenticated && isMobileViewport ? { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", alignItems: "stretch", gap: "12px" } : authenticated && !isRestaurant && activeView !== "home" ? { "--session-backdrop": `url("${sessionBackdropSrc()}")`, "--session-backdrop-position": sessionBackdropPosition() } as CSSProperties : undefined}>
         {authenticated && activeView === "home" && !isRestaurant ? <CellarHomeBackdrop /> : null}
         <div className="topbar-brand">
           {authenticated ? (

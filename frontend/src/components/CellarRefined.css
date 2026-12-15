@@ -8,7 +8,7 @@
 :root .authenticated-app-shell .topbar.cellar-compact-header {
   background:
     linear-gradient(90deg, rgba(var(--cellar-header-tint), .94) 0%, rgba(var(--cellar-header-tint), .7) 50%, rgba(var(--cellar-header-tint), .42) 100%),
-    var(--session-backdrop, url("/images/home-vineyard-v1.jpg")) center 42% / cover no-repeat,
+    var(--session-backdrop, url("/images/home-vineyard-v1.jpg")) var(--session-backdrop-position, center 42%) / cover no-repeat,
     var(--cellar-header-bg);
 }
 

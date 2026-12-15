@@ -20,6 +20,15 @@ export const HOME_BACKDROPS = [
   { id: "winter-vineyard", src: "/images/home-winter-vineyard-v1.jpg" },
   { id: "amphorae", src: "/images/home-amphorae-v1.jpg" },
 ] as const;
+// Vertical focus of scenes whose landmark sits low, for the shallow masthead of inner pages
+// (CellarRefined.css defaults to center 42%).
+const COMPACT_POSITION: Partial<Record<(typeof HOME_BACKDROPS)[number]["id"], string>> = {
+  langhe: "center 52%",
+  lavaux: "center 50%",
+  etna: "center 56%",
+  "winter-vineyard": "center 58%",
+  amphorae: "center 48%",
+};
 const fallback = "/images/premium-cellar-empty.jpg";
 let memoryChoice: (typeof HOME_BACKDROPS)[number] | undefined;
 
@@ -46,6 +55,11 @@ function sessionBackdrop() {
 /** The scene drawn for this session, so inner page mastheads match Home. */
 export function sessionBackdropSrc() {
   return sessionBackdrop().src;
+}
+
+/** Where the inner-page masthead centres this session's scene, when not the default. */
+export function sessionBackdropPosition() {
+  return COMPACT_POSITION[sessionBackdrop().id];
 }
 
 export function resetHomeBackdropSession() {
