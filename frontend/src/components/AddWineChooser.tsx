@@ -73,7 +73,7 @@ export default function AddWineChooser({ locale, onQuick, onDetailed, onReceipt,
         </button>
         {onQuickLook ? <button type="button" className="add-wine-more-item" onClick={onQuickLook}>
           <AppIcon name="camera" />
-          <span><strong>{it ? "Mi piacerà?" : "Will I like it?"}</strong><small>{it ? "Inquadra un'etichetta: affinità, uvaggio e com'è il vino, senza salvarlo." : "Frame a label: affinity, grapes and what the wine is like, without saving it."}</small></span>
+          <span><strong>{it ? "Mi piacerà?" : "Will I like it?"}</strong><small>{it ? "Inquadra un'etichetta: affinità con il tuo gusto e com'è il vino, senza salvarlo." : "Frame a label: affinity with your taste and what the wine is like, without saving it."}</small></span>
         </button> : null}
       </div>
     </dialog>,

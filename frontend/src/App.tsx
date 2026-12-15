@@ -1817,8 +1817,8 @@ export function App() {
       .catch(() => true);
     if (known) { setQuickLookToken(Date.now()); return; }
     const message = locale === "it"
-      ? "Per dirti se un vino ti piacerà, Vinaris deve conoscere il tuo gusto: non hai ancora valutato vini né risposto a “Cosa cerchi in un vino”. Rispondi ora alle sei domande, oppure scansiona comunque per vedere uve e note del vino."
-      : "To tell you whether you will like a wine, Vinaris needs to know your taste: you have not rated any wines or answered “What you look for in a wine” yet. Answer the six questions now, or scan anyway to see the wine's grapes and notes.";
+      ? "Per dirti se un vino ti piacerà, Vinaris deve conoscere il tuo gusto: non hai ancora valutato vini né risposto a “Cosa cerchi in un vino”. Rispondi ora alle sei domande, oppure scansiona comunque per riconoscere il vino e scoprire com'è."
+      : "To tell you whether you will like a wine, Vinaris needs to know your taste: you have not rated any wines or answered “What you look for in a wine” yet. Answer the six questions now, or scan anyway to identify the wine and see what it is like.";
     const answer = await confirmDialog(message, locale === "it"
       ? { confirm: "Rispondi alle domande", cancel: "Scansiona comunque" }
       : { confirm: "Answer the questions", cancel: "Scan anyway" });
