@@ -108,6 +108,7 @@ export function WishlistLiveTasteScanner({
   renderDetails,
   renderActions,
   onOpenTasteProfile,
+  onClose,
 }: {
   disabled: boolean;
   locale: Locale;
@@ -123,6 +124,8 @@ export function WishlistLiveTasteScanner({
   renderActions?: (recognized: WineImageRecognitionResult, close: () => void) => ReactNode;
   /** Offered when the affinity is missing because Vinaris does not know the user's taste. */
   onOpenTasteProfile?: () => void;
+  /** With startToken: forget the token, or a later remount (e.g. the next login) would reopen the camera. */
+  onClose?: () => void;
 }) {
   const italian = locale === "it";
   const [open, setOpen] = useState(false);
@@ -154,6 +157,7 @@ export function WishlistLiveTasteScanner({
     clearPreview();
     setScan(null);
     setOpen(false);
+    onClose?.();
   }
 
   async function startCamera() {

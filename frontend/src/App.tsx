@@ -10355,6 +10355,7 @@ export function App() {
             locale={locale}
             title={locale === "it" ? "Mi piacerà?" : "Will I like it?"}
             startToken={quickLookToken}
+            onClose={() => setQuickLookToken(0)}
             onAnalyse={analyseQuickLook}
             onOpenTasteProfile={() => { setFocusDeclaredTaste(true); openFeature("taste"); }}
             renderDetails={(recognized, catalogGrapes) => <Suspense fallback={null}><WineQuickLookDetails
