@@ -131,7 +131,7 @@ export function WishlistLiveTasteScanner({
   const [open, setOpen] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
   const [phase, setPhase] = useState<ScannerPhase>("framing");
-  const [guide, setGuide] = useState(italian ? "Centra l’etichetta" : "Centre the label");
+  const [guide, setGuide] = useState(italian ? "Inquadra una sola etichetta" : "Frame a single label");
   const [scan, setScan] = useState<WishlistLiveTasteScan | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const streamRef = useRef<MediaStream | null>(null);
@@ -165,7 +165,7 @@ export function WishlistLiveTasteScanner({
     clearPreview();
     setScan(null);
     setPhase("framing");
-    setGuide(italian ? "Centra l’etichetta" : "Centre the label");
+    setGuide(italian ? "Inquadra una sola etichetta" : "Frame a single label");
     previousFrameRef.current = null;
     stableFramesRef.current = 0;
     analysisStartedRef.current = false;
@@ -287,7 +287,7 @@ export function WishlistLiveTasteScanner({
         ? (italian ? "Più luce e avvicina l’etichetta" : "Add light and move closer")
         : stableFramesRef.current >= 2
           ? (italian ? "Etichetta stabile · acquisizione" : "Label steady · capturing")
-          : (italian ? "Tieni fermo un istante" : "Hold still for a moment"));
+          : (italian ? "Una sola etichetta · tieni fermo" : "One label only · hold still"));
       if (stableFramesRef.current >= 3) void capture();
     }, 450);
     return () => window.clearInterval(timer);
