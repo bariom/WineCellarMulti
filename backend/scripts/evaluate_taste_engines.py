@@ -13,12 +13,15 @@ import argparse
 import json
 import random
 import uuid
+from collections import Counter
 from datetime import date, timedelta
+from uuid import UUID
 
 from app.services.taste_profiles import (
     SENSORY_DIMENSIONS,
     RatedExperience,
     evaluate_taste_engines,
+    wine_experiences,
 )
 
 ESTIMATORS = {
@@ -50,19 +53,52 @@ def synthetic_user(rng: random.Random, *, taste: bool, wines: int = 24) -> list[
     return rated
 
 
-def database_users() -> list[list[RatedExperience]]:
+def database_users() -> tuple[list[list[RatedExperience]], set[UUID]]:
+    """Every member's rated wines, and which of those wines have a profile of their own."""
     from sqlalchemy import select
 
     from app.db.session import SessionLocal
-    from app.models import Membership
+    from app.models import Membership, WineSensoryProfile
     from app.services.taste_profiles import rated_experiences
 
     with SessionLocal() as db:
         pairs = db.execute(select(Membership.household_id, Membership.user_id)).all()
-        return [
+        users = [
             rated_experiences(db, household_id=household_id, user_id=user_id)
             for household_id, user_id in pairs
         ]
+        identities = {item[2] for rated in users for item in rated}
+        rows = db.execute(
+            select(
+                WineSensoryProfile.identity_id,
+                WineSensoryProfile.source,
+                WineSensoryProfile.validated,
+                WineSensoryProfile.provenance,
+            ).where(WineSensoryProfile.identity_id.in_(identities))
+        ).all()
+    # The same rule as "Will I like it?": AI, cited sources or an admin describe this wine.
+    specific = {row[0] for row in rows if row[1] == "ai" or row[2] or row[3]}
+    return users, specific
+
+
+def rated_wines(users: list[list[RatedExperience]], specific: set[UUID] | None) -> dict:
+    """What the estimators learn from: whose profile describes the wine, and the stars given.
+
+    A wine counts once per user, with the average of its tastings and ratings.
+    """
+    wines = [wine for rated in users for wine in wine_experiences(rated)]
+    stars = Counter(min(6, max(1, int(wine[0] + 0.5))) for wine in wines)
+    report: dict[str, object] = {
+        "wines": len(wines),
+        "stars": {str(star): stars[star] for star in range(1, 7)},
+        "liked_above_3": sum(wine[0] > 3 for wine in wines),
+        "neutral_3": sum(wine[0] == 3 for wine in wines),
+        "disliked_below_3": sum(wine[0] < 3 for wine in wines),
+    }
+    if specific is not None:
+        report["own_profile"] = sum(wine[4] in specific for wine in wines)
+        report["typical_profile"] = sum(wine[4] not in specific for wine in wines)
+    return report
 
 
 def summarise(users: list[list[RatedExperience]], *, temporal: bool, seed: int) -> dict:
@@ -113,7 +149,11 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=7)
     args = parser.parse_args()
     if not args.synthetic:
-        report = summarise(database_users(), temporal=args.temporal, seed=args.seed)
+        users, specific = database_users()
+        report = {
+            **summarise(users, temporal=args.temporal, seed=args.seed),
+            "rated_wines": rated_wines(users, specific),
+        }
     else:
         rng = random.Random(args.seed)
         report = {

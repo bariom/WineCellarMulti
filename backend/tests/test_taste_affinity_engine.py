@@ -21,7 +21,7 @@ from app.models import (
     WineTastingEntry,
 )
 from app.services import taste_profiles as engine
-from scripts.evaluate_taste_engines import summarise, synthetic_user
+from scripts.evaluate_taste_engines import rated_wines, summarise, synthetic_user
 from tests.test_taste_profiles import (  # noqa: F401  (setup_function resets the database)
     CRISP,
     RICH,
@@ -319,3 +319,20 @@ def test_validation_holds_out_whole_wines_for_every_estimator() -> None:
     # Two wines, not three experiences: each is tested once.
     assert result["method"] == "leave_one_wine_out" and result["tested_experiences"] <= 2
     assert result["status"] == "insufficient" and result["winner"] == "insufficient"
+
+
+def test_evaluation_counts_each_wine_once_with_its_profile_kind() -> None:
+    own, typical = uuid.uuid4(), uuid.uuid4()
+    day = date(2026, 1, 1)
+    rated = [
+        ((6.0, "", 1.0, 0.0, 0.7), dict(CRISP), own, day),
+        ((5.0, "", 1.0, 0.0, 0.7), dict(CRISP), own, day),
+        ((2.0, "", 1.0, 0.0, 0.7), dict(RICH), typical, day),
+    ]
+
+    report = rated_wines([rated], {own})
+
+    assert report["wines"] == 2
+    assert report["stars"] == {"1": 0, "2": 1, "3": 0, "4": 0, "5": 0, "6": 1}
+    assert (report["liked_above_3"], report["neutral_3"], report["disliked_below_3"]) == (1, 0, 1)
+    assert (report["own_profile"], report["typical_profile"]) == (1, 1)
