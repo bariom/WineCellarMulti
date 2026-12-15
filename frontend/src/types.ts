@@ -1947,9 +1947,11 @@ export type TasteMatch = {
   /** The wine's own sensory profile was compared, not the typical one of its appellation or type. */
   wine_specific?: boolean;
   /** What the score rests on; star-based ones carry expected_rating and similar_wines. */
-  basis?: "" | "taste_profile" | "similar_wines" | "own_rating" | "stated_taste" | "usual_rating";
+  basis?: "" | "taste_profile" | "similar_wines" | "own_rating" | "stated_taste" | "usual_rating" | "same_wine" | "same_producer";
   expected_rating?: number | null;
   similar_wines?: number;
+  /** Other vintages (same_wine) or other wines of the producer (same_producer) behind the score. */
+  related_wines?: number;
 };
 
 export type TasteMatchBatchResponse = { matches: Record<string, TasteMatch> };

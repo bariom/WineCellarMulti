@@ -1451,6 +1451,199 @@ def _similar_wines_match(
     }
 
 
+# Track record: how the user found other vintages of this wine and other wines of its
+# producer, whether or not those wines have a sensory profile. Each vintage or wine is one
+# opinion; n opinions take n / (n + prior) of the estimate, so two vintages drunk take
+# two thirds and three wines of the producer take half.
+SAME_WINE_PRIOR_OPINIONS = 1.0
+SAME_PRODUCER_PRIOR_OPINIONS = 3.0
+SAME_WINE_CONFIDENCE = (0.45, 0.6)  # one vintage, two or more
+SAME_PRODUCER_CONFIDENCE = 0.35
+# Words that say what a producer is, not which one: "Cantina Rubio" is "Rubio".
+GENERIC_PRODUCER_WORDS = frozenset(
+    {
+        "azienda",
+        "agricola",
+        "vitivinicola",
+        "cantina",
+        "cantine",
+        "tenuta",
+        "tenute",
+        "fattoria",
+        "podere",
+        "vini",
+        "vigneti",
+        "societa",
+        "sa",
+        "srl",
+        "sagl",
+        "ag",
+        "domaine",
+        "chateau",
+        "maison",
+        "clos",
+        "weingut",
+        "bodega",
+        "bodegas",
+        "quinta",
+        "winery",
+        "estate",
+        "wines",
+        "di",
+        "de",
+        "du",
+        "la",
+        "le",
+        "il",
+        "the",
+    }
+)
+
+# One wine the user drank or rated, by its label: (name tokens, producer key, vintage, stars, weight).
+LabelExperience = tuple[frozenset[str], str, str, float, float]
+
+
+def producer_key(value: object) -> str:
+    words = normalize_identity_part(value).split()
+    return " ".join(word for word in words if word not in GENERIC_PRODUCER_WORDS)
+
+
+def _name_tokens(value: object) -> frozenset[str]:
+    return frozenset(normalize_identity_part(value).split())
+
+
+def label_experiences(db: Session, *, household_id: UUID, user_id: UUID) -> list[LabelExperience]:
+    """Every rated experience of the user by label, with or without a sensory profile.
+
+    Read-only, scoped to the user's own signals in one household.
+    """
+    found: list[LabelExperience] = []
+
+    def append(
+        source: Wine | ExternalWineTasting, rating: float | None, enjoyment: str, weight: float
+    ) -> None:
+        value = float(rating) if rating is not None else 0.0
+        if not isfinite(value):
+            value = 0.0
+        if not tasting_preference_weight(value, enjoyment):
+            return
+        producer = producer_key(source.producer)
+        tokens = _name_tokens(source.name)
+        if not producer or not tokens:
+            return
+        stars = experienced_rating((value, enjoyment, weight, 0.0, 1.0))
+        found.append((tokens, producer, normalize_identity_part(source.vintage), stars, weight))
+
+    for tasting, wine in db.execute(
+        select(WineTastingEntry, Wine)
+        .join(Wine, Wine.id == WineTastingEntry.wine_id)
+        .where(
+            WineTastingEntry.household_id == household_id,
+            WineTastingEntry.created_by_user_id == user_id,
+            Wine.household_id == household_id,
+            or_(
+                WineTastingEntry.rating > 0,
+                WineTastingEntry.enjoyment.in_(("positive", "negative")),
+            ),
+        )
+    ):
+        append(wine, tasting.rating, tasting.enjoyment, 1.0)
+    for rating, wine in db.execute(
+        select(UserWineRating, Wine)
+        .join(Wine, Wine.id == UserWineRating.wine_id)
+        .where(
+            UserWineRating.user_id == user_id,
+            UserWineRating.household_id == household_id,
+            Wine.household_id == household_id,
+            UserWineRating.rating > 0,
+        )
+    ):
+        append(wine, rating.rating, "", 0.5)
+    for tasting in db.scalars(
+        select(ExternalWineTasting).where(
+            ExternalWineTasting.household_id == household_id,
+            ExternalWineTasting.created_by_user_id == user_id,
+            or_(
+                ExternalWineTasting.rating > 0,
+                ExternalWineTasting.enjoyment.in_(("positive", "negative")),
+            ),
+        )
+    ):
+        append(tasting, tasting.rating, tasting.enjoyment, 1.0)
+    return found
+
+
+def _opinions(
+    items: list[LabelExperience], key: Callable[[LabelExperience], object]
+) -> list[float]:
+    """One weighted-average verdict per group: drinking a vintage again is not a new vintage."""
+    grouped: dict[object, list[LabelExperience]] = defaultdict(list)
+    for item in items:
+        grouped[key(item)].append(item)
+    return [
+        sum(item[3] * item[4] for item in group) / sum(item[4] for item in group)
+        for group in grouped.values()
+    ]
+
+
+def _track_record_match(result: dict, labels: list[LabelExperience], item: WishlistItem) -> dict:
+    """Move the estimate toward how the user found this wine's other vintages and producer.
+
+    The same wine (same producer, one name contained in the other) in another vintage
+    weighs most; other wines of the producer less. The user's verdict on this very vintage
+    already decides the estimate (basis own_rating) and is left alone.
+    """
+    producer = producer_key(item.producer)
+    tokens = _name_tokens(item.name)
+    if not producer or not tokens or result.get("basis") == "own_rating":
+        return result
+    vintage = normalize_identity_part(item.vintage)
+    same_wine: list[LabelExperience] = []
+    same_producer: list[LabelExperience] = []
+    for label in labels:
+        if label[1] != producer:
+            continue
+        if label[0] <= tokens or tokens <= label[0]:
+            if label[2] != vintage or not vintage:
+                same_wine.append(label)
+        else:
+            same_producer.append(label)
+    if not same_wine and not same_producer:
+        return result
+
+    score = result.get("score")
+    expected = float(score) * 6 if score is not None else NEUTRAL_RATING
+    confidence = float(result.get("confidence") or 0.0)
+    basis = result.get("basis") or ""
+    if same_producer:
+        opinions = _opinions(same_producer, lambda label: (label[0], label[2]))
+        share = len(opinions) / (len(opinions) + SAME_PRODUCER_PRIOR_OPINIONS)
+        expected = (1 - share) * expected + share * sum(opinions) / len(opinions)
+        confidence = max(confidence, SAME_PRODUCER_CONFIDENCE)
+        basis = "same_producer"
+    if same_wine:
+        opinions = _opinions(same_wine, lambda label: label[2])
+        share = len(opinions) / (len(opinions) + SAME_WINE_PRIOR_OPINIONS)
+        expected = (1 - share) * expected + share * sum(opinions) / len(opinions)
+        confidence = max(confidence, SAME_WINE_CONFIDENCE[int(len(opinions) > 1)])
+        basis = "same_wine"
+    count = (
+        len(_opinions(same_wine, lambda label: label[2]))
+        if same_wine
+        else len(_opinions(same_producer, lambda label: (label[0], label[2])))
+    )
+    return {
+        **{key: value for key, value in result.items() if key != "unavailable_reason"},
+        "score": round(expected / 6, 4),
+        "confidence": round(confidence, 4),
+        "matching_traits": [],
+        "conflicting_traits": [],
+        "basis": basis,
+        "expected_rating": round(expected, 2),
+        "related_wines": count,
+    }
+
+
 def _calculate_taste_match_from_data(
     sensory: WineSensoryProfile | None,
     profile: UserTasteProfile | None,
@@ -1686,15 +1879,21 @@ def calculate_wishlist_taste_match(
         if result["score"] is None:
             result["unavailable_reason"] = "insufficient_comparison"
     result["wine_specific"] = wine_specific
-    if not dimensions or settings.taste_affinity_engine == "v2":
-        return result
-    return _similar_wines_match(
+    if dimensions and settings.taste_affinity_engine != "v2":
+        result = _similar_wines_match(
+            result,
+            wine_experiences(
+                rated_experiences(db, household_id=item.household_id, user_id=user_id)
+            ),
+            dimensions,
+            sensory_confidence,
+            identity.id if identity is not None else None,
+            declared,
+        )
+    return _track_record_match(
         result,
-        wine_experiences(rated_experiences(db, household_id=item.household_id, user_id=user_id)),
-        dimensions,
-        sensory_confidence,
-        identity.id if identity is not None else None,
-        declared,
+        label_experiences(db, household_id=item.household_id, user_id=user_id),
+        item,
     )
 
 

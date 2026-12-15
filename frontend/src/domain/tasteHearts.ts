@@ -4,9 +4,18 @@ export function heartsFromScore(score: number) {
 }
 
 /** What a star-based affinity rests on, in the user's words; "" for a taste-profile score. */
-export function tasteBasisNote(match: { basis?: string; similar_wines?: number } | null | undefined, italian: boolean) {
+export function tasteBasisNote(match: { basis?: string; similar_wines?: number; related_wines?: number } | null | undefined, italian: boolean) {
   const alike = match?.similar_wines ?? 0;
+  const related = match?.related_wines ?? 0;
   switch (match?.basis) {
+    case "same_wine":
+      return related > 1
+        ? (italian ? `Conta molto come hai trovato altre ${related} annate di questo vino.` : `How you found ${related} other vintages of this wine counts a lot.`)
+        : (italian ? "Conta molto come hai trovato un'altra annata di questo vino." : "How you found another vintage of this wine counts a lot.");
+    case "same_producer":
+      return related > 1
+        ? (italian ? `Conta come hai trovato altri ${related} vini di questo produttore.` : `How you found ${related} other wines from this producer counts.`)
+        : (italian ? "Conta come hai trovato un altro vino di questo produttore." : "How you found another wine from this producer counts.");
     case "similar_wines":
       return alike > 0
         ? (italian ? `Stima dai tuoi voti a ${alike} ${alike === 1 ? "vino simile" : "vini simili"}.` : `Estimated from your ratings of ${alike} similar ${alike === 1 ? "wine" : "wines"}.`)

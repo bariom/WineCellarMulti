@@ -336,3 +336,109 @@ def test_evaluation_counts_each_wine_once_with_its_profile_kind() -> None:
     assert report["stars"] == {"1": 0, "2": 1, "3": 0, "4": 0, "5": 0, "6": 1}
     assert (report["liked_above_3"], report["neutral_3"], report["disliked_below_3"]) == (1, 0, 1)
     assert (report["own_profile"], report["typical_profile"]) == (1, 1)
+
+
+def _label(db, household, *, name: str, producer: str, vintage: str):
+    wine = make_wine(db, household, name=name)
+    wine.producer, wine.vintage = producer, vintage
+    db.flush()
+    return wine
+
+
+def test_bad_vintages_of_the_same_wine_pull_a_new_vintage_down() -> None:
+    db = Session()
+    household, user = _home(db)
+    _rated_cellar(db, user, household, crisp_rating=4, rich_rating=4)
+    for vintage in ("2018", "2019"):
+        # No sensory profile: the track record must not depend on one.
+        wine = _label(
+            db, household, name="Merlot Riserva", producer="Cantina Rubio", vintage=vintage
+        )
+        db.add(
+            WineTastingEntry(
+                wine_id=wine.id,
+                household_id=household.id,
+                created_by_user_id=user.id,
+                consumed_at=date(2026, 1, 1),
+                rating=2,
+                enjoyment="negative",
+            )
+        )
+    item = _candidate(db, household, user, "Merlot Riserva", RICH)
+    before = engine.calculate_wishlist_taste_match(db, user.id, item)
+    item.producer = "Rubio"
+    item.vintage = "2021"
+    db.commit()
+
+    match = engine.calculate_wishlist_taste_match(db, user.id, item)
+
+    assert before["basis"] != "same_wine"
+    assert match["basis"] == "same_wine" and match["related_wines"] == 2
+    # Two vintages out of two went badly: two thirds of the estimate is their 1.5 stars.
+    assert match["expected_rating"] < 3
+    assert match["score"] * 6 <= 3
+
+
+def test_other_wines_of_the_producer_count_less_than_other_vintages() -> None:
+    db = Session()
+    household, user = _home(db)
+    _rated_cellar(db, user, household, crisp_rating=5, rich_rating=5)
+    other = _label(db, household, name="Bianco", producer="Rubio", vintage="2020")
+    add_tasting(db, user, household, other, 1)
+    item = _candidate(db, household, user, "Rosso", RICH)
+    item.producer = "Rubio"
+    db.commit()
+    producer = engine.calculate_wishlist_taste_match(db, user.id, item)
+
+    sibling = _label(db, household, name="Rosso", producer="Rubio", vintage="2019")
+    add_tasting(db, user, household, sibling, 1)
+    db.commit()
+    vintage = engine.calculate_wishlist_taste_match(db, user.id, item)
+
+    assert producer["basis"] == "same_producer" and producer["related_wines"] == 1
+    assert vintage["basis"] == "same_wine"
+    assert vintage["score"] < producer["score"]
+
+
+def test_a_good_track_record_raises_and_the_own_vintage_still_decides() -> None:
+    db = Session()
+    household, user = _home(db)
+    _rated_cellar(db, user, household, crisp_rating=3, rich_rating=3)
+    for vintage in ("2017", "2018", "2019"):
+        add_tasting(
+            db,
+            user,
+            household,
+            _label(db, household, name="Rosso", producer="Rubio", vintage=vintage),
+            6,
+        )
+    item = _candidate(db, household, user, "Rosso", RICH)
+    item.producer = "Rubio"
+    db.commit()
+
+    match = engine.calculate_wishlist_taste_match(db, user.id, item)
+
+    assert match["basis"] == "same_wine" and match["expected_rating"] > 5
+
+
+def test_track_record_never_crosses_users() -> None:
+    db = Session()
+    household, user = _home(db)
+    other = User(email="other@example.test", display_name="O", password_hash="x")
+    db.add(other)
+    db.flush()
+    _rated_cellar(db, user, household, crisp_rating=4, rich_rating=4)
+    add_tasting(
+        db,
+        other,
+        household,
+        _label(db, household, name="Rosso", producer="Rubio", vintage="2019"),
+        1,
+    )
+    item = _candidate(db, household, user, "Rosso", RICH)
+    item.producer = "Rubio"
+    db.commit()
+
+    match = engine.calculate_wishlist_taste_match(db, user.id, item)
+
+    assert match["basis"] not in {"same_wine", "same_producer"}

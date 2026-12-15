@@ -51,6 +51,13 @@ the affinity is computed at read time from data that is never rewritten by a rea
      most alike wines (`_similar_wines_match`). One wine is one opinion, however many
      times it was drunk. It starts from the stated taste, or else the usual rating,
      and says so when no rated wine is alike (`basis`, low confidence).
+   - *track record* (wishlist, "Will I like it?", offers; on top of either estimator):
+     the user's verdicts on other vintages of the same wine (same producer, one name
+     contained in the other) and on other wines of the producer, with or without a
+     sensory profile (`_track_record_match`). Each vintage or wine is one opinion; n
+     opinions take n/(n+1) of the estimate for the same wine and n/(n+3) for the producer
+     ("Cantina Rubio" and "Rubio" are one producer). Basis `same_wine` or `same_producer`,
+     with `related_wines`. A verdict on this very vintage (`own_rating`) is left alone.
 5. **Answer**: `score` 0..1 (hearts = score × 6, to the half heart), `confidence`
    (an evidence heuristic, not a probability), `basis`, and for star-based scores
    `expected_rating` and `similar_wines`. Traits in tune or in conflict are returned
@@ -131,4 +138,7 @@ and nothing is promoted. On synthetic users (40, seed 7):
 - Similar wines, second version (this work): one neighbour per wine; the user's own
   wine is not its own neighbour and weighs 75%; stated taste is the starting point;
   `basis` names the evidence; taste-profile traits are no longer attached to it.
+- Track record (2026-12-15): other vintages and the producer move the wishlist estimate,
+  because a different vintage is a different identity and was judged only by its traits.
+  Not part of the validation script yet.
 - Validation: `leave_one_experience_out` until this work, `leave_one_wine_out` since.

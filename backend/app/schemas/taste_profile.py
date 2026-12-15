@@ -197,12 +197,15 @@ class TasteMatchResponse(BaseModel):
     wine_specific: bool = False
     # What the score rests on: "taste_profile" (closeness to the taste profile),
     # "similar_wines" (the user's ratings of similar wines), "own_rating" (they rated this
-    # wine), "stated_taste" or "usual_rating" (no rated wine is alike: a cautious guess).
+    # wine), "stated_taste" or "usual_rating" (no rated wine is alike: a cautious guess),
+    # "same_wine" (their verdicts on other vintages) or "same_producer" (on the producer).
     basis: str = ""
     # The stars (1..6) the user would likely give, when the score is star-based.
     expected_rating: float | None = None
     # Rated wines really alike this one behind a star-based score.
     similar_wines: int = 0
+    # Other vintages (same_wine) or other wines of the producer (same_producer) behind it.
+    related_wines: int = 0
 
 
 class TasteMatchBatchRequest(BaseModel):
