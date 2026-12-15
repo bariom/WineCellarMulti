@@ -45,6 +45,6 @@ export default function MarketPreferences({ session, locale, disabled, onSave, o
       <option value="">{it ? "Non specificato · ricerca internazionale" : "Not specified · international search"}</option>
       {valuationMarkets.map(([code, italian, english]) => <option key={code} value={code}>{it ? italian : english}</option>)}
     </select>
-    <small id={helpId}>{it ? "Paese per le nuove ricerche di valore AI, anche in wishlist. La valuta del vino resta separata. Le stime già salvate mantengono il mercato originale." : "Country for new AI value searches, including wishlist. Wine currency is separate. Saved estimates keep their original market."}</small>
-  </label>{onSetup && !session.is_demo ? <button type="button" className="secondary" disabled={disabled || pending} onClick={onSetup}>{session.onboarding_completed ? (it ? "Rivedi configurazione" : "Review setup") : (it ? "Completa configurazione" : "Complete setup")}</button> : null}{budget ? <DailyBudgetSettings locale={locale} {...budget} /> : null}</>;
+    <small id={helpId}>{it ? "Il Paese in cui compri vino: l’AI cerca lì prezzi e valore delle bottiglie, anche in wishlist. Le stime già salvate non cambiano." : "The country where you buy wine: AI looks there for bottle prices and value, including wishlist. Saved estimates do not change."}</small>
+  </label>{onSetup && !session.is_demo ? <button type="button" className="secondary" disabled={disabled || pending} onClick={onSetup}>{session.onboarding_completed ? (it ? "Rivedi la configurazione guidata" : "Review the guided setup") : (it ? "Completa configurazione" : "Complete setup")}</button> : null}{budget ? <DailyBudgetSettings locale={locale} {...budget} /> : null}</>;
 }

@@ -28272,3 +28272,15 @@ body,
   border-radius: 50%;
   background: var(--primary);
 }
+
+.settings-account-identity {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 14px;
+  color: var(--text-muted);
+}
+
+.settings-account-identity strong {
+  color: var(--text);
+  font-size: 1.05rem;
+}

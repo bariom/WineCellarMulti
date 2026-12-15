@@ -143,24 +143,21 @@ export default function ProfileSettingsTab({
     });
     return () => window.cancelAnimationFrame(frame);
   }, [subscriptionFocusPending, onSubscriptionFocused]);
+  const it = locale === "it";
   return (
     <>
       <section className="settings-card settings-card-compact">
         <div className="settings-card-heading">
           <div>
             <span>{t("profileSection")}</span>
-            <h3>{t("personalSettings")}</h3>
+            <h3>{it ? "Il tuo account" : "Your account"}</h3>
           </div>
         </div>
+        {session?.user_email ? <p className="settings-account-identity">
+          {session.user_display_name ? <strong>{session.user_display_name}</strong> : null}
+          <span>{session.user_email}</span>
+        </p> : null}
         <div className="inline-form">
-          <label>
-            <span>{t("language")}</span>
-            <select value={locale} onChange={(event) => void changeLocale(event.target.value as Locale)}>
-              <option value="en">EN</option>
-              <option value="it">IT</option>
-            </select>
-          </label>
-          <ThemePicker value={themePreference} locale={locale} onChange={(theme) => void changeTheme(theme)} />
           {session?.authenticated && !session.is_demo && !offlineMode ? <label className="news-email-setting">
             <input
               type="checkbox"
@@ -187,6 +184,24 @@ export default function ProfileSettingsTab({
               <small>{locale === "it" ? "Poche email sulle nuove funzioni. Puoi disattivarle quando vuoi, anche dal link in fondo a ogni email." : "A few e-mails about new features. Turn them off at any time, also from the link at the bottom of each e-mail."}</small>
             </span>
           </label> : null}
+        </div>
+      </section>
+      <section className="settings-card settings-card-compact">
+        <div className="settings-card-heading">
+          <div>
+            <span>{it ? "Aspetto" : "Appearance"}</span>
+            <h3>{it ? "Lingua e tema" : "Language and theme"}</h3>
+          </div>
+        </div>
+        <div className="inline-form">
+          <label>
+            <span>{t("language")}</span>
+            <select value={locale} onChange={(event) => void changeLocale(event.target.value as Locale)}>
+              <option value="en">English</option>
+              <option value="it">Italiano</option>
+            </select>
+          </label>
+          <ThemePicker value={themePreference} locale={locale} onChange={(theme) => void changeTheme(theme)} />
           {tabletDevice ? <label className="tablet-layout-setting">
             <span>{locale === "it" ? "Visualizzazione su tablet" : "Tablet display"}</span>
             <select value={tabletDesktopMode ? "desktop" : "tablet"} onChange={(event) => chooseTabletLayout(event.target.value === "desktop")}>
@@ -195,8 +210,18 @@ export default function ProfileSettingsTab({
             </select>
             <small>{locale === "it" ? "Usa l’interfaccia desktop su questo tablet. Puoi tornare qui per ripristinare la modalità tablet." : "Use the desktop interface on this tablet. Return here to switch back to tablet mode."}</small>
           </label> : null}
+        </div>
+      </section>
+      <section className="settings-card settings-card-compact">
+        <div className="settings-card-heading">
+          <div>
+            <span>{it ? "Home e consigli" : "Home and advice"}</span>
+            <h3>{it ? "Come Vinaris lavora per te" : "How Vinaris works for you"}</h3>
+          </div>
+        </div>
+        <div className="inline-form">
           <label className="dashboard-focus-setting">
-            <span>{t("primaryDashboardFocus")}</span>
+            <span>{it ? "Vista di apertura" : "Opening view"}</span>
             <select
               value={primaryDashboardFocus}
               onChange={(event) =>
@@ -209,7 +234,7 @@ export default function ProfileSettingsTab({
               <option value="balanced">{t("balancedFocus")}</option>
               <option value="personal">{locale === "it" ? "La mia dashboard" : "My dashboard"}</option>
             </select>
-            <small>{t("primaryDashboardFocusHelp")}</small>
+            <small>{it ? "La vista della Home che trovi quando apri Vinaris. Puoi passare alle altre in ogni momento dai pulsanti in Home." : "The Home view you find when you open Vinaris. Switch to the others at any time from the buttons on Home."}</small>
           </label>
           {session ? <Suspense fallback={null}><MarketPreferences session={session} locale={locale} disabled={saving || offlineMode} onSave={setSession} onNotice={setNotice} onError={setError} onSetup={() => setOnboardingMode("open")} budget={{ value: dailyWineBudgetDraft, onChange: setDailyWineBudgetDraft, saving, onSave: saveDailyWineBudget }} /></Suspense> : null}
         </div>
@@ -223,41 +248,8 @@ export default function ProfileSettingsTab({
           {billingStatus?.valid_until ? <strong>{formatDisplayDate(billingStatus.valid_until)}</strong> : null}
         </div>
         {session?.is_ambassador ? <AmbassadorCard until={session.ambassador_until || ""} credit={billingStatus?.ambassador_ai_credit_balance_usd || 0} locale={locale} /> : null}
-        {trialRedeemCodes.length ? (
-          <div className="trial-redeem-list">
-            {trialRedeemCodes.map((code) => renderRedeemCodeRow(code, true))}
-          </div>
-        ) : null}
-        <form className="inline-form" onSubmit={redeemCode}>
-          <label>
-            <span>{t("redeemCode")}</span>
-            <input value={redeemInput} onChange={(event) => setRedeemInput(event.target.value)} placeholder="WCM-XXXX-XXXX-XXXX-XXXX" />
-          </label>
-          <button type="submit" disabled={saving || !redeemInput.trim()}>
-            {t("redeem")}
-          </button>
-          <button type="button" className="secondary" onClick={() => startCheckout("monthly")} disabled={saving}>
-            {t("buyMonthly")}
-          </button>
-          <button type="button" className="secondary" onClick={() => startCheckout("annual")} disabled={saving}>
-            {t("buyAnnual")}
-          </button>
-          <button type="button" className="secondary" onClick={() => startBillingPortal()} disabled={saving}>
-            {t("manageSubscription")}
-          </button>
-          {billingStatus?.can_purchase_ai_credits ? (
-            <button type="button" className="secondary" onClick={() => startCheckout("ai_credits")} disabled={saving}>
-              {t("buyAiCredits")}
-            </button>
-          ) : null}
-        </form>
-        {standardRedeemCodes.length ? (
-          <div className="member-list">
-            {standardRedeemCodes.map((code) => renderRedeemCodeRow(code))}
-          </div>
-        ) : null}
         {billingStatus?.has_active_entitlement ? (
-          <p className="empty-state">{t("membershipValidity")}: {locale === "it" ? "fino al" : "until"} {formatDisplayDate(billingStatus.valid_until)}</p>
+          <p className="empty-state">{billingStatus.valid_until ? `${t("membershipValidity")}: ${it ? "fino al" : "until"} ${formatDisplayDate(billingStatus.valid_until)}` : (it ? "Abbonamento attivo" : "Subscription active")}</p>
         ) : freeTierAtLabelLimit ? (
           <aside className="free-tier-limit-notice" role="status">
             <strong>{locale === "it" ? "Hai raggiunto il limite del piano gratuito" : "You reached the free-plan limit"}</strong>
@@ -273,8 +265,8 @@ export default function ProfileSettingsTab({
           {showAiBudgetPanel ? (
             <div className="ai-budget-panel">
               <div className="ai-budget-head">
-                <strong>{t("aiCreditBalance")}</strong>
-                <span>{formatAiBudget(billingStatus?.ai_credit_balance_usd || 0)}</span>
+                <strong>{it ? "Credito AI disponibile" : "AI credit available"}</strong>
+                <span>$ {formatAiBudget(billingStatus?.ai_credit_balance_usd || 0)}</span>
               </div>
               <div className="ai-budget-bar" aria-hidden="true">
                 <div
@@ -282,15 +274,51 @@ export default function ProfileSettingsTab({
                   style={{ width: `${aiBudgetFillRatio(billingStatus?.ai_credit_balance_usd || 0, billingStatus?.ai_credit_pack_size_usd || 0) * 100}%` }}
                 />
               </div>
-              <small>{t("aiBudgetUsage")}</small>
+              <small>{it ? "Si consuma quando usi le funzioni AI: riconoscimento etichette, sommelier, ricerche." : "Used up as you use AI features: label recognition, sommelier, research."}</small>
             </div>
           ) : null}
+        <div className="inline-form">
+          <button type="button" className="secondary" onClick={() => startCheckout("monthly")} disabled={saving}>
+            {t("buyMonthly")}
+          </button>
+          <button type="button" className="secondary" onClick={() => startCheckout("annual")} disabled={saving}>
+            {t("buyAnnual")}
+          </button>
+          {billingStatus?.can_purchase_ai_credits ? (
+            <button type="button" className="secondary" onClick={() => startCheckout("ai_credits")} disabled={saving}>
+              {t("buyAiCredits")}
+            </button>
+          ) : null}
+          <button type="button" className="secondary" onClick={() => startBillingPortal()} disabled={saving}>
+            {t("manageSubscription")}
+          </button>
+          <small>{it ? "“Gestisci abbonamento” apre la pagina sicura dei pagamenti: metodo di pagamento, ricevute, disdetta." : "“Manage subscription” opens the secure payments page: payment method, receipts, cancellation."}</small>
+        </div>
+        {trialRedeemCodes.length ? (
+          <div className="trial-redeem-list">
+            {trialRedeemCodes.map((code) => renderRedeemCodeRow(code, true))}
+          </div>
+        ) : null}
+        <form className="inline-form" onSubmit={redeemCode}>
+          <label>
+            <span>{it ? "Hai un codice regalo o promozionale?" : "Have a gift or promo code?"}</span>
+            <input value={redeemInput} onChange={(event) => setRedeemInput(event.target.value)} placeholder="WCM-XXXX-XXXX-XXXX-XXXX" />
+          </label>
+          <button type="submit" disabled={saving || !redeemInput.trim()}>
+            {it ? "Usa il codice" : "Use the code"}
+          </button>
+        </form>
+        {standardRedeemCodes.length ? (
+          <div className="member-list">
+            {standardRedeemCodes.map((code) => renderRedeemCodeRow(code))}
+          </div>
+        ) : null}
       </section>
       <section className="settings-card settings-card-compact">
         <div className="settings-card-heading">
           <div>
-            <span>{t("passkeys")}</span>
-            <h3>{t("passkey")}</h3>
+            <span>{it ? "Sicurezza" : "Security"}</span>
+            <h3>{it ? "Accesso senza password" : "Sign in without a password"}</h3>
           </div>
           <button
             type="button"
@@ -316,13 +344,14 @@ export default function ProfileSettingsTab({
             </ul>
           </div>
         ) : null}
+        <p className="settings-card-intro">{it ? "Con una passkey entri in Vinaris con l’impronta, il volto o il PIN di questo dispositivo, senza digitare la password." : "With a passkey you sign in to Vinaris with this device’s fingerprint, face or PIN, without typing your password."}</p>
         <div className="inline-form">
           <label>
-            <span>{t("passkeyName")}</span>
+            <span>{it ? "Nome del dispositivo (es. iPhone di Anna)" : "Device name (e.g. Anna’s iPhone)"}</span>
             <input value={passkeyName} onChange={(event) => setPasskeyName(event.target.value)} />
           </label>
           <button type="button" disabled={saving} onClick={() => registerPasskey()}>
-            {t("create")}
+            {it ? "Crea passkey" : "Create passkey"}
           </button>
         </div>
         {passkeys.length ? (
@@ -340,7 +369,7 @@ export default function ProfileSettingsTab({
             ))}
           </div>
         ) : (
-          <p className="empty-state">{t("noPasskeys")}</p>
+          <p className="empty-state">{it ? "Nessuna passkey: per ora accedi con email e password." : "No passkey yet: for now you sign in with e-mail and password."}</p>
         )}
       </section>
       <section className="settings-card settings-card-compact">
