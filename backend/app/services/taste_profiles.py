@@ -1512,6 +1512,33 @@ def _name_tokens(value: object) -> frozenset[str]:
     return frozenset(normalize_identity_part(value).split())
 
 
+# Words of a wine name that do not tell one wine of a producer from another.
+GENERIC_NAME_WORDS = frozenset(
+    {
+        "doc", "docg", "igt", "igp", "dop", "aoc", "aop", "do", "doca", "vdt", "ava",
+        "di", "del", "della", "dei", "delle", "da", "de", "du", "des", "la", "le", "il",
+        "lo", "the", "vino", "wine", "vin", "e", "and",
+    }
+)  # fmt: skip
+
+
+def same_wine_name(first: frozenset[str], second: frozenset[str], producer: str) -> bool:
+    """Whether two names of one producer's wines are the same wine, as labels and dictation
+    write it: the producer's name, appellation words and numbers do not count, and one name
+    may add a word or two ("Merlot Riserva" and "Merlot del Ticino Riserva DOC")."""
+    ignored = GENERIC_NAME_WORDS | set(producer.split())
+
+    def core(tokens: frozenset[str]) -> frozenset[str]:
+        return frozenset(token for token in tokens if token not in ignored and not token.isdigit())
+
+    left, right = core(first), core(second)
+    if not left or not right:
+        return not left and not right
+    if left <= right or right <= left:
+        return True
+    return len(left & right) / min(len(left), len(right)) > 0.5
+
+
 def label_experiences(db: Session, *, household_id: UUID, user_id: UUID) -> list[LabelExperience]:
     """Every rated experience of the user by label, with or without a sensory profile.
 
@@ -1589,23 +1616,23 @@ def _opinions(
 def _track_record_match(result: dict, labels: list[LabelExperience], item: WishlistItem) -> dict:
     """Move the estimate toward how the user found this wine's other vintages and producer.
 
-    The same wine (same producer, one name contained in the other) in another vintage
-    weighs most; other wines of the producer less. The user's verdict on this very vintage
-    already decides the estimate (basis own_rating) and is left alone.
+    The same wine of the producer (see same_wine_name), in any vintage, weighs most; other
+    wines of the producer less. Two or more disappointing wines of the producer and no
+    pleasing one cap the estimate at the neutral 3 stars. The user's verdict on this very
+    vintage with a sensory profile already decides the estimate (own_rating), left alone.
     """
     producer = producer_key(item.producer)
     tokens = _name_tokens(item.name)
     if not producer or not tokens or result.get("basis") == "own_rating":
         return result
-    vintage = normalize_identity_part(item.vintage)
     same_wine: list[LabelExperience] = []
     same_producer: list[LabelExperience] = []
     for label in labels:
         if label[1] != producer:
             continue
-        if label[0] <= tokens or tokens <= label[0]:
-            if label[2] != vintage or not vintage:
-                same_wine.append(label)
+        # The same vintage counts too: without a sensory profile it never became own_rating.
+        if same_wine_name(label[0], tokens, producer):
+            same_wine.append(label)
         else:
             same_producer.append(label)
     if not same_wine and not same_producer:
@@ -1627,6 +1654,11 @@ def _track_record_match(result: dict, labels: list[LabelExperience], item: Wishl
         expected = (1 - share) * expected + share * sum(opinions) / len(opinions)
         confidence = max(confidence, SAME_WINE_CONFIDENCE[int(len(opinions) > 1)])
         basis = "same_wine"
+    # Two or more wines of the producer that disappointed and none that pleased: the user
+    # avoids the producer, whatever the traits suggest.
+    verdicts = _opinions(same_wine + same_producer, lambda label: (label[0], label[2]))
+    if len(verdicts) >= 2 and max(verdicts) <= NEUTRAL_RATING:
+        expected = min(expected, NEUTRAL_RATING)
     count = (
         len(_opinions(same_wine, lambda label: label[2]))
         if same_wine

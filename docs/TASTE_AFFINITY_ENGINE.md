@@ -52,9 +52,11 @@ the affinity is computed at read time from data that is never rewritten by a rea
      times it was drunk. It starts from the stated taste, or else the usual rating,
      and says so when no rated wine is alike (`basis`, low confidence).
    - *track record* (wishlist, "Will I like it?", offers; on top of either estimator):
-     the user's verdicts on other vintages of the same wine (same producer, one name
-     contained in the other) and on other wines of the producer, with or without a
-     sensory profile (`_track_record_match`). Each vintage or wine is one opinion; n
+     the user's verdicts on any vintage of the same wine (same producer; names compared
+     without the producer, appellation words and numbers, one may add a word:
+     `same_wine_name`) and on other wines of the producer, with or without a sensory
+     profile (`_track_record_match`). Two or more disappointing wines of the producer and
+     no pleasing one cap the estimate at 3 stars. Each vintage or wine is one opinion; n
      opinions take n/(n+1) of the estimate for the same wine and n/(n+3) for the producer
      ("Cantina Rubio" and "Rubio" are one producer). Basis `same_wine` or `same_producer`,
      with `related_wines`. A verdict on this very vintage (`own_rating`) is left alone.
