@@ -508,8 +508,8 @@ selettore cantina, ricerca, notifiche e passaggio a Wishlist/Impostazioni.
 Le baseline `compact-section-header-390.png` e `compact-section-header-1440.png`
 proteggono la sola testata dopo verifica visiva.
 
-`npm run test:e2e:app-navigation -- -g "Home backdrop"` verifica i sei
-temi a 390 e 1440 px, il caricamento delle sei scene, la scelta casuale e la
+`npm run test:e2e:app-navigation -- -g "Home backdrop"` verifica i cinque
+temi a 390 e 1440 px, il caricamento di tutte le scene in rotazione, la scelta casuale e la
 persistenza durante la navigazione, cambio immagine con reload normale e senza
 cache (Ctrl+F5), reset al logout e fallback per storage
 o immagini non disponibili. La fixture generale fissa la scena vigneto per

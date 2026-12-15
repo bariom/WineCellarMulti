@@ -32,8 +32,8 @@ opening; mobile retains its compact card and explanation dialog.
 `--home-forest`, `--home-copper`, `--home-paper`, and `--home-rule` are now defined
 once outside media queries. `--home-serif` and `--home-shadow` support desktop
 editorial surfaces. Paper, rules and text inherit the user's light/dark theme.
-No external fonts are introduced. Three bundled photographs provide a randomly
-selected header, stable while navigating and renewed on reload; see
+No external fonts are introduced. The header uses a randomly selected bundled
+photograph that stays the same during navigation and changes on reload. See
 [background assets and prompts](HOME_BACKDROPS.md).
 
 ## Composition and breakpoints

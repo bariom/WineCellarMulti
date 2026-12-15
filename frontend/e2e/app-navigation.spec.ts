@@ -220,12 +220,13 @@ for (const theme of ["atelier", "private-cellar", "maison-champagne", "pietra-vi
   }
 }
 
-for (const [random, scene] of [
-  [0.05, "vineyard"], [0.15, "barrels"], [0.25, "tasting"],
-  [0.35, "lakeside"], [0.45, "harvest"], [0.55, "bottle-cellar"],
-  [0.65, "sparkling-cellar"], [0.75, "autumn-vineyard"],
-  [0.85, "evening-tasting"], [0.95, "wine-press"],
-] as const) {
+const homeScenes = [
+  "vineyard", "barrels", "tasting", "lakeside", "harvest", "bottle-cellar",
+  "sparkling-cellar", "autumn-vineyard", "evening-tasting", "wine-press",
+  "langhe", "douro", "lavaux", "etna", "winter-vineyard", "amphorae",
+];
+for (const [index, scene] of homeScenes.entries()) {
+  const random = (index + 0.5) / homeScenes.length;
   test(`Home backdrop session ${scene}`, async ({ page }, testInfo) => {
     // Three full reloads with large photographs: beyond a regular test's minute under load.
     test.slow();
@@ -235,17 +236,16 @@ for (const [random, scene] of [
     await page.goto("/");
     const backdrop = page.locator(".cellar-home-backdrop");
     await expect(backdrop).toHaveAttribute("data-scene", scene);
+    await expect(backdrop.locator("img")).toHaveAttribute("src", `/images/home-${scene}-v1.jpg`);
     await expect.poll(() => backdrop.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(1000);
     await page.screenshot({ path: testInfo.outputPath("scene.png") });
-    if (["lakeside", "harvest", "bottle-cellar", "sparkling-cellar", "autumn-vineyard", "evening-tasting", "wine-press"].includes(scene)) {
-      for (const width of [360, 390, 430]) {
-        await page.setViewportSize({ width, height: 844 });
-        await expect(backdrop).toBeVisible();
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-        if (width === 390) await page.screenshot({ path: testInfo.outputPath("scene-mobile.png") });
-      }
-      await page.setViewportSize({ width: 1440, height: 1000 });
+    for (const [width, height] of [[360, 800], [390, 844], [430, 932]]) {
+      await page.setViewportSize({ width, height });
+      await expect(backdrop).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      if (width === 390) await page.screenshot({ path: testInfo.outputPath("scene-mobile.png") });
     }
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await page.evaluate(() => { Math.random = () => 0.99; });
     await page.getByRole("button", { name: /^Cantina/ }).first().click();
     await expect(backdrop).toHaveCount(0);

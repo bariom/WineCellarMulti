@@ -38,6 +38,13 @@
   background: linear-gradient(180deg, rgba(var(--cellar-header-tint), .4509803922), transparent 58%),
     linear-gradient(90deg, rgba(var(--cellar-header-tint), .9215686275) 0%, rgba(var(--cellar-header-tint), .7019607843) 36%, rgba(var(--cellar-header-tint), .2) 68%, rgba(var(--cellar-header-tint), .1490196078) 100%);
 }
+/* The amphorae cellar's sunlit gravel sits under the desktop search and icons: shade that corner only. */
+@media (min-width: 901px) {
+  .cellar-home-backdrop[data-scene="amphorae"]::before {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 42% 85% at 88% 18%, rgba(var(--cellar-header-tint), .62), rgba(var(--cellar-header-tint), .3) 55%, transparent 80%);
+  }
+}
 :root .authenticated-app-shell :is(.cellar-compact-header, .topbar:has(.cellar-home-backdrop)) .session-pill :is(.household-switch, .notification-button, .topbar-icon-button, .mobile-account-menu-toggle, .cellar-home-search) {
   border-color: var(--cellar-header-border);
 }

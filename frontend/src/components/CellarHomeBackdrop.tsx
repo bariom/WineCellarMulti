@@ -13,6 +13,12 @@ export const HOME_BACKDROPS = [
   { id: "autumn-vineyard", src: "/images/home-autumn-vineyard-v1.jpg" },
   { id: "evening-tasting", src: "/images/home-evening-tasting-v1.jpg" },
   { id: "wine-press", src: "/images/home-wine-press-v1.jpg" },
+  { id: "langhe", src: "/images/home-langhe-v1.jpg" },
+  { id: "douro", src: "/images/home-douro-v1.jpg" },
+  { id: "lavaux", src: "/images/home-lavaux-v1.jpg" },
+  { id: "etna", src: "/images/home-etna-v1.jpg" },
+  { id: "winter-vineyard", src: "/images/home-winter-vineyard-v1.jpg" },
+  { id: "amphorae", src: "/images/home-amphorae-v1.jpg" },
 ] as const;
 const fallback = "/images/premium-cellar-empty.jpg";
 let memoryChoice: (typeof HOME_BACKDROPS)[number] | undefined;
