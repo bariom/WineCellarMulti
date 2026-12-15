@@ -126,6 +126,40 @@ test("will I like it: scan a label from home, explain it on request, then add it
   await expect(page.getByRole("textbox", { name: "Nome", exact: true }).first()).toHaveValue("Barolo Cannubi");
 });
 
+test("will I like it: a vintage missing from the front label is asked for before the affinity", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page, [], true, memberships, [wine], { ...session, can_use_label_recognition: true });
+  await page.goto("/");
+  await page.evaluate((scan) => {
+    const original = window.fetch;
+    window.fetch = async (input, init) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes("/catalog/recognize-bottle")) return Response.json(scan);
+      if (url.includes("/wishlist/taste-match-preview")) {
+        sessionStorage.setItem("preview-body", String(init?.body));
+        return Response.json({ score: 0.7, confidence: 0.6, matching_traits: [], conflicting_traits: [] });
+      }
+      if (url.includes("/catalog/quick-look")) return Response.json({ grapes_text: "", notes: "", generated: false, estimated_cost_usd: 0 });
+      return original(input, init);
+    };
+  }, { ...recognition, vintage: "" });
+  await page.getByRole("button", { name: /Mi piacerà\?/ }).click();
+  const scanner = page.getByRole("dialog", { name: "Scansiona etichetta" });
+  await scanner.locator('input[type="file"]').setInputFiles(LABEL);
+
+  const question = page.locator("dialog.app-dialog[open]");
+  await expect(question).toContainText("non leggo l’annata");
+  await expect(question.getByRole("button", { name: "Senza annata" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("quick-look-vintage-question-390.png") });
+  await question.getByRole("textbox").fill("2021");
+  await question.getByRole("button", { name: "Usa questa annata" }).click();
+
+  await expect(scanner.getByText("4/6")).toBeVisible();
+  await expect(scanner.getByText("Brezza · 2021")).toBeVisible();
+  const body = await page.evaluate(() => JSON.parse(sessionStorage.getItem("preview-body") || "null"));
+  expect(body).toMatchObject({ name: "Barolo Cannubi", vintage: "2021" });
+});
+
 test("will I like it needs label recognition and AI credit or a key", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   // Recognition on, but no AI credit and no key.

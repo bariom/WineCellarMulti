@@ -52,6 +52,6 @@ export async function confirmDialog(message: string, labels?: { confirm: string;
   return (await openDialog(message, null, labels)) !== null;
 }
 
-export function promptDialog(message: string, value = ""): Promise<string | null> {
-  return openDialog(message, { value });
+export function promptDialog(message: string, value = "", labels?: { confirm: string; cancel: string }): Promise<string | null> {
+  return openDialog(message, { value }, labels);
 }

@@ -1773,9 +1773,18 @@ export function App() {
   }
 
   async function analyseWishlistLiveTaste(source: Blob, knownText?: string): Promise<WishlistLiveTasteScan> {
-    const recognition = await recognizeBottleImage(source, "wishlist", false, knownText);
+    let recognition = await recognizeBottleImage(source, "wishlist", false, knownText);
     if (!recognition) throw new Error(t("recognitionCouldNotIdentify"));
     const name = wineImageCandidateName(recognition);
+    if ((recognition.status === "recognized" || recognition.status === "ambiguous") && name && !recognition.vintage) {
+      // The year is often only on the back label or the capsule: without it Vinaris can only judge a typical wine.
+      const answer = await promptDialog(locale === "it"
+        ? "Sull’etichetta non leggo l’annata. Se la trovi sul retro o sulla capsula, scrivila: Vinaris valuterà proprio quel vino."
+        : "I cannot read the vintage on the label. If it is on the back label or the capsule, enter it: Vinaris will judge that very wine.", "",
+      locale === "it" ? { confirm: "Usa questa annata", cancel: "Senza annata" } : { confirm: "Use this vintage", cancel: "No vintage" });
+      const year = answer?.trim().match(/^(19|20)\d{2}$/)?.[0];
+      if (year && Number(year) <= new Date().getFullYear()) recognition = { ...recognition, vintage: year };
+    }
     let match = null;
     let matchFailed = false;
     if ((recognition.status === "recognized" || recognition.status === "ambiguous") && name) {
