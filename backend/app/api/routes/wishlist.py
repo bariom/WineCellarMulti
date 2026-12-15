@@ -799,6 +799,39 @@ def wishlist_taste_match(
     return TasteMatchResponse(**calculate_wishlist_taste_match(db, context.user.id, item))
 
 
+def propose_recognized_wine(db: Session, payload: WishlistTasteMatchPreview) -> None:
+    """A wine read with confidence and missing from the central catalog waits for an admin.
+
+    Approved entries are never touched by a photo read; a pending one is only completed."""
+    from app.api.routes.catalog import ensure_catalog_entry_for_wine_data
+    from app.services.catalog_sync import matching_catalog_entries
+
+    name, producer = payload.name.strip(), payload.producer.strip()
+    if not producer or matching_catalog_entries(db, name, producer):
+        return
+    try:
+        with db.begin_nested():
+            ensure_catalog_entry_for_wine_data(
+                db,
+                {
+                    "name": name,
+                    "producer": producer,
+                    "vintage": payload.vintage.strip(),
+                    "type": normalize_wine_type(payload.type),
+                    "region": payload.region.strip(),
+                    "appellation": payload.appellation.strip(),
+                    "country": payload.country.strip(),
+                    "format": "",
+                    "grapes_text": "",
+                },
+                source="quick_look_recognition",
+            )
+        db.commit()
+    except Exception:
+        # The affinity matters more than the proposal: a failed proposal is dropped.
+        db.rollback()
+
+
 @router.post("/taste-match-preview", response_model=TasteMatchResponse)
 def wishlist_taste_match_preview(
     payload: WishlistTasteMatchPreview,
@@ -815,6 +848,8 @@ def wishlist_taste_match_preview(
         region=payload.region.strip(),
         appellation=payload.appellation.strip(),
     )
+    if payload.propose_to_catalog:
+        propose_recognized_wine(db, payload)
     match = calculate_wishlist_taste_match(db, context.user.id, candidate)
     if match["wine_specific"] or match.get("unavailable_reason") in {
         "missing_user_profile",

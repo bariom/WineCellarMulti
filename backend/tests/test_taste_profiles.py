@@ -2645,3 +2645,44 @@ def test_validation_measures_similar_wines_without_the_same_wine() -> None:
 
     assert validation["status"] == "ready"
     assert validation["neighbour_ranking_auc"] == 1.0
+
+
+def test_will_i_like_it_proposes_a_confident_unknown_wine_for_catalog_review() -> None:
+    from app.schemas.wishlist import WishlistTasteMatchPreview
+
+    db = Session()
+    household = Household(name="Home")
+    user = User(email="propose-catalog@example.test", display_name="Scan", password_hash="x")
+    approved = WineCatalogEntry(
+        name="Known", producer="Estate", region="", country="", is_active=True
+    )
+    db.add_all([household, user, approved])
+    db.commit()
+    context = SimpleNamespace(user=user, household=household)
+
+    def scan(**fields) -> None:
+        wishlist_routes.wishlist_taste_match_preview(
+            WishlistTasteMatchPreview(**fields), db, context
+        )
+
+    scan(
+        name="Angélus",
+        producer="Château Angélus",
+        vintage="2021",
+        type="Red",
+        region="Bordeaux",
+        country="France",
+        propose_to_catalog=True,
+    )
+    scan(name="Angélus", producer="Château Angélus", vintage="2021", propose_to_catalog=True)
+    scan(name="Unsure", producer="Somebody", propose_to_catalog=False)
+    scan(name="No producer", propose_to_catalog=True)
+    scan(name="Known", producer="Estate", region="Rewritten", propose_to_catalog=True)
+
+    entries = {entry.name: entry for entry in db.scalars(select(WineCatalogEntry))}
+    assert set(entries) == {"Known", "Angélus"}
+    proposed = entries["Angélus"]
+    assert not proposed.is_active and proposed.source == "quick_look_recognition"
+    assert (proposed.country, proposed.region) == ("France", "Bordeaux")
+    # A photo read never rewrites an approved entry.
+    assert entries["Known"].region == ""

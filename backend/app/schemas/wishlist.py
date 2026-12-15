@@ -116,6 +116,9 @@ class WishlistTasteMatchPreview(BaseModel):
     type: str = Field(default="", max_length=80)
     region: str = Field(default="", max_length=120)
     appellation: str = Field(default="", max_length=120)
+    country: str = Field(default="", max_length=120)
+    # A confident label read ("Will I like it?"): a wine missing from the catalog awaits review.
+    propose_to_catalog: bool = False
 
 
 class ExternalWineTastingCreate(BaseModel):

@@ -1789,6 +1789,9 @@ export function App() {
           type: recognition.wine_type || catalogMatch?.type || "",
           region: recognition.region || catalogMatch?.region || "",
           appellation: recognition.appellation || catalogMatch?.appellation || "",
+          country: recognition.country || "",
+          // A confident read of a wine missing from the catalog is proposed for admin review.
+          propose_to_catalog: recognition.status === "recognized",
         }),
       }).catch(() => { matchFailed = true; return null; });
     }
