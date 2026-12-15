@@ -87,7 +87,6 @@ export function SensoryLevelFilter({ value, onChange, locale }: {
   const it = locale === "it";
   return (
     <div className="sensory-level-filter">
-      <p>{it ? "Basso fino a 3,5 · medio 3,5–6,5 · alto da 6,5 su 10. Tocca di nuovo per togliere." : "Low up to 3.5 · medium 3.5–6.5 · high from 6.5 out of 10. Tap again to clear."}</p>
       {SENSORY_TRAITS.map(([trait, italian, english]) => (
         <div className="sensory-level-row" key={trait} role="group" aria-label={it ? italian : english}>
           <span>{it ? italian : english}</span>

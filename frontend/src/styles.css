@@ -13832,7 +13832,8 @@ textarea {
   .stats-panel-wrapper summary,
   .filter-panel summary {
     min-height: 42px;
-    padding: 2px 0;
+    /* keep room for the open/close arrow */
+    padding: 2px 24px 2px 0;
   }
 
 }
