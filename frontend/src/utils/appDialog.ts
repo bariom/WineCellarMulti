@@ -2,7 +2,7 @@ import "./appDialog.css";
 
 // In-app replacements for window.confirm / window.prompt, styled like the app and usable in the PWA.
 // Built on <dialog>.showModal(): the platform gives focus trapping, Escape and the top layer.
-function openDialog(message: string, input: { value: string } | null): Promise<string | null> {
+function openDialog(message: string, input: { value: string } | null, labels?: { confirm: string; cancel: string }): Promise<string | null> {
   const it = document.documentElement.lang.startsWith("it");
   const dialog = document.createElement("dialog");
   dialog.className = "app-dialog";
@@ -26,11 +26,11 @@ function openDialog(message: string, input: { value: string } | null): Promise<s
   cancel.type = "submit";
   cancel.value = "cancel";
   cancel.className = "secondary";
-  cancel.textContent = it ? "Annulla" : "Cancel";
+  cancel.textContent = labels?.cancel ?? (it ? "Annulla" : "Cancel");
   const ok = document.createElement("button");
   ok.type = "submit";
   ok.value = "ok";
-  ok.textContent = it ? "Conferma" : "Confirm";
+  ok.textContent = labels?.confirm ?? (it ? "Conferma" : "Confirm");
   // Confirm comes first in the DOM so Enter in the prompt field submits it; CSS shows it on the right.
   actions.append(ok, cancel);
   form.append(actions);
@@ -47,8 +47,9 @@ function openDialog(message: string, input: { value: string } | null): Promise<s
   });
 }
 
-export async function confirmDialog(message: string): Promise<boolean> {
-  return (await openDialog(message, null)) !== null;
+/** Cancel, Escape and closing all count as the cancel choice. */
+export async function confirmDialog(message: string, labels?: { confirm: string; cancel: string }): Promise<boolean> {
+  return (await openDialog(message, null, labels)) !== null;
 }
 
 export function promptDialog(message: string, value = ""): Promise<string | null> {

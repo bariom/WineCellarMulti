@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { answerAppDialog, memberships, mockApi, session, wine } from "./fixtures/app";
+import { memberships, mockApi, session, wine } from "./fixtures/app";
 
 const recognition = {
   recognition_id: "scan-1", status: "recognized", producer: "Brezza", estate: "", wine_name: "Barolo Cannubi", cuvee: "",
@@ -26,8 +26,8 @@ async function mockQuickLook(page: Page, match: object = { score: 0.8, confidenc
   }, [recognition, match] as const);
 }
 
-test("will I like it: with no ratings and no stated taste, the questions come before the camera", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("will I like it: with no ratings and no stated taste, the questions come before the camera", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 360, height: 800 });
   await mockApi(page, [], true, memberships, [wine], { ...session, can_use_label_recognition: true });
   await page.goto("/");
   await page.evaluate(() => {
@@ -39,9 +39,20 @@ test("will I like it: with no ratings and no stated taste, the questions come be
       return original(input, init);
     };
   });
-  await page.getByRole("button", { name: /Mi piacerà\?/ }).click();
-  expect(await answerAppDialog(page)).toContain("Cosa cerchi in un vino");
-  await expect(page.getByRole("dialog", { name: "Scansiona etichetta" })).toHaveCount(0);
+  const open = page.getByRole("button", { name: /Mi piacerà\?/ });
+  const warning = page.locator("dialog.app-dialog[open]");
+  await open.click();
+  await expect(warning).toContainText("Cosa cerchi in un vino");
+  await page.screenshot({ path: testInfo.outputPath("taste-warning-360.png") });
+  await warning.getByRole("button", { name: "Scansiona comunque" }).click();
+  const scanner = page.getByRole("dialog", { name: "Scansiona etichetta" });
+  await expect(scanner).toBeVisible();
+  await scanner.getByRole("button", { name: "Chiudi", exact: true }).click();
+  await expect(scanner).toHaveCount(0);
+
+  await open.click();
+  await warning.getByRole("button", { name: "Rispondi alle domande" }).click();
+  await expect(scanner).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Cosa cerchi in un vino" })).toBeInViewport();
   await expect(page.getByRole("radio", { name: "Quanto corpo cerchi in un vino? 1/5" })).toBeVisible();
 });
