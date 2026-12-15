@@ -183,6 +183,8 @@ class TasteMatchResponse(BaseModel):
     confidence: float
     matching_traits: list[str] = Field(default_factory=list)
     conflicting_traits: list[str] = Field(default_factory=list)
+    # AI spent building a missing wine profile for this answer ("Will I like it?").
+    estimated_cost_usd: Decimal = Decimal("0")
 
 
 class TasteMatchBatchRequest(BaseModel):

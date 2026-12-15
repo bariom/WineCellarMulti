@@ -1937,6 +1937,8 @@ export type TasteMatch = {
   confidence: number;
   matching_traits: string[];
   conflicting_traits: string[];
+  /** AI spent building a missing wine profile ("Will I like it?" preview only). */
+  estimated_cost_usd?: string;
 };
 
 export type TasteMatchBatchResponse = { matches: Record<string, TasteMatch> };

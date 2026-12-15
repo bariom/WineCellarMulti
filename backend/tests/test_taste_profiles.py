@@ -2423,3 +2423,68 @@ def test_declared_taste_outranks_the_computed_dimensions_in_the_sommelier_contex
     assert context["declared"] == {"acidity": 0.7}
     assert "body" in context["dimensions"]
     assert context["how_to_use"].startswith("declared are the levels")
+
+
+def test_will_i_like_it_builds_the_missing_wine_profile(monkeypatch) -> None:
+    from app.schemas.wishlist import WishlistTasteMatchPreview
+    from app.services.openai_client import OpenAIResponse, TokenUsage
+
+    db = Session()
+    household = Household(name="Home")
+    user = User(email="will-i-like@example.test", display_name="Scan", password_hash="x")
+    db.add_all([household, user])
+    db.flush()
+    db.add(
+        UserTasteProfile(
+            user_id=user.id,
+            household_id=household.id,
+            category="global",
+            dimensions={
+                key: {"preference": 0.6, "confidence": 0.8}
+                for key in ("body", "acidity", "tannin", "fruit")
+            },
+            attributes={},
+            confidence=0.8,
+            sample_count=10,
+            calculation_version=2,
+        )
+    )
+    db.commit()
+    monkeypatch.setattr(wishlist_routes.settings, "wine_sensory_ai_enabled", True)
+    calls = []
+
+    def fake_create_ai_response(*_args, **kwargs):
+        calls.append(kwargs["json_schema"]["name"])
+        metadata = {
+            "vintage": "",
+            "type": "Red",
+            "region": "Veneto",
+            "appellation": "",
+            "grapes": [],
+            "source_url": "https://producer.example/kairos",
+            "source_title": "Kairos",
+        }
+        return (
+            OpenAIResponse(
+                text=json.dumps(metadata),
+                usage=TokenUsage(),
+                web_sources=({"url": "https://producer.example/kairos"},),
+                charged_cost_usd=Decimal("0.0123"),
+            ),
+            "platform",
+        )
+
+    monkeypatch.setattr(ai_routes, "create_ai_response", fake_create_ai_response)
+    monkeypatch.setattr(ai_routes, "record_ai_audit", lambda *_a, **_kw: None)
+    monkeypatch.setattr(ai_routes, "get_or_create_user_ai_settings", lambda *_a: None)
+
+    match = wishlist_routes.wishlist_taste_match_preview(
+        WishlistTasteMatchPreview(name="Kairos", producer="Zyme", vintage="2019"),
+        db,
+        SimpleNamespace(user=user, household=household),
+    )
+
+    assert calls == ["wine_sensory_metadata"]
+    assert match.score is not None
+    assert match.estimated_cost_usd == Decimal("0.0123")
+    assert db.scalar(select(WineSensoryProfile.generation_status)) == "available"

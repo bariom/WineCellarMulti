@@ -807,7 +807,30 @@ def wishlist_taste_match_preview(
         region=payload.region.strip(),
         appellation=payload.appellation.strip(),
     )
-    return TasteMatchResponse(**calculate_wishlist_taste_match(db, context.user.id, candidate))
+    match = calculate_wishlist_taste_match(db, context.user.id, candidate)
+    if match["unavailable_reason"] != "missing_wine_profile":
+        return TasteMatchResponse(**match)
+    # Vinaris builds the missing profile itself: verified facts, then the shared sensory profile.
+    # A transient tasting carries the wine through the same billed pipeline; it is never saved.
+    probe = ExternalWineTasting(
+        id=uuid.uuid4(),
+        household_id=context.household.id,
+        created_by_user_id=context.user.id,
+        name=candidate.name,
+        producer=candidate.producer,
+        vintage=candidate.vintage,
+        type=candidate.type,
+        region=candidate.region,
+        appellation=candidate.appellation,
+    )
+    outcome = enrich_external_tasting_sensory_profile(db, context, probe)
+    for field in ("vintage", "type", "region", "appellation"):
+        setattr(candidate, field, getattr(probe, field))
+    db.commit()
+    return TasteMatchResponse(
+        **calculate_wishlist_taste_match(db, context.user.id, candidate),
+        estimated_cost_usd=outcome.estimated_cost_usd,
+    )
 
 
 @router.post("", response_model=WishlistResponse, status_code=status.HTTP_201_CREATED)

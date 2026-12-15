@@ -21,11 +21,11 @@ function affinityExplanation(scan: WishlistLiveTasteScan, italian: boolean) {
       ? "Vinaris non conosce ancora il tuo gusto. Rispondi alle sei domande di “Cosa cerchi in un vino” per un primo confronto subito; le degustazioni valutate lo renderanno più preciso."
       : "Vinaris does not know your taste yet. Answer the six questions in “What you look for in a wine” for a first comparison right away; rated tastings will make it more precise.";
     case "missing_wine_profile": return italian
-      ? "L’etichetta è riconosciuta, ma mancano dati sul profilo sensoriale del vino. Completa la scheda del vino per rendere possibile il confronto."
-      : "The label is identified, but the wine’s sensory profile is missing. Complete the wine information to enable the comparison.";
+      ? "Vinaris ha cercato questo vino, ma non ha trovato informazioni affidabili per stimarne il profilo sensoriale. Riprova più tardi o con una foto più nitida dell’etichetta."
+      : "Vinaris looked this wine up but found no reliable information to estimate its sensory profile. Try again later or with a sharper photo of the label.";
     case "missing_both_profiles": return italian
-      ? "Mancano sia il profilo sensoriale del vino sia dati sul tuo gusto. Completa la scheda del vino e rispondi a “Cosa cerchi in un vino”."
-      : "Both the wine’s sensory profile and data on your taste are missing. Complete the wine information and answer “What you look for in a wine”.";
+      ? "Vinaris non conosce ancora il tuo gusto. Rispondi alle sei domande di “Cosa cerchi in un vino”: al prossimo scatto Vinaris costruirà anche il profilo del vino."
+      : "Vinaris does not know your taste yet. Answer the six questions in “What you look for in a wine”: on the next scan Vinaris will also build the wine’s profile.";
     case "insufficient_comparison": return italian
       ? "I profili sono presenti, ma hanno troppo poche caratteristiche confrontabili o dati ancora poco affidabili. Rispondi a “Cosa cerchi in un vino” o registra altre degustazioni."
       : "The profiles have too few comparable traits or insufficient confidence. Answer “What you look for in a wine” or record more tastings.";
@@ -304,6 +304,7 @@ export function WishlistLiveTasteScanner({
     [italian ? "Denominazione" : "Appellation", recognized.appellation],
   ].filter(([, value]) => value) : [];
   const canConfirm = Boolean(recognized && (recognized.status === "recognized" || recognized.status === "ambiguous") && candidateName(recognized));
+  const profileCost = Number(scan?.match?.estimated_cost_usd || 0);
   const hearts = scan?.match?.score === null || scan?.match?.score === undefined
     ? 0
     : Math.min(6, Math.max(1, Math.round(scan.match.score * 6)));
@@ -338,6 +339,7 @@ export function WishlistLiveTasteScanner({
             {!hearts && onOpenTasteProfile && TASTE_GAP_REASONS.includes(scan?.match?.unavailable_reason || "") ? <button type="button" className="secondary compact wishlist-live-taste-link" onClick={() => { close(); onOpenTasteProfile(); }}>{italian ? "Dicci cosa cerchi in un vino" : "Tell us what you look for in a wine"}</button> : null}
             {canConfirm ? renderDetails?.(recognized, catalog?.grapes_text || "") : null}
             <small className="wishlist-live-ai-cost">{italian ? "Riconoscimento AI" : "AI identification"} · ${Number(recognized.estimated_cost_usd || 0).toFixed(4)}<span>{italian ? "Identifica il vino dalla foto. L’affinità richiede anche i profili sensoriali." : "Identifies the wine from the photo. Affinity also requires sensory profiles."}</span></small>
+            {profileCost > 0 ? <small className="wishlist-live-ai-cost">{italian ? "Profilo sensoriale AI" : "AI sensory profile"} · ${profileCost.toFixed(4)}<span>{italian ? "Vinaris ha cercato il vino e ne ha costruito il profilo; resterà nel catalogo per i prossimi confronti." : "Vinaris looked the wine up and built its profile; it stays in the catalog for future comparisons."}</span></small> : null}
           </article> : null}
         </div>
         <footer className={`${phase}${renderActions ? " has-actions" : ""}`}>
