@@ -15,8 +15,8 @@ export type WishlistLiveTasteScan = {
 
 function affinityExplanation(scan: WishlistLiveTasteScan, italian: boolean) {
   if (scan.matchFailed) return italian
-    ? "Il confronto non è riuscito. I dati riconosciuti sono disponibili: puoi continuare e riprovare l’affinità dalla wishlist."
-    : "The comparison failed. The identified information is available: continue and retry affinity from your wishlist.";
+    ? "Il vino è riconosciuto, ma Vinaris non è riuscito a calcolare quanto ti piacerà: il servizio non ha risposto. Tocca “Riprova” tra poco, oppure aggiungi il vino alla wishlist e l’affinità verrà calcolata lì."
+    : "The wine is identified, but Vinaris could not work out how much you will like it: the service did not answer. Tap “Try again” shortly, or add the wine to your wishlist and the affinity will be worked out there.";
   switch (scan.match?.unavailable_reason) {
     case "missing_user_profile": return italian
       ? "Vinaris non conosce ancora il tuo gusto. Rispondi alle sei domande di “Cosa cerchi in un vino” per un primo confronto subito; le degustazioni valutate lo renderanno più preciso."

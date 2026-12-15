@@ -816,7 +816,7 @@ def wishlist_taste_match_preview(
         appellation=payload.appellation.strip(),
     )
     match = calculate_wishlist_taste_match(db, context.user.id, candidate)
-    if match["wine_specific"] or match["unavailable_reason"] in {
+    if match["wine_specific"] or match.get("unavailable_reason") in {
         "missing_user_profile",
         "missing_both_profiles",
     }:
@@ -835,10 +835,15 @@ def wishlist_taste_match_preview(
         region=candidate.region,
         appellation=candidate.appellation,
     )
-    outcome = enrich_external_tasting_sensory_profile(db, context, probe, prefer_ai=True)
+    try:
+        outcome = enrich_external_tasting_sensory_profile(db, context, probe, prefer_ai=True)
+        db.commit()
+    except Exception:
+        # The typical-profile affinity is still an answer; never fail the scan for the upgrade.
+        db.rollback()
+        return TasteMatchResponse(**match)
     for field in ("vintage", "type", "region", "appellation"):
         setattr(candidate, field, getattr(probe, field))
-    db.commit()
     return TasteMatchResponse(
         **calculate_wishlist_taste_match(
             db, context.user.id, candidate, estimated_dimensions=outcome.ai_dimensions

@@ -2494,7 +2494,7 @@ def test_will_i_like_it_estimates_this_wine_with_ai(monkeypatch, vintage) -> Non
     monkeypatch.setattr(ai_routes, "record_ai_audit", lambda *_a, **_kw: None)
     monkeypatch.setattr(ai_routes, "get_or_create_user_ai_settings", lambda *_a: None)
     context = SimpleNamespace(user=user, household=household)
-    payload = WishlistTasteMatchPreview(name="Kairos", producer="Zyme", vintage=vintage)
+    payload = WishlistTasteMatchPreview(name="Kairos", producer="Zyme", vintage=vintage, type="Red")
 
     match = wishlist_routes.wishlist_taste_match_preview(payload, db, context)
 
@@ -2511,3 +2511,45 @@ def test_will_i_like_it_estimates_this_wine_with_ai(monkeypatch, vintage) -> Non
         assert again.score == match.score
     else:
         assert stored is None
+
+
+def test_will_i_like_it_falls_back_to_the_typical_profile_when_research_fails(monkeypatch):
+    from app.schemas.wishlist import WishlistTasteMatchPreview
+
+    db = Session()
+    household = Household(name="Home")
+    user = User(email="will-i-like-fallback@example.test", display_name="Scan", password_hash="x")
+    db.add_all([household, user])
+    db.flush()
+    db.add(
+        UserTasteProfile(
+            user_id=user.id,
+            household_id=household.id,
+            category="global",
+            dimensions={
+                key: {"preference": 0.6, "confidence": 0.8}
+                for key in ("body", "acidity", "tannin", "fruit")
+            },
+            attributes={},
+            confidence=0.8,
+            sample_count=10,
+            calculation_version=2,
+        )
+    )
+    db.commit()
+
+    def broken_enrichment(*_args, **_kwargs):
+        raise RuntimeError("database went away")
+
+    monkeypatch.setattr(
+        wishlist_routes, "enrich_external_tasting_sensory_profile", broken_enrichment
+    )
+
+    match = wishlist_routes.wishlist_taste_match_preview(
+        WishlistTasteMatchPreview(name="Cabernet", producer="Schiopetto", type="Red"),
+        db,
+        SimpleNamespace(user=user, household=household),
+    )
+
+    assert match.score is not None
+    assert match.estimated_cost_usd == 0
