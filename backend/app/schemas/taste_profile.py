@@ -187,6 +187,8 @@ class TasteMatchResponse(BaseModel):
     conflicting_traits: list[str] = Field(default_factory=list)
     # AI spent building a missing wine profile for this answer ("Will I like it?").
     estimated_cost_usd: Decimal = Decimal("0")
+    # The wine side is this wine's own profile, not the typical one of its appellation or type.
+    wine_specific: bool = False
 
 
 class TasteMatchBatchRequest(BaseModel):

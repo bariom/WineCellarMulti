@@ -1941,6 +1941,8 @@ export type TasteMatch = {
   conflicting_traits: string[];
   /** AI spent building a missing wine profile ("Will I like it?" preview only). */
   estimated_cost_usd?: string;
+  /** The wine's own sensory profile was compared, not the typical one of its appellation or type. */
+  wine_specific?: boolean;
 };
 
 export type TasteMatchBatchResponse = { matches: Record<string, TasteMatch> };

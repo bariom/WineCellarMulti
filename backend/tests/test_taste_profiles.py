@@ -2504,6 +2504,7 @@ def test_will_i_like_it_estimates_this_wine_with_ai(monkeypatch, vintage) -> Non
     assert calls == ["wine_sensory_metadata", "wine_sensory_profile"]
     assert match.score is not None and match.score > 0.8
     assert match.estimated_cost_usd == Decimal("0.02")
+    assert match.wine_specific
     stored = db.scalar(select(WineSensoryProfile.source))
     if vintage:
         # Saved as this wine's shared profile: the next scan costs nothing.
@@ -2556,6 +2557,7 @@ def test_will_i_like_it_falls_back_to_the_typical_profile_when_research_fails(mo
 
     assert match.score is not None
     assert match.estimated_cost_usd == 0
+    assert not match.wine_specific
 
 
 CRISP = {"body": 0.3, "acidity": 0.9, "tannin": 0.1, "sweetness": 0.1, "fruit": 0.5, "wood": 0.1}
