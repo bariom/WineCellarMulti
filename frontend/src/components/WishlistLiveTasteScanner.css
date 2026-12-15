@@ -126,6 +126,7 @@
 .wishlist-live-affinity div { display: flex; gap: 3px; }
 .wishlist-live-affinity i { color: rgba(255,255,255,.22); font-style: normal; font-size: 1.3rem; }
 .wishlist-live-affinity i.filled { color: #f3c64e; filter: drop-shadow(0 2px 5px rgba(243,198,78,.3)); }
+.wishlist-live-affinity i.half { background: linear-gradient(90deg, #f3c64e 50%, rgba(255,255,255,.22) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .wishlist-live-affinity > span { display: grid; justify-items: end; gap: 1px; }
 .wishlist-live-affinity > span small { color: #cfc8b9; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .06em; }
 .wishlist-live-affinity strong { color: #ffe09a; }

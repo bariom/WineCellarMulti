@@ -324,8 +324,10 @@ def generate_wine_sensory_profile(
     ai_generate: Callable[[Any], tuple[dict[str, float], str]] | None = None,
     modified_by_user_id: UUID | None = None,
     force_refresh: bool = False,
+    prefer_ai: bool = False,
 ) -> WineSensoryProfile | None:
-    """Resolve once. AI is opt-in and only reached after every free source failed."""
+    """Resolve once. AI is opt-in and only reached after every free source failed,
+    unless prefer_ai asks for a wine-specific estimate over the typical baselines."""
     existing = sensory_profile_for_wine(db, wine, create_identity=True)
     if existing and existing.provenance:
         return existing  # Legacy metadata inference must not replace an evidence-led profile.
@@ -339,10 +341,12 @@ def generate_wine_sensory_profile(
         return existing
     dimensions, source, confidence = infer_sensory_profile(db, wine)
     model = ""
-    if not dimensions and allow_ai and ai_generate is not None:
+    if (prefer_ai or not dimensions) and allow_ai and ai_generate is not None:
         generated, model = ai_generate(wine)
-        dimensions = validated_dimensions(generated)
-        source, confidence = ("ai", 0.65) if dimensions else ("missing", 0.0)
+        if estimated := validated_dimensions(generated):
+            dimensions, source, confidence = estimated, "ai", 0.65
+        elif not dimensions:
+            source, confidence = "missing", 0.0
     if not dimensions:
         if existing:
             existing.generation_status = "pending"
@@ -1303,8 +1307,17 @@ def calculate_taste_matches(
     return matches
 
 
-def calculate_wishlist_taste_match(db: Session, user_id: UUID, item: WishlistItem) -> dict:
-    """Estimate fit for a saved wine without adding it to the user's cellar or history."""
+def calculate_wishlist_taste_match(
+    db: Session,
+    user_id: UUID,
+    item: WishlistItem,
+    *,
+    estimated_dimensions: dict[str, float] | None = None,
+) -> dict:
+    """Estimate fit for a saved wine without adding it to the user's cellar or history.
+
+    wine_specific tells whether the wine side describes this wine (AI, sources or an admin)
+    rather than the typical profile of its appellation, grapes, region or type."""
     parts = identity_parts(item)
     identity = (
         db.scalar(
@@ -1318,9 +1331,13 @@ def calculate_wishlist_taste_match(db: Session, user_id: UUID, item: WishlistIte
         if identity is not None
         else None
     )
-    if sensory is not None and sensory.generation_status == "available":
+    wine_specific = False
+    if estimated_dimensions:
+        dimensions, sensory_confidence, wine_specific = estimated_dimensions, 0.65, True
+    elif sensory is not None and sensory.generation_status == "available":
         dimensions = reliable_sensory_dimensions(sensory)
         sensory_confidence = float(sensory.confidence)
+        wine_specific = bool(sensory.source == "ai" or sensory.validated or sensory.provenance)
     else:
         dimensions, _source, sensory_confidence = infer_sensory_profile(db, item)
 
@@ -1379,6 +1396,7 @@ def calculate_wishlist_taste_match(db: Session, user_id: UUID, item: WishlistIte
             "matching_traits": [],
             "conflicting_traits": [],
             "unavailable_reason": reason,
+            "wine_specific": wine_specific,
         }
 
     compared = [
@@ -1392,6 +1410,7 @@ def calculate_wishlist_taste_match(db: Session, user_id: UUID, item: WishlistIte
             "score": None,
             "confidence": round(confidence, 4),
             "unavailable_reason": "insufficient_comparison",
+            "wine_specific": wine_specific,
             "matching_traits": [],
             "conflicting_traits": [],
         }
@@ -1403,13 +1422,14 @@ def calculate_wishlist_taste_match(db: Session, user_id: UUID, item: WishlistIte
     weights = {
         key: (
             sensory_dimension_confidence(sensory, key)
-            if sensory and sensory.generation_status == "available"
+            if sensory and sensory.generation_status == "available" and not estimated_dimensions
             else sensory_confidence
         )
         * strength[key]
         for key, _ in closeness
     }
     return {
+        "wine_specific": wine_specific,
         "score": round(
             sum(value * weights[key] for key, value in closeness) / sum(weights.values()), 4
         ),

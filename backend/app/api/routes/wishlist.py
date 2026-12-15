@@ -1,6 +1,7 @@
 import json
 import uuid
 from dataclasses import dataclass
+from dataclasses import field as dataclass_field
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Literal, cast
@@ -79,6 +80,8 @@ class ExternalTastingEnrichmentOutcome:
     profile_available: bool = False
     catalog_status: CatalogEnrichmentStatus = "not_proposed"
     issue: ExternalTastingEnrichmentIssue = ""
+    # The AI's own estimate for this wine, kept even when it has no shared identity to live on.
+    ai_dimensions: dict[str, float] = dataclass_field(default_factory=dict)
 
 
 def propose_wishlist_catalog_entry(
@@ -114,6 +117,7 @@ def enrich_external_tasting_sensory_profile(
     *,
     raise_configuration_errors: bool = False,
     research_catalog: bool = False,
+    prefer_ai: bool = False,
 ) -> ExternalTastingEnrichmentOutcome:
     """Enrich a personally recorded tasting, using verified AI research when needed."""
     if not settings.wine_sensory_ai_enabled:
@@ -338,13 +342,14 @@ def enrich_external_tasting_sensory_profile(
             model=response.model or settings.openai_economy_model,
             provider_source=provider_source,
             usage=response.usage,
+            dimensions=dimensions,
         )
         nonlocal total_cost
         total_cost += charged_cost(response)
         return dimensions, str(response_details["model"])
 
     try:
-        if not research_catalog:
+        if not research_catalog and not prefer_ai:
             profile = generate_wine_sensory_profile(
                 db,
                 tasting,
@@ -359,6 +364,7 @@ def enrich_external_tasting_sensory_profile(
             allow_ai=True,
             ai_generate=ai_generate,
             modified_by_user_id=context.user.id,
+            prefer_ai=prefer_ai,
         )
     except HTTPException as exc:
         if raise_configuration_errors and exc.status_code in {
@@ -379,7 +385,8 @@ def enrich_external_tasting_sensory_profile(
             catalog_status=catalog_status,
             issue="processing_error",
         )
-    if profile is not None and profile.source == "ai" and response_details:
+    # Every billed estimate is audited, also one for a wine without a vintage (no shared profile).
+    if response_details:
         record_ai_audit(
             db,
             context,
@@ -406,6 +413,7 @@ def enrich_external_tasting_sensory_profile(
         issue = "profile_generation_failed"
     return ExternalTastingEnrichmentOutcome(
         estimated_cost_usd=total_cost,
+        ai_dimensions=cast(dict[str, float], response_details.get("dimensions") or {}),
         profile_available=profile_available,
         catalog_status=catalog_status,
         issue=issue,
@@ -808,9 +816,13 @@ def wishlist_taste_match_preview(
         appellation=payload.appellation.strip(),
     )
     match = calculate_wishlist_taste_match(db, context.user.id, candidate)
-    if match["unavailable_reason"] != "missing_wine_profile":
+    if match["wine_specific"] or match["unavailable_reason"] in {
+        "missing_user_profile",
+        "missing_both_profiles",
+    }:
         return TasteMatchResponse(**match)
-    # Vinaris builds the missing profile itself: verified facts, then the shared sensory profile.
+    # Typical profiles of the appellation or type are not this wine: Vinaris estimates the wine
+    # itself, after verified facts, and stores it as the shared profile when it has a vintage.
     # A transient tasting carries the wine through the same billed pipeline; it is never saved.
     probe = ExternalWineTasting(
         id=uuid.uuid4(),
@@ -823,12 +835,14 @@ def wishlist_taste_match_preview(
         region=candidate.region,
         appellation=candidate.appellation,
     )
-    outcome = enrich_external_tasting_sensory_profile(db, context, probe)
+    outcome = enrich_external_tasting_sensory_profile(db, context, probe, prefer_ai=True)
     for field in ("vintage", "type", "region", "appellation"):
         setattr(candidate, field, getattr(probe, field))
     db.commit()
     return TasteMatchResponse(
-        **calculate_wishlist_taste_match(db, context.user.id, candidate),
+        **calculate_wishlist_taste_match(
+            db, context.user.id, candidate, estimated_dimensions=outcome.ai_dimensions
+        ),
         estimated_cost_usd=outcome.estimated_cost_usd,
     )
 

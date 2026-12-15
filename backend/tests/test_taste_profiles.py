@@ -2425,7 +2425,8 @@ def test_declared_taste_outranks_the_computed_dimensions_in_the_sommelier_contex
     assert context["how_to_use"].startswith("declared are the levels")
 
 
-def test_will_i_like_it_builds_the_missing_wine_profile(monkeypatch) -> None:
+@pytest.mark.parametrize("vintage", ["2019", ""])
+def test_will_i_like_it_estimates_this_wine_with_ai(monkeypatch, vintage) -> None:
     from app.schemas.wishlist import WishlistTasteMatchPreview
     from app.services.openai_client import OpenAIResponse, TokenUsage
 
@@ -2452,10 +2453,9 @@ def test_will_i_like_it_builds_the_missing_wine_profile(monkeypatch) -> None:
     db.commit()
     monkeypatch.setattr(wishlist_routes.settings, "wine_sensory_ai_enabled", True)
     calls = []
-
-    def fake_create_ai_response(*_args, **kwargs):
-        calls.append(kwargs["json_schema"]["name"])
-        metadata = {
+    replies = {
+        # The type alone would give a typical red: Vinaris must still ask for this wine.
+        "wine_sensory_metadata": {
             "vintage": "",
             "type": "Red",
             "region": "Veneto",
@@ -2463,13 +2463,29 @@ def test_will_i_like_it_builds_the_missing_wine_profile(monkeypatch) -> None:
             "grapes": [],
             "source_url": "https://producer.example/kairos",
             "source_title": "Kairos",
-        }
+        },
+        "wine_sensory_profile": {
+            "body": 0.6,
+            "acidity": 0.6,
+            "tannin": 0.6,
+            "sweetness": 0.1,
+            "aromatic_intensity": 0.7,
+            "fruit": 0.6,
+            "wood": 0.4,
+            "spice": 0.5,
+            "minerality": 0.3,
+        },
+    }
+
+    def fake_create_ai_response(*_args, **kwargs):
+        name = kwargs["json_schema"]["name"]
+        calls.append(name)
         return (
             OpenAIResponse(
-                text=json.dumps(metadata),
+                text=json.dumps(replies[name]),
                 usage=TokenUsage(),
                 web_sources=({"url": "https://producer.example/kairos"},),
-                charged_cost_usd=Decimal("0.0123"),
+                charged_cost_usd=Decimal("0.01"),
             ),
             "platform",
         )
@@ -2477,14 +2493,21 @@ def test_will_i_like_it_builds_the_missing_wine_profile(monkeypatch) -> None:
     monkeypatch.setattr(ai_routes, "create_ai_response", fake_create_ai_response)
     monkeypatch.setattr(ai_routes, "record_ai_audit", lambda *_a, **_kw: None)
     monkeypatch.setattr(ai_routes, "get_or_create_user_ai_settings", lambda *_a: None)
+    context = SimpleNamespace(user=user, household=household)
+    payload = WishlistTasteMatchPreview(name="Kairos", producer="Zyme", vintage=vintage)
 
-    match = wishlist_routes.wishlist_taste_match_preview(
-        WishlistTasteMatchPreview(name="Kairos", producer="Zyme", vintage="2019"),
-        db,
-        SimpleNamespace(user=user, household=household),
-    )
+    match = wishlist_routes.wishlist_taste_match_preview(payload, db, context)
 
-    assert calls == ["wine_sensory_metadata"]
-    assert match.score is not None
-    assert match.estimated_cost_usd == Decimal("0.0123")
-    assert db.scalar(select(WineSensoryProfile.generation_status)) == "available"
+    assert calls == ["wine_sensory_metadata", "wine_sensory_profile"]
+    assert match.score is not None and match.score > 0.8
+    assert match.estimated_cost_usd == Decimal("0.02")
+    stored = db.scalar(select(WineSensoryProfile.source))
+    if vintage:
+        # Saved as this wine's shared profile: the next scan costs nothing.
+        assert stored == "ai"
+        calls.clear()
+        again = wishlist_routes.wishlist_taste_match_preview(payload, db, context)
+        assert calls == [] and again.estimated_cost_usd == 0
+        assert again.score == match.score
+    else:
+        assert stored is None

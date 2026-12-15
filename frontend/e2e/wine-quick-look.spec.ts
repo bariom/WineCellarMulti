@@ -9,7 +9,7 @@ const recognition = {
 };
 
 /** Answers the label scan, the affinity and the quick look; keeps the AI request's body. */
-async function mockQuickLook(page: Page, match: object = { score: 0.8, confidence: 0.6, matching_traits: ["body", "tannin"], conflicting_traits: [], estimated_cost_usd: "0.0123" }) {
+async function mockQuickLook(page: Page, match: object = { score: 0.75, confidence: 0.6, matching_traits: ["body", "tannin"], conflicting_traits: [], estimated_cost_usd: "0.0123" }) {
   await page.evaluate(([scan, match]) => {
     const original = window.fetch;
     window.fetch = async (input, init) => {
@@ -100,7 +100,8 @@ test("will I like it: scan a label from home, explain it on request, then add it
   });
 
   await expect(scanner.getByRole("heading", { name: "Barolo Cannubi" })).toBeVisible();
-  await expect(scanner.getByText("5/6")).toBeVisible();
+  await expect(scanner.getByText("4.5/6")).toBeVisible();
+  await expect(scanner.locator(".wishlist-live-affinity i.half")).toHaveCount(1);
   await expect(scanner.getByText("Nebbiolo 100%")).toBeVisible();
   await expect(scanner.getByText(/Profilo sensoriale AI · \$0.0123/)).toBeVisible();
   await scanner.getByRole("button", { name: "Spiegami questo vino" }).click();

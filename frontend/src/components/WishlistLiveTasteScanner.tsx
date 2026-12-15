@@ -5,6 +5,7 @@ import { AppIcon } from "./AppIcon";
 import { photoPreview } from "../utils/photoPreview";
 import "./WishlistLiveTasteScanner.css";
 import { localizeRegion, localizeCountry } from "../domain/places";
+import { heartClass, heartsFromScore } from "../domain/tasteHearts";
 
 export type WishlistLiveTasteScan = {
   recognition: WineImageRecognitionResult;
@@ -307,7 +308,7 @@ export function WishlistLiveTasteScanner({
   const profileCost = Number(scan?.match?.estimated_cost_usd || 0);
   const hearts = scan?.match?.score === null || scan?.match?.score === undefined
     ? 0
-    : Math.min(6, Math.max(1, Math.round(scan.match.score * 6)));
+    : heartsFromScore(scan.match.score);
 
   return <>
     {startToken === undefined ? <button type="button" className="wishlist-live-scan-launch" disabled={disabled} onClick={() => void startCamera()}>
@@ -333,13 +334,15 @@ export function WishlistLiveTasteScanner({
               <h3>{italian ? "Dal catalogo · dati generali del vino" : "From the catalog · general wine information"}</h3>
               <dl><div><dt>{italian ? "Uve" : "Grapes"}</dt><dd>{catalog.grapes_text}</dd></div></dl>
             </section> : null}
-            {hearts ? <div className="wishlist-live-affinity" aria-label={`${hearts}/6`}><div>{Array.from({ length: 6 }, (_, index) => <i key={index} className={index < hearts ? "filled" : ""}>♥</i>)}</div><span><small>{scan.match && scan.match.confidence < .3 ? (italian ? "Affinità iniziale" : "Early affinity") : (italian ? "Affinità personale" : "Personal affinity")}</small><strong>{hearts}/6</strong></span></div> : <div className="wishlist-live-affinity-unavailable"><strong>{italian ? "Affinità non ancora disponibile" : "Affinity not available yet"}</strong><small>{italian ? "Puoi comunque continuare e aggiungere questo vino alla wishlist." : "You can still continue and add this wine to your wishlist."}</small></div>}
+            {hearts ? <div className="wishlist-live-affinity" aria-label={`${hearts}/6`}><div>{Array.from({ length: 6 }, (_, index) => <i key={index} className={heartClass(hearts, index)}>♥</i>)}</div><span><small>{scan.match && scan.match.confidence < .3 ? (italian ? "Affinità iniziale" : "Early affinity") : (italian ? "Affinità personale" : "Personal affinity")}</small><strong>{hearts}/6</strong></span></div> : <div className="wishlist-live-affinity-unavailable"><strong>{italian ? "Affinità non ancora disponibile" : "Affinity not available yet"}</strong><small>{italian ? "Puoi comunque continuare e aggiungere questo vino alla wishlist." : "You can still continue and add this wine to your wishlist."}</small></div>}
             {scan.match?.matching_traits.length ? <small>{italian ? "In sintonia" : "In tune"}: {scan.match.matching_traits.map((trait) => traitLabel(trait, locale)).join(", ")}</small> : null}
             {!hearts && scan ? <p className="wishlist-live-affinity-explanation">{affinityExplanation(scan, italian)}</p> : null}
             {!hearts && onOpenTasteProfile && TASTE_GAP_REASONS.includes(scan?.match?.unavailable_reason || "") ? <button type="button" className="secondary compact wishlist-live-taste-link" onClick={() => { close(); onOpenTasteProfile(); }}>{italian ? "Dicci cosa cerchi in un vino" : "Tell us what you look for in a wine"}</button> : null}
             {canConfirm ? renderDetails?.(recognized, catalog?.grapes_text || "") : null}
             <small className="wishlist-live-ai-cost">{italian ? "Riconoscimento AI" : "AI identification"} · ${Number(recognized.estimated_cost_usd || 0).toFixed(4)}<span>{italian ? "Identifica il vino dalla foto. L’affinità richiede anche i profili sensoriali." : "Identifies the wine from the photo. Affinity also requires sensory profiles."}</span></small>
-            {profileCost > 0 ? <small className="wishlist-live-ai-cost">{italian ? "Profilo sensoriale AI" : "AI sensory profile"} · ${profileCost.toFixed(4)}<span>{italian ? "Vinaris ha cercato il vino e ne ha costruito il profilo; resterà nel catalogo per i prossimi confronti." : "Vinaris looked the wine up and built its profile; it stays in the catalog for future comparisons."}</span></small> : null}
+            {profileCost > 0 ? <small className="wishlist-live-ai-cost">{italian ? "Profilo sensoriale AI" : "AI sensory profile"} · ${profileCost.toFixed(4)}<span>{recognized.vintage
+                ? (italian ? "Vinaris ha stimato con l’AI il profilo di questo vino; resterà nel catalogo per i prossimi confronti." : "Vinaris estimated this wine’s profile with AI; it stays in the catalog for future comparisons.")
+                : (italian ? "Vinaris ha stimato con l’AI il profilo di questo vino. Senza annata non può salvarlo: lo stimerà di nuovo al prossimo scatto." : "Vinaris estimated this wine’s profile with AI. Without a vintage it cannot keep it: the next scan estimates it again.")}</span></small> : null}
           </article> : null}
         </div>
         <footer className={`${phase}${renderActions ? " has-actions" : ""}`}>

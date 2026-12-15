@@ -28,6 +28,7 @@ import { LabelAgingRow, MaturityCheck, emptyMaturityCheck, maturityProposal, sav
 import "./WishlistWineProfile.css";
 import { highFetchPriority } from "../utils/fetchPriority";
 import { localizeRegion, localizeCountry } from "../domain/places";
+import { heartClass, heartsFromScore } from "../domain/tasteHearts";
 const WineLotsSection = lazy(() => import("./WineLotsSection"));
 const PurchaseDocuments = lazy(() => import("./PurchaseDocuments"));
 const TimeSeriesChart = lazy(() => import("./TimeSeriesChart"));
@@ -1064,11 +1065,11 @@ export function tastingArchiveItemToWine(item: TastingArchiveApiItem): Wine {
 }
 
 function TasteHeartScale({ score, confidence, locale, compact = false, className = "" }: { score: number; confidence: number; locale: Locale; compact?: boolean; className?: string }) {
-  const hearts = Math.min(6, Math.max(1, Math.round(score * 6)));
+  const hearts = heartsFromScore(score);
   const provisional = confidence < 0.3;
   const label = locale === "it" ? `${provisional ? "Affinità iniziale" : "Affinità personale"}: ${hearts} su 6` : `${provisional ? "Early affinity" : "Personal affinity"}: ${hearts} out of 6`;
   return <span className={`taste-heart-rating${provisional ? " provisional" : ""}${compact ? " compact" : ""}${className ? ` ${className}` : ""}`} aria-label={label} title={label}>
-    {Array.from({ length: 6 }, (_, index) => <span key={index} className={index < hearts ? "filled" : ""} aria-hidden="true">♥</span>)}
+    {Array.from({ length: 6 }, (_, index) => <span key={index} className={heartClass(hearts, index)} aria-hidden="true">♥</span>)}
   </span>;
 }
 

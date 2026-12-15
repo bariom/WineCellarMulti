@@ -12290,6 +12290,13 @@ button.stat-card:hover {
   color: #b83f62;
 }
 
+.taste-heart-rating .half {
+  background: linear-gradient(90deg, #b83f62 50%, color-mix(in srgb, var(--text-muted) 32%, transparent) 50%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 .tasting-history-entry {
   display: grid;
   gap: 8px;
