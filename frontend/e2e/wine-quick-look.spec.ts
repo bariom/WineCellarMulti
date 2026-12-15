@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { memberships, mockApi, session, wine } from "./fixtures/app";
+import { answerAppDialog, memberships, mockApi, session, wine } from "./fixtures/app";
 
 const recognition = {
   recognition_id: "scan-1", status: "recognized", producer: "Brezza", estate: "", wine_name: "Barolo Cannubi", cuvee: "",
@@ -25,6 +25,26 @@ async function mockQuickLook(page: Page, match: object = { score: 0.8, confidenc
     };
   }, [recognition, match] as const);
 }
+
+test("will I like it: with no ratings and no stated taste, the questions come before the camera", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page, [], true, memberships, [wine], { ...session, can_use_label_recognition: true });
+  await page.goto("/");
+  await page.evaluate(() => {
+    const original = window.fetch;
+    window.fetch = async (input, init) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes("/taste-profile/me/declared")) return Response.json({ answers: {}, updated_at: null });
+      if (url.endsWith("/taste-profile/me")) return Response.json({ profiles: [], evidence: {} });
+      return original(input, init);
+    };
+  });
+  await page.getByRole("button", { name: /Mi piacerà\?/ }).click();
+  expect(await answerAppDialog(page)).toContain("Cosa cerchi in un vino");
+  await expect(page.getByRole("dialog", { name: "Scansiona etichetta" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Cosa cerchi in un vino" })).toBeInViewport();
+  await expect(page.getByRole("radio", { name: "Quanto corpo cerchi in un vino? 1/5" })).toBeVisible();
+});
 
 const LABEL = {
   name: "label.svg",

@@ -1807,6 +1807,23 @@ export function App() {
     applyWineImageCandidate(recognized, target);
   }
 
+  // "Will I like it?" means nothing until Vinaris knows the user's taste: send them to the questions first.
+  async function openQuickLook() {
+    const known = await Promise.all([
+      api<import("./types").TasteDeclaration>("/api/v1/taste-profile/me/declared"),
+      api<import("./types").TasteProfileCollection>("/api/v1/taste-profile/me"),
+    ]).then(([declared, collection]) => Object.keys(declared.answers ?? {}).length > 0
+      || collection.profiles.some((profile) => Object.values(profile.dimensions ?? {}).some((value) => value.confidence > 0)))
+      .catch(() => true);
+    if (known) { setQuickLookToken(Date.now()); return; }
+    const message = locale === "it"
+      ? "Per dirti se un vino ti piacerà, Vinaris deve conoscere il tuo gusto: non hai ancora valutato vini né risposto a “Cosa cerchi in un vino”. Vuoi rispondere ora alle sei domande?"
+      : "To tell you whether you will like a wine, Vinaris needs to know your taste: you have not rated any wines or answered “What you look for in a wine” yet. Answer the six questions now?";
+    if (!await confirmDialog(message)) return;
+    setFocusDeclaredTaste(true);
+    openFeature("taste");
+  }
+
   async function explainQuickLook(recognized: WineImageRecognitionResult) {
     const model = await requestAiModelAdvice(t("aiNotes"), "economy", aiSettings?.ai_notes_model || aiSettingsDraft.ai_notes_model);
     // null is a cancel; an empty model leaves the choice to the user's settings on the server.
@@ -10099,7 +10116,7 @@ export function App() {
           setAssistantVoiceStart(Date.now());
           leaveHelpFor("assistant"); setWineFormOpen(false); setWishlistFormOpen(false); setSelectedWineId(null); clearFilters("assistant");
         }} /></Suspense> : null}
-        {authenticated && activeView === "home" && !isRestaurant && canRecognizeBottlePhoto && !offlineMode ? <Suspense fallback={null}><HomeQuickLook locale={locale} onOpen={() => setQuickLookToken(Date.now())} /></Suspense> : null}
+        {authenticated && activeView === "home" && !isRestaurant && canRecognizeBottlePhoto && !offlineMode ? <Suspense fallback={null}><HomeQuickLook locale={locale} onOpen={() => void openQuickLook()} /></Suspense> : null}
       </header>
       ) : null}
 
@@ -10327,7 +10344,7 @@ export function App() {
               }, 0);
             } : undefined}
             onWishlist={() => { setAddWineChooserOpen(false); openView("wishlist"); startAddWishlistItem(); }}
-            onQuickLook={canRecognizeBottlePhoto && !offlineMode ? () => { setAddWineChooserOpen(false); setQuickLookToken(Date.now()); } : undefined}
+            onQuickLook={canRecognizeBottlePhoto && !offlineMode ? () => { setAddWineChooserOpen(false); void openQuickLook(); } : undefined}
             onReceipt={() => { setAddWineChooserOpen(false); setPurchaseImportOpen(true); }}
           /></Suspense> : null}
           {quickLookToken && canRecognizeBottlePhoto ? <Suspense fallback={null}><WishlistLiveTasteScanner
