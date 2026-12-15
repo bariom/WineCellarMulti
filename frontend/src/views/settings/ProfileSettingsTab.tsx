@@ -145,7 +145,8 @@ export default function ProfileSettingsTab({
   }, [subscriptionFocusPending, onSubscriptionFocused]);
   const it = locale === "it";
   return (
-    <>
+    <div className="settings-profile">
+      <div className="settings-profile-column">
       <section className="settings-card settings-card-compact">
         <div className="settings-card-heading">
           <div>
@@ -239,6 +240,8 @@ export default function ProfileSettingsTab({
           {session ? <Suspense fallback={null}><MarketPreferences session={session} locale={locale} disabled={saving || offlineMode} onSave={setSession} onNotice={setNotice} onError={setError} onSetup={() => setOnboardingMode("open")} budget={{ value: dailyWineBudgetDraft, onChange: setDailyWineBudgetDraft, saving, onSave: saveDailyWineBudget }} /></Suspense> : null}
         </div>
       </section>
+      </div>
+      <div className="settings-profile-column">
       <section ref={subscriptionSectionRef} className="settings-card settings-card-compact settings-subscription-card" aria-labelledby="subscription-settings-title">
         <div className="settings-card-heading">
           <div>
@@ -248,9 +251,9 @@ export default function ProfileSettingsTab({
           {billingStatus?.valid_until ? <strong>{formatDisplayDate(billingStatus.valid_until)}</strong> : null}
         </div>
         {session?.is_ambassador ? <AmbassadorCard until={session.ambassador_until || ""} credit={billingStatus?.ambassador_ai_credit_balance_usd || 0} locale={locale} /> : null}
-        {billingStatus?.has_active_entitlement ? (
+        {billingStatus?.has_active_entitlement && !session?.is_ambassador ? (
           <p className="empty-state">{billingStatus.valid_until ? `${t("membershipValidity")}: ${it ? "fino al" : "until"} ${formatDisplayDate(billingStatus.valid_until)}` : (it ? "Abbonamento attivo" : "Subscription active")}</p>
-        ) : freeTierAtLabelLimit ? (
+        ) : billingStatus?.has_active_entitlement ? null : freeTierAtLabelLimit ? (
           <aside className="free-tier-limit-notice" role="status">
             <strong>{locale === "it" ? "Hai raggiunto il limite del piano gratuito" : "You reached the free-plan limit"}</strong>
             <span>{locale === "it" ? `Hai ${freeTierLabelCount} di ${freeTierLabelLimit} etichette attive. Acquista un abbonamento per aggiungerne altre.` : `You have ${freeTierLabelCount} of ${freeTierLabelLimit} active labels. Purchase a subscription to add more.`}</span>
@@ -277,7 +280,7 @@ export default function ProfileSettingsTab({
               <small>{it ? "Si consuma quando usi le funzioni AI: riconoscimento etichette, sommelier, ricerche." : "Used up as you use AI features: label recognition, sommelier, research."}</small>
             </div>
           ) : null}
-        <div className="inline-form">
+        <div className="inline-form settings-subscription-actions">
           <button type="button" className="secondary" onClick={() => startCheckout("monthly")} disabled={saving}>
             {t("buyMonthly")}
           </button>
@@ -390,6 +393,7 @@ export default function ProfileSettingsTab({
           </button>
         </div>
       </section>
+      </div>
       <section className="settings-card settings-card-wide account-danger-zone">
         <div className="settings-card-heading">
           <div>
@@ -436,6 +440,6 @@ export default function ProfileSettingsTab({
           </button>
         </div>
       </section>
-    </>
+    </div>
   );
 }

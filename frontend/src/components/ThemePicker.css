@@ -58,6 +58,11 @@
   transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
 }
 
+/* Form rules (.settings-card label span, .inline-form label span) would hide the name on the selected pill. */
+.theme-picker .theme-picker-base-option > span {
+  color: inherit;
+}
+
 .theme-picker-base-option.is-selected {
   color: var(--primary-contrast);
   background: var(--primary);
