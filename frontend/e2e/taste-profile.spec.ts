@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { answerAppDialog } from "./fixtures/app";
 
-test("taste preferences use an individual scale and expandable wine styles", async ({ page }) => {
+test("taste preferences use an individual scale and expandable wine styles", async ({ page }, testInfo) => {
   await page.route("**/taste-profile-test", route => route.fulfill({
     contentType: "text/html",
     body: `<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div id="root"></div><script type="module">
@@ -93,16 +93,30 @@ test("taste preferences use an individual scale and expandable wine styles", asy
   }
   await page.setViewportSize({ width: 390, height: 844 });
   const declared = page.getByLabel("Cosa cerchi in un vino");
+  // Right under the portrait, as a compact summary once answered.
+  await expect(page.locator(".taste-profile-premium-hero + .taste-profile-declared")).toHaveCount(1);
+  await expect(declared.getByLabel("Quanto corpo cerchi in un vino? 4/5")).toBeVisible();
+  await expect(declared.getByText("1 preferenze su 6 · valgono più dei voti", { exact: true })).toBeVisible();
+  await expect(declared.getByRole("radio")).toHaveCount(0);
+  await declared.getByRole("button", { name: "Modifica", exact: true }).click();
   await expect(declared.getByText("1 preferenze su 6 indicate.", { exact: true })).toBeVisible();
   await expect(declared.getByRole("radio", { name: "Quanto corpo cerchi in un vino? 4/5" })).toHaveAttribute("aria-checked", "true");
   const saveDeclared = declared.getByRole("button", { name: "Salva preferenze", exact: true });
   await expect(saveDeclared).toBeDisabled();
   await declared.getByRole("radio", { name: "Quanta dolcezza? 1/5" }).click();
   await expect(declared.getByText("2 preferenze su 6 indicate.", { exact: true })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("declared-editing.png"), fullPage: true });
   await saveDeclared.click();
   await expect(declared.getByText("Preferenze salvate: il sommelier ne terrà conto da subito.", { exact: true })).toBeVisible();
   expect(declaredPuts).toEqual([{ body: 4, acidity: null, tannin: null, sweetness: 1, wood: null, aromatic_intensity: null }]);
-  await expect(saveDeclared).toBeDisabled();
+  await expect(declared.getByLabel("Quanta dolcezza? 1/5")).toBeVisible();
+  for (const width of [360, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await declared.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath(`declared-summary-${width}.png`) });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByText("Come Vinaris ha costruito questo profilo", { exact: true }).click();
   await page.getByRole("button", { name: "Mostra confronto", exact: true }).click();
   const diagnostics = page.getByLabel("Diagnostica algoritmo gusto");

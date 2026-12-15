@@ -118,13 +118,13 @@ function SensorySignatureBars({
   </div>;
 }
 
-const DECLARED_QUESTIONS: { dimension: string; it: [string, string, string]; en: [string, string, string] }[] = [
-  { dimension: "body", it: ["Quanto corpo cerchi in un vino?", "Leggero", "Corposo"], en: ["How much body do you look for in a wine?", "Light", "Full-bodied"] },
-  { dimension: "acidity", it: ["Quanta freschezza (acidità)?", "Morbido", "Molto fresco"], en: ["How much freshness (acidity)?", "Soft", "Very fresh"] },
-  { dimension: "tannin", it: ["Quanti tannini nei rossi?", "Setosi", "Decisi"], en: ["How much tannin in reds?", "Silky", "Firm"] },
-  { dimension: "sweetness", it: ["Quanta dolcezza?", "Secco", "Dolce"], en: ["How much sweetness?", "Dry", "Sweet"] },
-  { dimension: "wood", it: ["Quanto legno (barrique)?", "Nessuno", "Marcato"], en: ["How much oak?", "None", "Pronounced"] },
-  { dimension: "aromatic_intensity", it: ["Quanto intenso al naso?", "Delicato", "Esplosivo"], en: ["How intense on the nose?", "Delicate", "Explosive"] },
+const DECLARED_QUESTIONS: { dimension: string; short: [string, string]; it: [string, string, string]; en: [string, string, string] }[] = [
+  { dimension: "body", short: ["Corpo", "Body"], it: ["Quanto corpo cerchi in un vino?", "Leggero", "Corposo"], en: ["How much body do you look for in a wine?", "Light", "Full-bodied"] },
+  { dimension: "acidity", short: ["Freschezza", "Freshness"], it: ["Quanta freschezza (acidità)?", "Morbido", "Molto fresco"], en: ["How much freshness (acidity)?", "Soft", "Very fresh"] },
+  { dimension: "tannin", short: ["Tannini", "Tannin"], it: ["Quanti tannini nei rossi?", "Setosi", "Decisi"], en: ["How much tannin in reds?", "Silky", "Firm"] },
+  { dimension: "sweetness", short: ["Dolcezza", "Sweetness"], it: ["Quanta dolcezza?", "Secco", "Dolce"], en: ["How much sweetness?", "Dry", "Sweet"] },
+  { dimension: "wood", short: ["Legno", "Oak"], it: ["Quanto legno (barrique)?", "Nessuno", "Marcato"], en: ["How much oak?", "None", "Pronounced"] },
+  { dimension: "aromatic_intensity", short: ["Intensità", "Intensity"], it: ["Quanto intenso al naso?", "Delicato", "Esplosivo"], en: ["How intense on the nose?", "Delicate", "Explosive"] },
 ];
 
 function DeclaredTaste({ locale, onFocused }: { locale: Locale; onFocused?: () => void }) {
@@ -133,6 +133,7 @@ function DeclaredTaste({ locale, onFocused }: { locale: Locale; onFocused?: () =
   const [saved, setSaved] = useState<Record<string, number> | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [editing, setEditing] = useState(false);
   useEffect(() => {
     api<TasteDeclaration>("/api/v1/taste-profile/me/declared")
       .then((result) => { setAnswers(result.answers ?? {}); setSaved(result.answers ?? {}); })
@@ -143,6 +144,7 @@ function DeclaredTaste({ locale, onFocused }: { locale: Locale; onFocused?: () =
   // Brought here from "Will I like it?": show the questions once they are loaded.
   useEffect(() => {
     if (!loaded || !onFocused) return;
+    setEditing(true);
     sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     onFocused();
   }, [loaded, onFocused]);
@@ -156,6 +158,7 @@ function DeclaredTaste({ locale, onFocused }: { locale: Locale; onFocused?: () =
       const result = await api<TasteDeclaration>("/api/v1/taste-profile/me/declared", { method: "PUT", body: JSON.stringify({ answers: payload }) });
       setAnswers(result.answers);
       setSaved(result.answers);
+      setEditing(false);
       setMessage(italian ? "Preferenze salvate: il sommelier ne terrà conto da subito." : "Preferences saved: the sommelier will use them from now on.");
     } catch {
       setMessage(italian ? "Salvataggio non riuscito, riprova." : "Could not save, please try again.");
@@ -163,13 +166,30 @@ function DeclaredTaste({ locale, onFocused }: { locale: Locale; onFocused?: () =
       setSaving(false);
     }
   };
-  return <section ref={sectionRef} className="taste-profile-declared" aria-labelledby="taste-declared-heading">
+  if (!loaded) return null;
+  const savedCount = Object.keys(saved).length;
+  // Once answered, a compact summary keeps the portrait close to the rest of the profile.
+  const open = editing || !savedCount;
+  return <section ref={sectionRef} className={`taste-profile-declared${open ? "" : " is-summary"}`} aria-labelledby="taste-declared-heading">
     <div className="taste-profile-section-heading">
       <span>{italian ? "Con parole tue" : "In your own words"}</span>
       <h3 id="taste-declared-heading">{italian ? "Cosa cerchi in un vino" : "What you look for in a wine"}</h3>
-      <p>{italian ? "Sei domande: quello che dichiari qui vale più di ciò che Vinaris deduce dai voti, e il sommelier lo usa subito. Lascia vuoto ciò su cui non hai una preferenza." : "Six questions: what you state here outranks what Vinaris infers from your ratings, and the sommelier uses it right away. Leave blank what you have no preference about."}</p>
+      {open ? <p>{italian ? "Sei domande: quello che dichiari qui vale più di ciò che Vinaris deduce dai voti, e il sommelier lo usa subito. Lascia vuoto ciò su cui non hai una preferenza." : "Six questions: what you state here outranks what Vinaris infers from your ratings, and the sommelier uses it right away. Leave blank what you have no preference about."}</p> : null}
     </div>
-    <div className="taste-profile-declared-questions">
+    {open ? null : <div className="taste-profile-declared-summary">
+      <ul>{DECLARED_QUESTIONS.filter(({ dimension }) => saved[dimension]).map(({ dimension, short, it, en }) => {
+        const [question] = italian ? it : en;
+        return <li key={dimension} aria-label={`${question} ${saved[dimension]}/5`}>
+          <span>{italian ? short[0] : short[1]}</span>
+          <i aria-hidden="true">{[1, 2, 3, 4, 5].map((level) => <b key={level} className={level <= saved[dimension] ? "is-on" : ""} />)}</i>
+        </li>;
+      })}</ul>
+      <div className="taste-profile-maintenance">
+        <small>{message || (italian ? `${savedCount} preferenze su 6 · valgono più dei voti` : `${savedCount} of 6 preferences · they outrank your ratings`)}</small>
+        <button type="button" className="secondary compact" onClick={() => { setMessage(""); setEditing(true); }}>{italian ? "Modifica" : "Edit"}</button>
+      </div>
+    </div>}
+    {open ? <><div className="taste-profile-declared-questions">
       {DECLARED_QUESTIONS.map(({ dimension, it, en }) => {
         const [question, low, high] = italian ? it : en;
         const current = answers[dimension];
@@ -196,8 +216,9 @@ function DeclaredTaste({ locale, onFocused }: { locale: Locale; onFocused?: () =
     </div>
     <div className="taste-profile-maintenance">
       <small>{message || (answered ? (italian ? `${answered} preferenze su 6 indicate.` : `${answered} of 6 preferences stated.`) : (italian ? "Nessuna preferenza indicata." : "No preference stated yet."))}</small>
+      {savedCount ? <button type="button" className="secondary compact" disabled={saving} onClick={() => { setAnswers(saved); setEditing(false); }}>{italian ? "Annulla" : "Cancel"}</button> : null}
       <button type="button" className="primary compact" disabled={saving || !dirty} onClick={() => void save()}>{saving ? (italian ? "Salvataggio…" : "Saving…") : (italian ? "Salva preferenze" : "Save preferences")}</button>
-    </div>
+    </div></> : null}
   </section>;
 }
 
@@ -438,6 +459,7 @@ export function TasteProfilePanel({ locale, variant = "settings", wines, isAppAd
     } finally { setEnrichingExternalTastings(false); }
   }
 
+  const declaredTaste = <DeclaredTaste locale={locale} onFocused={onDeclaredFocused} />;
   return <section className={insight ? "dashboard-card taste-profile-panel taste-profile-panel--insight" : "settings-card settings-card-wide taste-profile-panel"}>
     <div className={`${insight ? "card-heading" : "settings-card-heading"} taste-profile-page-heading`}>
       <div><span>{italian ? "Approfondimento personale" : "Personal insight"}</span>{insight ? <h2>{italian ? "Il mio gusto" : "My Taste"}</h2> : <h3>{italian ? "Il mio gusto" : "My Taste"}</h3>}</div>
@@ -446,7 +468,10 @@ export function TasteProfilePanel({ locale, variant = "settings", wines, isAppAd
     {externalTastingsMissingProfile ? <div className="taste-profile-legacy taste-profile-external-enrichment"><div><strong>{italian ? `Abbiamo trovato ${externalTastingsMissingProfile} degustazioni senza profilo sensoriale` : `We found ${externalTastingsMissingProfile} tastings without a sensory profile`}</strong><span>{italian ? "L’AI cerca prima dati verificabili sul vino, poi genera acidità, corpo, tannini e intensità aromatica per rendere più precisi il tuo gusto e le affinità dei consigli." : "AI first researches verifiable wine data, then generates acidity, body, tannin, and aromatic intensity to refine your taste profile and recommendation affinity."}</span><small>{italian ? "Useremo il modello economy e la tua chiave o i tuoi crediti AI. Il costo effettivo viene mostrato al termine." : "The economy model uses your configured key or AI credits. The final cost is shown afterwards."}</small>{externalTastingsMissingProfileItems.length ? <ul className="taste-profile-external-tasting-list">{externalTastingsMissingProfileItems.map((tasting) => { const label = [tasting.producer, tasting.name, tasting.vintage].filter(Boolean).join(" · "); return <li key={tasting.id}><div><strong>{label}</strong><small>{[tasting.type, tasting.appellation, tasting.region].filter(Boolean).join(" · ") || (italian ? "Identità da completare con la ricerca AI" : "Identity to complete with AI research")}</small></div><button type="button" className="secondary compact taste-profile-dismiss" disabled={dismissingExternalTastings || enrichingExternalTastings} aria-label={italian ? `Ignora ${label}` : `Ignore ${label}`} title={italian ? "Non proporla più: per questo vino non si trovano dati" : "Stop proposing it: no data can be found for this wine"} onClick={() => void dismissExternalTastings(tasting.id)}>{italian ? "Ignora" : "Ignore"}</button></li>; })}</ul> : null}</div><div className="taste-profile-external-actions"><button type="button" className="secondary compact" disabled={enrichingExternalTastings || dismissingExternalTastings} onClick={() => void enrichHistoricalExternalTastings()}>{enrichingExternalTastings ? (italian ? "Analisi in corso…" : "Analysing…") : italian ? `Completa ${externalTastingsMissingProfile} degustazioni con AI` : `Complete ${externalTastingsMissingProfile} tastings with AI`}</button><button type="button" className="secondary compact taste-profile-dismiss" disabled={enrichingExternalTastings || dismissingExternalTastings} onClick={() => void dismissExternalTastings()}>{italian ? "Non chiedere più" : "Don’t ask again"}</button></div></div> : null}
     {claimMessage ? <p className="taste-profile-claim-message" role="status">{claimMessage}</p> : null}
     {externalEnrichmentMessage ? <p className="taste-profile-claim-message" role="status">{externalEnrichmentMessage}</p> : null}
-    {loading ? <p className="empty-state">{italian ? "Caricamento profilo…" : "Loading taste profile…"}</p> : !overall || overall.sample_count === 0 ? <p className="empty-state">{italian ? "Valuta alcuni vini degustati per iniziare a costruire il tuo profilo." : "Rate a few wines you have tasted to start building your profile."}</p> : <>
+    {loading ? <p className="empty-state">{italian ? "Caricamento profilo…" : "Loading taste profile…"}</p> : !overall || overall.sample_count === 0 ? <>
+      <p className="empty-state">{italian ? "Valuta alcuni vini degustati per iniziare a costruire il tuo profilo, o intanto raccontaci cosa cerchi in un vino." : "Rate a few wines you have tasted to start building your profile, or meanwhile tell us what you look for in a wine."}</p>
+      {declaredTaste}
+    </> : <>
       <section className="taste-profile-premium-hero" aria-label={italian ? "Ritratto del gusto" : "Taste portrait"}>
         <div className="taste-profile-hero-copy">
           <span>{italian ? "La firma che emerge" : "The signature emerging"}</span>
@@ -474,6 +499,8 @@ export function TasteProfilePanel({ locale, variant = "settings", wines, isAppAd
           </div>
         </div>
       </section>
+
+      {declaredTaste}
 
       {categoryProfiles.length ? <section className="taste-profile-categories" aria-labelledby="taste-category-heading">
         <div className="taste-profile-section-heading">
@@ -562,8 +589,6 @@ export function TasteProfilePanel({ locale, variant = "settings", wines, isAppAd
         </div>
         <TasteOrigins profile={overall} wines={wines} locale={locale} onOpenWine={onOpenWine} />
       </section> : null}
-
-      <DeclaredTaste locale={locale} onFocused={onDeclaredFocused} />
 
       <details className="taste-profile-method">
         <summary>{italian ? "Come Vinaris ha costruito questo profilo" : "How Vinaris built this profile"}</summary>

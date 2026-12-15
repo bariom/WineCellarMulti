@@ -27097,6 +27097,51 @@ body,
   border-top: 1px solid color-mix(in srgb, var(--border) 58%, transparent);
 }
 
+.taste-profile-declared-summary {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+}
+
+.taste-profile-declared-summary ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.taste-profile-declared-summary li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.taste-profile-declared-summary li i {
+  display: flex;
+  flex: none;
+  gap: 3px;
+}
+
+.taste-profile-declared-summary li b {
+  width: 12px;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 18%, var(--border));
+}
+
+.taste-profile-declared-summary li b.is-on {
+  background: var(--accent);
+}
+
 .taste-profile-declared-questions {
   display: grid;
   gap: 14px;
