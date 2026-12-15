@@ -5,7 +5,7 @@ import { AppIcon } from "./AppIcon";
 import { photoPreview } from "../utils/photoPreview";
 import "./WishlistLiveTasteScanner.css";
 import { localizeRegion, localizeCountry } from "../domain/places";
-import { heartClass, heartsFromScore } from "../domain/tasteHearts";
+import { heartClass, heartsFromScore, tasteBasisNote } from "../domain/tasteHearts";
 
 export type WishlistLiveTasteScan = {
   recognition: WineImageRecognitionResult;
@@ -336,6 +336,7 @@ export function WishlistLiveTasteScanner({
             </section> : null}
             {hearts ? <div className="wishlist-live-affinity" aria-label={`${hearts}/6`}><div>{Array.from({ length: 6 }, (_, index) => <i key={index} className={heartClass(hearts, index)}>♥</i>)}</div><span><small>{scan.match && scan.match.confidence < .3 ? (italian ? "Affinità iniziale" : "Early affinity") : (italian ? "Affinità personale" : "Personal affinity")}</small><strong>{hearts}/6</strong></span></div> : <div className="wishlist-live-affinity-unavailable"><strong>{italian ? "Affinità non ancora disponibile" : "Affinity not available yet"}</strong><small>{italian ? "Puoi comunque continuare e aggiungere questo vino alla wishlist." : "You can still continue and add this wine to your wishlist."}</small></div>}
             {scan.match?.matching_traits.length ? <small>{italian ? "In sintonia" : "In tune"}: {scan.match.matching_traits.map((trait) => traitLabel(trait, locale)).join(", ")}</small> : null}
+            {hearts && tasteBasisNote(scan?.match, italian) ? <small>{tasteBasisNote(scan?.match, italian)}</small> : null}
             {!hearts && scan ? <p className="wishlist-live-affinity-explanation">{affinityExplanation(scan, italian)}</p> : null}
             {!hearts && onOpenTasteProfile && TASTE_GAP_REASONS.includes(scan?.match?.unavailable_reason || "") ? <button type="button" className="secondary compact wishlist-live-taste-link" onClick={() => { close(); onOpenTasteProfile(); }}>{italian ? "Dicci cosa cerchi in un vino" : "Tell us what you look for in a wine"}</button> : null}
             {canConfirm ? renderDetails?.(recognized, catalog?.grapes_text || "") : null}

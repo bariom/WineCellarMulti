@@ -1916,7 +1916,7 @@ export type TasteProfileAlgorithmDiagnostics = {
   categories: TasteProfileAlgorithmCategory[];
   validation: {
     status: "ready" | "insufficient";
-    method: "leave_one_experience_out";
+    method: "leave_one_wine_out" | "leave_one_experience_out";
     tested_experiences: number;
     positive_experiences: number;
     negative_experiences: number;
@@ -1926,6 +1926,9 @@ export type TasteProfileAlgorithmDiagnostics = {
     candidate_ranking_auc?: number | null;
     /** Expected rating from the most similar rated wines: what "Will I like it?" uses. */
     neighbour_ranking_auc?: number | null;
+    /** Mean distance in stars from the real rating, against always guessing the usual rating. */
+    neighbour_star_error?: number | null;
+    usual_rating_star_error?: number | null;
     winner: "v2" | "candidate" | "tie" | "insufficient";
   };
 };
@@ -1943,6 +1946,10 @@ export type TasteMatch = {
   estimated_cost_usd?: string;
   /** The wine's own sensory profile was compared, not the typical one of its appellation or type. */
   wine_specific?: boolean;
+  /** What the score rests on; star-based ones carry expected_rating and similar_wines. */
+  basis?: "" | "taste_profile" | "similar_wines" | "own_rating" | "stated_taste" | "usual_rating";
+  expected_rating?: number | null;
+  similar_wines?: number;
 };
 
 export type TasteMatchBatchResponse = { matches: Record<string, TasteMatch> };

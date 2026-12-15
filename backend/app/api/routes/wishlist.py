@@ -1,4 +1,5 @@
 import json
+import logging
 import uuid
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
@@ -55,6 +56,8 @@ from app.services.tasting_photos import (
     memory_photo_url,
     process_memory_photo,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/wishlist")
 
@@ -372,13 +375,16 @@ def enrich_external_tasting_sensory_profile(
             status.HTTP_503_SERVICE_UNAVAILABLE,
         }:
             raise
+        logger.warning("Sensory enrichment refused with HTTP %s", exc.status_code)
         # Recording a real tasting must never fail because one enrichment fails.
         return ExternalTastingEnrichmentOutcome(
             estimated_cost_usd=total_cost,
             catalog_status=catalog_status,
             issue="processing_error",
         )
-    except Exception:
+    except Exception as exc:
+        # The class only: messages can carry prompts or wine data.
+        logger.warning("Sensory enrichment failed: %s", type(exc).__name__)
         # Recording a real tasting must never fail because credits, a provider, or AI are unavailable.
         return ExternalTastingEnrichmentOutcome(
             estimated_cost_usd=total_cost,
@@ -872,6 +878,10 @@ def wishlist_taste_match_preview(
     )
     try:
         outcome = enrich_external_tasting_sensory_profile(db, context, probe, prefer_ai=True)
+        if not outcome.profile_available:
+            # The estimate failed: the wine keeps at least its typical profile, marked as
+            # such and unvalidated, so the next scan asks again and an admin can replace it.
+            generate_wine_sensory_profile(db, probe, modified_by_user_id=context.user.id)
         db.commit()
     except Exception:
         # The typical-profile affinity is still an answer; never fail the scan for the upgrade.

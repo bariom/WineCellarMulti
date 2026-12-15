@@ -28,7 +28,7 @@ import { LabelAgingRow, MaturityCheck, emptyMaturityCheck, maturityProposal, sav
 import "./WishlistWineProfile.css";
 import { highFetchPriority } from "../utils/fetchPriority";
 import { localizeRegion, localizeCountry } from "../domain/places";
-import { heartClass, heartsFromScore } from "../domain/tasteHearts";
+import { heartClass, heartsFromScore, tasteBasisNote } from "../domain/tasteHearts";
 const WineLotsSection = lazy(() => import("./WineLotsSection"));
 const PurchaseDocuments = lazy(() => import("./PurchaseDocuments"));
 const TimeSeriesChart = lazy(() => import("./TimeSeriesChart"));
@@ -1172,7 +1172,7 @@ function TasteNote({ wineId, locale }: { wineId: string; locale: Locale }) {
       <div><span>{italian ? "Nota di gusto" : "Taste note"}</span><strong>{italian ? `${score}% in sintonia con i tuoi gusti` : `${score}% aligned with your taste`}</strong></div>
       <i aria-hidden="true">✦</i>
     </div>
-    {match.matching_traits.length ? <p>{italian ? "In sintonia: " : "Aligned traits: "}{match.matching_traits.map((trait) => tasteTraitLabel(trait, locale)).join(", ")}.</p> : <p>{italian ? "Questo vino è compatibile con il tuo profilo personale." : "This wine is compatible with your personal profile."}</p>}
+    {match.matching_traits.length ? <p>{italian ? "In sintonia: " : "Aligned traits: "}{match.matching_traits.map((trait) => tasteTraitLabel(trait, locale)).join(", ")}.</p> : <p>{tasteBasisNote(match, italian) || (italian ? "Questo vino è compatibile con il tuo profilo personale." : "This wine is compatible with your personal profile.")}</p>}
     {match.conflicting_traits.length ? <small>{italian ? "Da esplorare: " : "To explore: "}{match.conflicting_traits.map((trait) => tasteTraitLabel(trait, locale)).join(", ")}.</small> : null}
   </aside>;
 }
@@ -2106,7 +2106,7 @@ export function WishlistDetail({
         <div>
           <span>{locale === "it" ? "IL TUO GUSTO" : "YOUR TASTE"}</span>
           <h3>{tasteMatch.score === null ? (locale === "it" ? "Affinità non ancora stimabile" : "Affinity cannot be estimated yet") : (locale === "it" ? "Compatibilità personale" : "Personal compatibility")}</h3>
-          {tasteMatch.score === null ? <p>{locale === "it" ? "Servono più dati sul tuo profilo o sul carattere di questo vino. Puoi comunque tenerlo in wishlist e tornare qui dopo nuove degustazioni." : "More information is needed about your profile or this wine. You can keep it in your wishlist and check again after new tastings."}</p> : <><TasteHeartScale score={tasteMatch.score} confidence={tasteMatch.confidence} locale={locale} /><p>{locale === "it" ? `Stima basata sul tuo profilo gusto (${tasteMatch.confidence < .3 ? "ancora in formazione" : "consolidato"}) e sui dati sensoriali disponibili.` : `Estimate based on your ${tasteMatch.confidence < .3 ? "emerging" : "established"} taste profile and available sensory data.`}</p>{tasteMatch.matching_traits.length ? <small>{locale === "it" ? `In sintonia: ${tasteMatch.matching_traits.map((trait) => tasteTraitLabel(trait, locale)).join(", ")}.` : `In tune: ${tasteMatch.matching_traits.map((trait) => tasteTraitLabel(trait, locale)).join(", ")}.`}</small> : null}{tasteMatch.conflicting_traits.length ? <small>{locale === "it" ? `Da valutare: ${tasteMatch.conflicting_traits.map((trait) => tasteTraitLabel(trait, locale)).join(", ")}.` : `Worth considering: ${tasteMatch.conflicting_traits.map((trait) => tasteTraitLabel(trait, locale)).join(", ")}.`}</small> : null}</>}
+          {tasteMatch.score === null ? <p>{locale === "it" ? "Servono più dati sul tuo profilo o sul carattere di questo vino. Puoi comunque tenerlo in wishlist e tornare qui dopo nuove degustazioni." : "More information is needed about your profile or this wine. You can keep it in your wishlist and check again after new tastings."}</p> : <><TasteHeartScale score={tasteMatch.score} confidence={tasteMatch.confidence} locale={locale} /><p>{tasteBasisNote(tasteMatch, locale === "it") || (locale === "it" ? `Stima basata sul tuo profilo gusto (${tasteMatch.confidence < .3 ? "ancora in formazione" : "consolidato"}) e sui dati sensoriali disponibili.` : `Estimate based on your ${tasteMatch.confidence < .3 ? "emerging" : "established"} taste profile and available sensory data.`)}</p>{tasteMatch.matching_traits.length ? <small>{locale === "it" ? `In sintonia: ${tasteMatch.matching_traits.map((trait) => tasteTraitLabel(trait, locale)).join(", ")}.` : `In tune: ${tasteMatch.matching_traits.map((trait) => tasteTraitLabel(trait, locale)).join(", ")}.`}</small> : null}{tasteMatch.conflicting_traits.length ? <small>{locale === "it" ? `Da valutare: ${tasteMatch.conflicting_traits.map((trait) => tasteTraitLabel(trait, locale)).join(", ")}.` : `Worth considering: ${tasteMatch.conflicting_traits.map((trait) => tasteTraitLabel(trait, locale)).join(", ")}.`}</small> : null}</>}
         </div>
         <button type="button" className="secondary compact" disabled={tasteMatchLoading} onClick={() => void checkTasteCompatibility()}>{locale === "it" ? "Aggiorna" : "Refresh"}</button>
       </section> : null}

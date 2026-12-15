@@ -102,7 +102,9 @@ class TasteProfileAlgorithmCategory(BaseModel):
 
 class TasteProfileAlgorithmValidation(BaseModel):
     status: Literal["ready", "insufficient"]
-    method: Literal["leave_one_experience_out"] = "leave_one_experience_out"
+    # Whole wines are held out; the older value is still read from saved profiles,
+    # where "experiences" below counted single tastings.
+    method: Literal["leave_one_wine_out", "leave_one_experience_out"] = "leave_one_wine_out"
     tested_experiences: int = 0
     positive_experiences: int = 0
     negative_experiences: int = 0
@@ -113,6 +115,10 @@ class TasteProfileAlgorithmValidation(BaseModel):
     candidate_ranking_auc: float | None = None
     # The same measure for the expected rating from similar rated wines.
     neighbour_ranking_auc: float | None = None
+    # Mean distance in stars from the real rating: similar wines, and the naive guess
+    # "always the user's usual rating" they have to beat.
+    neighbour_star_error: float | None = None
+    usual_rating_star_error: float | None = None
     winner: Literal["v2", "candidate", "tie", "insufficient"] = "insufficient"
 
 
@@ -189,6 +195,14 @@ class TasteMatchResponse(BaseModel):
     estimated_cost_usd: Decimal = Decimal("0")
     # The wine side is this wine's own profile, not the typical one of its appellation or type.
     wine_specific: bool = False
+    # What the score rests on: "taste_profile" (closeness to the taste profile),
+    # "similar_wines" (the user's ratings of similar wines), "own_rating" (they rated this
+    # wine), "stated_taste" or "usual_rating" (no rated wine is alike: a cautious guess).
+    basis: str = ""
+    # The stars (1..6) the user would likely give, when the score is star-based.
+    expected_rating: float | None = None
+    # Rated wines really alike this one behind a star-based score.
+    similar_wines: int = 0
 
 
 class TasteMatchBatchRequest(BaseModel):

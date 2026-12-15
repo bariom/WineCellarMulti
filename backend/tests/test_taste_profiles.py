@@ -801,7 +801,8 @@ def test_taste_matches_batch_uses_fixed_query_count() -> None:
 
     assert set(matches) == {wine.id for wine in wines}
     assert all(match["score"] is not None for match in matches.values())
-    assert query_count == 5
+    # Identities, profiles, taste profiles, tastings, ratings, stated taste.
+    assert query_count == 6
 
 
 def test_taste_match_batch_route_omits_hidden_and_other_household_wines() -> None:
@@ -2197,7 +2198,7 @@ def test_admin_baselines_filters_and_historical_batch_endpoint() -> None:
         }
         assert diagnostics.json()["validation"] == {
             "status": "insufficient",
-            "method": "leave_one_experience_out",
+            "method": "leave_one_wine_out",
             "tested_experiences": 0,
             "positive_experiences": 0,
             "negative_experiences": 0,
@@ -2206,6 +2207,8 @@ def test_admin_baselines_filters_and_historical_batch_endpoint() -> None:
             "v2_ranking_auc": None,
             "candidate_ranking_auc": None,
             "neighbour_ranking_auc": None,
+            "neighbour_star_error": None,
+            "usual_rating_star_error": None,
             "winner": "insufficient",
         }
         with Session() as db:
@@ -2558,6 +2561,53 @@ def test_will_i_like_it_falls_back_to_the_typical_profile_when_research_fails(mo
     assert match.score is not None
     assert match.estimated_cost_usd == 0
     assert not match.wine_specific
+
+
+def test_will_i_like_it_keeps_a_typical_profile_when_the_ai_estimate_fails(monkeypatch):
+    from app.schemas.wishlist import WishlistTasteMatchPreview
+
+    db = Session()
+    household = Household(name="Home")
+    user = User(email="will-i-like-no-ai@example.test", display_name="Scan", password_hash="x")
+    db.add_all([household, user])
+    db.flush()
+    db.add(
+        UserTasteProfile(
+            user_id=user.id,
+            household_id=household.id,
+            category="global",
+            dimensions={
+                key: {"preference": 0.6, "confidence": 0.8}
+                for key in ("body", "acidity", "tannin", "fruit")
+            },
+            attributes={},
+            confidence=0.8,
+            sample_count=10,
+            calculation_version=2,
+        )
+    )
+    db.commit()
+    monkeypatch.setattr(wishlist_routes.settings, "wine_sensory_ai_enabled", True)
+
+    def provider_down(*_args, **_kwargs):
+        raise RuntimeError("provider down")
+
+    monkeypatch.setattr(ai_routes, "create_ai_response", provider_down)
+    monkeypatch.setattr(ai_routes, "get_or_create_user_ai_settings", lambda *_a: None)
+
+    match = wishlist_routes.wishlist_taste_match_preview(
+        WishlistTasteMatchPreview(
+            name="Verdicchio", producer="Marotti Campi", vintage="2021", type="White"
+        ),
+        db,
+        SimpleNamespace(user=user, household=household),
+    )
+
+    assert match.score is not None and not match.wine_specific
+    # The wine is not left as a bare identity: its typical profile is saved, unvalidated.
+    stored = db.scalar(select(WineSensoryProfile))
+    assert stored is not None and stored.generation_status == "available"
+    assert stored.source != "ai" and not stored.validated
 
 
 CRISP = {"body": 0.3, "acidity": 0.9, "tannin": 0.1, "sweetness": 0.1, "fruit": 0.5, "wood": 0.1}
