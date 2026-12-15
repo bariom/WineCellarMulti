@@ -111,6 +111,8 @@ class TasteProfileAlgorithmValidation(BaseModel):
     # Probability that a liked experience ranks above a disliked one (0.5 = chance).
     v2_ranking_auc: float | None = None
     candidate_ranking_auc: float | None = None
+    # The same measure for the expected rating from similar rated wines.
+    neighbour_ranking_auc: float | None = None
     winner: Literal["v2", "candidate", "tie", "insufficient"] = "insufficient"
 
 

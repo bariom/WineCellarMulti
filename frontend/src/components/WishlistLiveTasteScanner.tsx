@@ -340,9 +340,9 @@ export function WishlistLiveTasteScanner({
             {!hearts && onOpenTasteProfile && TASTE_GAP_REASONS.includes(scan?.match?.unavailable_reason || "") ? <button type="button" className="secondary compact wishlist-live-taste-link" onClick={() => { close(); onOpenTasteProfile(); }}>{italian ? "Dicci cosa cerchi in un vino" : "Tell us what you look for in a wine"}</button> : null}
             {canConfirm ? renderDetails?.(recognized, catalog?.grapes_text || "") : null}
             <small className="wishlist-live-ai-cost">{italian ? "Riconoscimento AI" : "AI identification"} · ${Number(recognized.estimated_cost_usd || 0).toFixed(4)}<span>{italian ? "Identifica il vino dalla foto. L’affinità richiede anche i profili sensoriali." : "Identifies the wine from the photo. Affinity also requires sensory profiles."}</span></small>
-            {profileCost > 0 ? <small className="wishlist-live-ai-cost">{italian ? "Profilo sensoriale AI" : "AI sensory profile"} · ${profileCost.toFixed(4)}<span>{recognized.vintage
+            {profileCost > 0 ? <small className="wishlist-live-ai-cost">{italian ? "Profilo sensoriale AI" : "AI sensory profile"} · ${profileCost.toFixed(4)}<span>{recognized.vintage && (recognized.producer || recognized.estate)
                 ? (italian ? "Vinaris ha stimato con l’AI il profilo di questo vino; resterà nel catalogo per i prossimi confronti." : "Vinaris estimated this wine’s profile with AI; it stays in the catalog for future comparisons.")
-                : (italian ? "Vinaris ha stimato con l’AI il profilo di questo vino. Senza annata non può salvarlo: lo stimerà di nuovo al prossimo scatto." : "Vinaris estimated this wine’s profile with AI. Without a vintage it cannot keep it: the next scan estimates it again.")}</span></small> : null}
+                : (italian ? "Vinaris ha stimato con l’AI il profilo di questo vino. Senza produttore e annata non può salvarlo: lo stimerà di nuovo al prossimo scatto." : "Vinaris estimated this wine’s profile with AI. Without producer and vintage it cannot keep it: the next scan estimates it again.")}</span></small> : null}
           </article> : null}
         </div>
         <footer className={`${phase}${renderActions ? " has-actions" : ""}`}>

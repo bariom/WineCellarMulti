@@ -570,11 +570,20 @@ def ranking_auc(scores: list[float], signals: list[float]) -> float | None:
     return wins / (len(positives) * len(negatives))
 
 
-def validate_taste_profile_algorithms(
-    db: Session, *, household_id: UUID, user_id: UUID
-) -> dict[str, object]:
-    """Compare V2 and the V4 candidate against held-out experiences without changing either profile."""
-    observations: list[tuple[Experience, dict[str, float]]] = []
+# A rated experience with the wine's reliable traits and its shared identity.
+RatedExperience = tuple[Experience, dict[str, float], UUID]
+
+# Mean per-trait gap at which a rated wine still counts about a third as similar (e^-1).
+NEIGHBOUR_BANDWIDTH = 0.15
+# Similar-wine evidence that weighs as much as the user's usual rating.
+NEIGHBOUR_PRIOR_WEIGHT = 1.0
+# Rated wines with a profile needed before similar wines replace the taste profile.
+NEIGHBOUR_MIN_EXPERIENCES = 3
+
+
+def rated_experiences(db: Session, *, household_id: UUID, user_id: UUID) -> list[RatedExperience]:
+    """Every rated experience of the user whose wine has a usable sensory profile."""
+    observations: list[RatedExperience] = []
 
     def append_observation(
         rating: float, enjoyment: str, weight: float, sensory_profile: WineSensoryProfile | None
@@ -589,7 +598,9 @@ def validate_taste_profile_algorithms(
         if len(dimensions) < 3:
             return
         confidence = float(sensory_profile.confidence)
-        observations.append(((rating, enjoyment, weight, 0.0, confidence), dimensions))
+        observations.append(
+            ((rating, enjoyment, weight, 0.0, confidence), dimensions, sensory_profile.identity_id)
+        )
 
     tasting_rows = db.execute(
         select(WineTastingEntry, WineSensoryProfile)
@@ -640,6 +651,52 @@ def validate_taste_profile_algorithms(
     for tasting, sensory_profile in external_rows:
         append_observation(float(tasting.rating), tasting.enjoyment, 1.0, sensory_profile)
 
+    return observations
+
+
+def experienced_rating(experience: Experience) -> float:
+    """The stars an experience stands for; enjoyment nudges them, or stands in for them."""
+    rating, enjoyment, _, _, _ = experience
+    nudge = {"positive": 0.5, "negative": -0.5}.get(enjoyment, 0.0)
+    if rating <= 0:
+        return NEUTRAL_RATING + 3 * nudge
+    return max(1.0, min(6.0, rating + nudge))
+
+
+def neighbour_rating(
+    observations: list[RatedExperience], dimensions: dict[str, float], prior_rating: float
+) -> tuple[float, float]:
+    """The stars the user would likely give: their ratings of similar wines, the closest first.
+
+    Returns the expected rating (1..6) and how much similar-wine evidence backs it.
+    """
+    evidence = 0.0
+    weighted = 0.0
+    for experience, rated, _identity in observations:
+        common = [key for key in dimensions if key in rated]
+        if len(common) < 3:
+            continue
+        gap = sum(abs(dimensions[key] - rated[key]) for key in common) / len(common)
+        weight = exp(-((gap / NEIGHBOUR_BANDWIDTH) ** 2)) * experience[2] * experience[4]
+        evidence += weight
+        weighted += weight * experienced_rating(experience)
+    rating = (NEIGHBOUR_PRIOR_WEIGHT * prior_rating + weighted) / (
+        NEIGHBOUR_PRIOR_WEIGHT + evidence
+    )
+    return rating, evidence
+
+
+def neighbour_confidence(evidence: float) -> float:
+    return round(1 - exp(-evidence), 4)
+
+
+def validate_taste_profile_algorithms(
+    db: Session, *, household_id: UUID, user_id: UUID
+) -> dict[str, object]:
+    """Compare V2, the V4 candidate and similar rated wines against held-out experiences."""
+    rated = rated_experiences(db, household_id=household_id, user_id=user_id)
+    observations = [(experience, dimensions) for experience, dimensions, _ in rated]
+
     def prediction(targets: dict[str, float], held_out: dict[str, float]) -> float | None:
         common = [dimension for dimension in held_out if dimension in targets]
         if len(common) < 3:
@@ -652,6 +709,7 @@ def validate_taste_profile_algorithms(
     candidate_errors: list[float] = []
     v2_scores: list[float] = []
     candidate_scores: list[float] = []
+    neighbour_scores: list[float] = []
     tested_signals: list[float] = []
     for held_out_index, (held_out, held_out_dimensions) in enumerate(observations):
         training = [
@@ -685,6 +743,10 @@ def validate_taste_profile_algorithms(
         )
         v2_scores.append(v2_prediction)
         candidate_scores.append(candidate_prediction)
+        # Stricter than the profiles: other tastings of the same wine are left out too.
+        held_out_identity = rated[held_out_index][2]
+        neighbours = [item for item in rated if item[2] != held_out_identity]
+        neighbour_scores.append(neighbour_rating(neighbours, held_out_dimensions, neutral)[0])
         tested_signals.append(held_out_signal)
 
     positive_count = sum(signal > 0 for signal in tested_signals)
@@ -700,6 +762,7 @@ def validate_taste_profile_algorithms(
             "candidate_mean_absolute_error": None,
             "v2_ranking_auc": None,
             "candidate_ranking_auc": None,
+            "neighbour_ranking_auc": None,
             "winner": "insufficient",
         }
     v2_mae = sum(v2_errors) / len(v2_errors)
@@ -709,6 +772,7 @@ def validate_taste_profile_algorithms(
     candidate_ranking = ranking_auc(candidate_scores, tested_signals)
     v2_auc = 0.5 if v2_ranking is None else v2_ranking
     candidate_auc = 0.5 if candidate_ranking is None else candidate_ranking
+    neighbour_ranking = ranking_auc(neighbour_scores, tested_signals)
     # The verdict follows the ranking: telling liked wines from disliked ones is
     # what recommendations need. The mean error is kept as a calibration hint.
     difference = candidate_auc - v2_auc
@@ -722,6 +786,7 @@ def validate_taste_profile_algorithms(
         "candidate_mean_absolute_error": round(candidate_mae, 4),
         "v2_ranking_auc": round(v2_auc, 4),
         "candidate_ranking_auc": round(candidate_auc, 4),
+        "neighbour_ranking_auc": round(0.5 if neighbour_ranking is None else neighbour_ranking, 4),
         "winner": winner,
     }
 
@@ -1317,7 +1382,11 @@ def calculate_wishlist_taste_match(
     """Estimate fit for a saved wine without adding it to the user's cellar or history.
 
     wine_specific tells whether the wine side describes this wine (AI, sources or an admin)
-    rather than the typical profile of its appellation, grapes, region or type."""
+    rather than the typical profile of its appellation, grapes, region or type.
+
+    Once the user has rated a few wines, the score is the rating they would likely give
+    (score x 6 = stars), learnt from their ratings of the most similar wines; the taste
+    profile still names the traits in tune or in conflict."""
     parts = identity_parts(item)
     identity = (
         db.scalar(
@@ -1340,6 +1409,22 @@ def calculate_wishlist_taste_match(
         wine_specific = bool(sensory.source == "ai" or sensory.validated or sensory.provenance)
     else:
         dimensions, _source, sensory_confidence = infer_sensory_profile(db, item)
+
+    rated = (
+        rated_experiences(db, household_id=item.household_id, user_id=user_id) if dimensions else []
+    )
+
+    def finish(result: dict) -> dict:
+        if len(rated) < NEIGHBOUR_MIN_EXPERIENCES:
+            return result
+        prior = personal_neutral_rating([experience[0] for experience, _, _ in rated])
+        expected, evidence = neighbour_rating(rated, dimensions, prior)
+        result.pop("unavailable_reason", None)
+        return {
+            **result,
+            "score": round(expected / 6, 4),
+            "confidence": round(min(neighbour_confidence(evidence), sensory_confidence), 4),
+        }
 
     target_category = _category(item)
     profile = db.scalar(
@@ -1390,7 +1475,7 @@ def calculate_wishlist_taste_match(
             if not has_preferences
             else "missing_wine_profile"
         )
-        return {
+        result = {
             "score": None,
             "confidence": 0.0,
             "matching_traits": [],
@@ -1398,6 +1483,7 @@ def calculate_wishlist_taste_match(
             "unavailable_reason": reason,
             "wine_specific": wine_specific,
         }
+        return finish(result) if dimensions else result
 
     compared = [
         (key, wine_value, *preferences[key])
@@ -1406,14 +1492,16 @@ def calculate_wishlist_taste_match(
     ]
     confidence = min(sensory_confidence, profile_confidence) * min(1.0, len(compared) / 4)
     if len(compared) < 3 or confidence <= 0:
-        return {
-            "score": None,
-            "confidence": round(confidence, 4),
-            "unavailable_reason": "insufficient_comparison",
-            "wine_specific": wine_specific,
-            "matching_traits": [],
-            "conflicting_traits": [],
-        }
+        return finish(
+            {
+                "score": None,
+                "confidence": round(confidence, 4),
+                "unavailable_reason": "insufficient_comparison",
+                "wine_specific": wine_specific,
+                "matching_traits": [],
+                "conflicting_traits": [],
+            }
+        )
     closeness = [
         (key, trait_closeness(wine_value, preference))
         for key, wine_value, preference, _strength in compared
@@ -1428,23 +1516,25 @@ def calculate_wishlist_taste_match(
         * strength[key]
         for key, _ in closeness
     }
-    return {
-        "wine_specific": wine_specific,
-        "score": round(
-            sum(value * weights[key] for key, value in closeness) / sum(weights.values()), 4
-        ),
-        "confidence": round(confidence, 4),
-        "matching_traits": [
-            key.replace("_", " ")
-            for key, value in sorted(closeness, key=lambda item: item[1], reverse=True)[:3]
-            if value >= 0.65
-        ],
-        "conflicting_traits": [
-            key.replace("_", " ")
-            for key, value in sorted(closeness, key=lambda item: item[1])[:2]
-            if value < 0.45
-        ],
-    }
+    return finish(
+        {
+            "wine_specific": wine_specific,
+            "score": round(
+                sum(value * weights[key] for key, value in closeness) / sum(weights.values()), 4
+            ),
+            "confidence": round(confidence, 4),
+            "matching_traits": [
+                key.replace("_", " ")
+                for key, value in sorted(closeness, key=lambda item: item[1], reverse=True)[:3]
+                if value >= 0.65
+            ],
+            "conflicting_traits": [
+                key.replace("_", " ")
+                for key, value in sorted(closeness, key=lambda item: item[1])[:2]
+                if value < 0.45
+            ],
+        }
+    )
 
 
 def confidence_level(confidence: float, *, tasting_count: int) -> str:

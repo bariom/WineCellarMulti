@@ -1924,6 +1924,8 @@ export type TasteProfileAlgorithmDiagnostics = {
     candidate_mean_absolute_error: number | null;
     v2_ranking_auc?: number | null;
     candidate_ranking_auc?: number | null;
+    /** Expected rating from the most similar rated wines: what "Will I like it?" uses. */
+    neighbour_ranking_auc?: number | null;
     winner: "v2" | "candidate" | "tie" | "insufficient";
   };
 };

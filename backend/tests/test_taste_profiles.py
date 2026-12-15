@@ -895,7 +895,9 @@ def test_wishlist_taste_match_uses_shared_sensory_profile_without_creating_stock
     weighted = calculate_wishlist_taste_match(db, user.id, wishlist_item)
     assert weighted["score"] is not None
     assert "spice" not in weighted["matching_traits"]
+    # Rated wines alone now give an affinity: without them and a profile there is none.
     db.query(UserTasteProfile).filter(UserTasteProfile.user_id == user.id).delete()
+    db.query(WineTastingEntry).delete()
     db.flush()
     unavailable = calculate_wishlist_taste_match(db, user.id, wishlist_item)
     assert unavailable["score"] is None
@@ -2203,6 +2205,7 @@ def test_admin_baselines_filters_and_historical_batch_endpoint() -> None:
             "candidate_mean_absolute_error": None,
             "v2_ranking_auc": None,
             "candidate_ranking_auc": None,
+            "neighbour_ranking_auc": None,
             "winner": "insufficient",
         }
         with Session() as db:
@@ -2553,3 +2556,92 @@ def test_will_i_like_it_falls_back_to_the_typical_profile_when_research_fails(mo
 
     assert match.score is not None
     assert match.estimated_cost_usd == 0
+
+
+CRISP = {"body": 0.3, "acidity": 0.9, "tannin": 0.1, "sweetness": 0.1, "fruit": 0.5, "wood": 0.1}
+RICH = {"body": 0.9, "acidity": 0.3, "tannin": 0.8, "sweetness": 0.3, "fruit": 0.8, "wood": 0.8}
+
+
+def _rated_wine(db, user, household, name: str, style: dict, rating: int, shift: float = 0):
+    wine = make_wine(db, household, name=name, wine_type="White" if style is CRISP else "Red")
+    db.add(
+        WineSensoryProfile(
+            identity_id=wine.shared_identity_id,
+            dimensions={key: min(1.0, value + shift) for key, value in style.items()},
+            confidence=0.7,
+            generation_status="available",
+        )
+    )
+    add_tasting(db, user, household, wine, rating)
+
+
+def _rated_cellar(db, user, household, *, crisp_rating: int, rich_rating: int) -> None:
+    """Three crisp and three rich wines with sensory profiles, rated by the user."""
+    for index in range(3):
+        _rated_wine(db, user, household, f"Crisp {index}", CRISP, crisp_rating, index * 0.02)
+        _rated_wine(db, user, household, f"Rich {index}", RICH, rich_rating, index * 0.02)
+    db.commit()
+    rebuild_user_taste_profile(db, household_id=household.id, user_id=user.id)
+
+
+def _candidate(db, household, user, name: str, dimensions: dict[str, float]) -> WishlistItem:
+    wishlist_list = WishlistList(household_id=household.id, created_by_user_id=user.id, name=name)
+    db.add(wishlist_list)
+    db.flush()
+    item = WishlistItem(
+        household_id=household.id,
+        wishlist_list_id=wishlist_list.id,
+        name=name,
+        producer="Elsewhere",
+        vintage="2022",
+    )
+    db.add(item)
+    identity = resolve_shared_identity(db, item, create=True)
+    db.add(
+        WineSensoryProfile(
+            identity_id=identity.id,
+            dimensions=dimensions,
+            confidence=0.65,
+            source="ai",
+            generation_status="available",
+        )
+    )
+    db.commit()
+    return item
+
+
+@pytest.mark.parametrize(("crisp_rating", "rich_rating"), [(6, 2), (2, 6)])
+def test_affinity_follows_the_ratings_of_similar_wines(crisp_rating, rich_rating) -> None:
+    db = Session()
+    household = Household(name="Home")
+    user = User(email=f"similar-{crisp_rating}@example.test", display_name="N", password_hash="x")
+    db.add_all([household, user])
+    db.flush()
+    _rated_cellar(db, user, household, crisp_rating=crisp_rating, rich_rating=rich_rating)
+    crisp = _candidate(db, household, user, "New crisp", {**CRISP, "acidity": 0.85})
+    rich = _candidate(db, household, user, "New rich", {**RICH, "wood": 0.75})
+
+    crisp_stars = calculate_wishlist_taste_match(db, user.id, crisp)["score"] * 6
+    rich_stars = calculate_wishlist_taste_match(db, user.id, rich)["score"] * 6
+
+    # The stars the user gave to wines like it, not a middling average of every trait.
+    assert crisp_stars == pytest.approx(crisp_rating, abs=0.8)
+    assert rich_stars == pytest.approx(rich_rating, abs=0.8)
+
+
+def test_validation_measures_similar_wines_without_the_same_wine() -> None:
+    db = Session()
+    household = Household(name="Home")
+    user = User(email="similar-validation@example.test", display_name="N", password_hash="x")
+    db.add_all([household, user])
+    db.flush()
+    _rated_cellar(db, user, household, crisp_rating=6, rich_rating=2)
+    # Two more crisp wines, so enough experiences are held out on each side.
+    for index in range(3, 5):
+        _rated_wine(db, user, household, f"Crisp {index}", CRISP, 6)
+    db.commit()
+
+    validation = validate_taste_profile_algorithms(db, household_id=household.id, user_id=user.id)
+
+    assert validation["status"] == "ready"
+    assert validation["neighbour_ranking_auc"] == 1.0

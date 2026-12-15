@@ -37,7 +37,7 @@ test("taste preferences use an individual scale and expandable wine styles", asy
     mode: "shadow",
     active_version: 2,
     candidate_version: 4,
-    validation: { status: "ready", method: "leave_one_experience_out", tested_experiences: 12, positive_experiences: 8, negative_experiences: 4, v2_mean_absolute_error: .24, candidate_mean_absolute_error: .17, v2_ranking_auc: .6, candidate_ranking_auc: .71, winner: "candidate" },
+    validation: { status: "ready", method: "leave_one_experience_out", tested_experiences: 12, positive_experiences: 8, negative_experiences: 4, v2_mean_absolute_error: .24, candidate_mean_absolute_error: .17, v2_ranking_auc: .6, candidate_ranking_auc: .71, neighbour_ranking_auc: .83, winner: "candidate" },
     categories: [{
       category: "global",
       sample_count: 16,
@@ -126,6 +126,9 @@ test("taste preferences use an individual scale and expandable wine styles", asy
   await expect(diagnostics.getByText("Affinità V4", { exact: true })).toBeVisible();
   await expect(diagnostics.getByText("Distinzione V4", { exact: true })).toBeVisible();
   await expect(diagnostics.getByText("71%", { exact: true })).toBeVisible();
+  await expect(diagnostics.getByText("Distinzione vini simili", { exact: true })).toBeVisible();
+  await expect(diagnostics.getByText("83%", { exact: true })).toBeVisible();
+  await expect(diagnostics.getByText(/È il metodo usato da “Mi piacerà\?”/)).toBeVisible();
   await expect(diagnostics.getByText("Neutro V4: 4,6 stelle", { exact: true })).toBeVisible();
   await expect(diagnostics.getByText("Errore medio V2 (taratura)", { exact: true })).toBeVisible();
   await expect(diagnostics.getByText("24 pt", { exact: true })).toBeVisible();
