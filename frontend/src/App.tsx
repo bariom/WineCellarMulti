@@ -1268,6 +1268,7 @@ export function App() {
   const [addWineChooserOpen, setAddWineChooserOpen] = useState(false);
   // Each new value opens the "Will I like it?" scanner.
   const [quickLookToken, setQuickLookToken] = useState(0);
+  const [focusDeclaredTaste, setFocusDeclaredTaste] = useState(false);
   const [bottlePhotoImportOpen, setBottlePhotoImportOpen] = useState(false);
   // The button that opened the "+" sheet, where focus returns from what it opens.
   const addTriggerRef = useRef<HTMLElement | null>(null);
@@ -10335,6 +10336,7 @@ export function App() {
             title={locale === "it" ? "Mi piacerà?" : "Will I like it?"}
             startToken={quickLookToken}
             onAnalyse={analyseQuickLook}
+            onOpenTasteProfile={() => { setFocusDeclaredTaste(true); openFeature("taste"); }}
             renderDetails={(recognized, catalogGrapes) => <Suspense fallback={null}><WineQuickLookDetails
               candidate={recognized}
               catalogGrapes={catalogGrapes}
@@ -10948,7 +10950,7 @@ export function App() {
               {dashboardFocus === "taste" ? (
                 <DashboardCarousel locale={locale} label={locale === "it" ? "Il mio gusto" : "My Taste"} className="taste-dashboard-carousel">
                   <Suspense fallback={<LoadingState label={locale === "it" ? "Caricamento gusto…" : "Loading taste…"} />}>
-                    <TasteProfilePanel locale={locale} variant="insight" wines={wines} isAppAdmin={Boolean(session?.is_app_admin)} onOpenWine={openWineFromDashboard} ownerName={session?.user_display_name} />
+                    <TasteProfilePanel locale={locale} variant="insight" wines={wines} isAppAdmin={Boolean(session?.is_app_admin)} onOpenWine={openWineFromDashboard} ownerName={session?.user_display_name} onDeclaredFocused={focusDeclaredTaste ? () => setFocusDeclaredTaste(false) : undefined} />
                   </Suspense>
                 </DashboardCarousel>
               ) : null}

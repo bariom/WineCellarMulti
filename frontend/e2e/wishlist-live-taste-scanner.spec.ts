@@ -45,7 +45,7 @@ test("live wishlist scanner can continue without a taste profile on mobile", asy
   await expect(page.getByText("Barolo Riserva")).toBeVisible();
   await expect(page.getByText('Barolo DOCG', { exact: true })).toBeVisible();
   await expect(page.getByText("Affinità non ancora disponibile")).toBeVisible();
-  await expect(page.getByText(/Il tuo gusto non ha ancora abbastanza dati sensoriali/)).toBeVisible();
+  await expect(page.getByText(/Vinaris non conosce ancora il tuo gusto/)).toBeVisible();
   await expect(page.getByText(/Riconoscimento AI · \$0.0018/)).toBeVisible();
   await expect(page.locator(".wishlist-live-scan-status")).toHaveCount(0);
   const continueButton = page.getByRole("button", { name: "Continua con questo vino" });

@@ -902,6 +902,52 @@ def test_wishlist_taste_match_uses_shared_sensory_profile_without_creating_stock
     assert unavailable["unavailable_reason"] == "missing_user_profile"
 
 
+def test_wishlist_taste_match_uses_declared_taste_without_ratings() -> None:
+    db = Session()
+    household = Household(name="Home")
+    user = User(email="declared-taste@example.test", display_name="New", password_hash="x")
+    db.add_all([household, user])
+    db.flush()
+    candidate = make_wine(db, household, name="Big red")
+    db.add(
+        WineSensoryProfile(
+            identity_id=candidate.shared_identity_id,
+            dimensions={"body": 0.9, "tannin": 0.8, "acidity": 0.5, "sweetness": 0.1},
+            confidence=0.9,
+            generation_status="available",
+        )
+    )
+    wishlist_list = WishlistList(household_id=household.id, created_by_user_id=user.id, name="W")
+    db.add(wishlist_list)
+    db.flush()
+    item = WishlistItem(
+        household_id=household.id,
+        wishlist_list_id=wishlist_list.id,
+        name=candidate.name,
+        producer=candidate.producer,
+        vintage=candidate.vintage,
+        type="Red",
+    )
+    db.add(item)
+    db.commit()
+    assert calculate_wishlist_taste_match(db, user.id, item)["unavailable_reason"] == (
+        "missing_user_profile"
+    )
+
+    save_taste_declaration(
+        db, user_id=user.id, answers={"body": 5, "tannin": 4, "acidity": 3, "sweetness": 1}
+    )
+    liked = calculate_wishlist_taste_match(db, user.id, item)
+    assert liked["score"] is not None and liked["score"] > 0.8
+    # Stated taste alone is an early profile, shown as such.
+    assert 0 < liked["confidence"] < 0.3
+
+    save_taste_declaration(
+        db, user_id=user.id, answers={"body": 1, "tannin": 1, "acidity": 3, "sweetness": 5}
+    )
+    assert calculate_wishlist_taste_match(db, user.id, item)["score"] < liked["score"]
+
+
 def test_validated_profile_is_never_overwritten_and_invalid_ai_is_rejected() -> None:
     db = Session()
     household = Household(name="Home")

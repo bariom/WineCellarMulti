@@ -1,5 +1,5 @@
 import { confirmDialog } from "../utils/appDialog";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { translate } from "../i18n";
 import type { LegacyTastingClaimResult, LegacyTastingClaimStatus, Locale, TasteDeclaration, TastePreferenceEntry, TasteProfile, TasteProfileAlgorithmDiagnostics, TasteProfileCollection, TasteProfileEvidence, Wine } from "../types";
@@ -127,7 +127,7 @@ const DECLARED_QUESTIONS: { dimension: string; it: [string, string, string]; en:
   { dimension: "aromatic_intensity", it: ["Quanto intenso al naso?", "Delicato", "Esplosivo"], en: ["How intense on the nose?", "Delicate", "Explosive"] },
 ];
 
-function DeclaredTaste({ locale }: { locale: Locale }) {
+function DeclaredTaste({ locale, onFocused }: { locale: Locale; onFocused?: () => void }) {
   const italian = locale === "it";
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [saved, setSaved] = useState<Record<string, number> | null>(null);
@@ -138,6 +138,14 @@ function DeclaredTaste({ locale }: { locale: Locale }) {
       .then((result) => { setAnswers(result.answers ?? {}); setSaved(result.answers ?? {}); })
       .catch(() => setSaved({}));
   }, []);
+  const sectionRef = useRef<HTMLElement>(null);
+  const loaded = saved !== null;
+  // Brought here from "Will I like it?": show the questions once they are loaded.
+  useEffect(() => {
+    if (!loaded || !onFocused) return;
+    sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    onFocused();
+  }, [loaded, onFocused]);
   const dirty = saved !== null && JSON.stringify(answers) !== JSON.stringify(saved);
   const answered = Object.keys(answers).length;
   const save = async () => {
@@ -155,7 +163,7 @@ function DeclaredTaste({ locale }: { locale: Locale }) {
       setSaving(false);
     }
   };
-  return <section className="taste-profile-declared" aria-labelledby="taste-declared-heading">
+  return <section ref={sectionRef} className="taste-profile-declared" aria-labelledby="taste-declared-heading">
     <div className="taste-profile-section-heading">
       <span>{italian ? "Con parole tue" : "In your own words"}</span>
       <h3 id="taste-declared-heading">{italian ? "Cosa cerchi in un vino" : "What you look for in a wine"}</h3>
@@ -193,7 +201,7 @@ function DeclaredTaste({ locale }: { locale: Locale }) {
   </section>;
 }
 
-export function TasteProfilePanel({ locale, variant = "settings", wines, isAppAdmin = false, onOpenWine, ownerName }: { locale: Locale; variant?: "settings" | "insight"; wines?: Wine[]; isAppAdmin?: boolean; onOpenWine?: (wine: Wine) => void; ownerName?: string | null }) {
+export function TasteProfilePanel({ locale, variant = "settings", wines, isAppAdmin = false, onOpenWine, ownerName, onDeclaredFocused }: { locale: Locale; variant?: "settings" | "insight"; wines?: Wine[]; isAppAdmin?: boolean; onOpenWine?: (wine: Wine) => void; ownerName?: string | null; /** Set to scroll to "What you look for in a wine"; called once it is shown. */ onDeclaredFocused?: () => void }) {
   const italian = locale === "it";
   const insight = variant === "insight";
   const [profiles, setProfiles] = useState<TasteProfile[]>([]);
@@ -555,7 +563,7 @@ export function TasteProfilePanel({ locale, variant = "settings", wines, isAppAd
         <TasteOrigins profile={overall} wines={wines} locale={locale} onOpenWine={onOpenWine} />
       </section> : null}
 
-      <DeclaredTaste locale={locale} />
+      <DeclaredTaste locale={locale} onFocused={onDeclaredFocused} />
 
       <details className="taste-profile-method">
         <summary>{italian ? "Come Vinaris ha costruito questo profilo" : "How Vinaris built this profile"}</summary>

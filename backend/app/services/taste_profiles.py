@@ -85,6 +85,9 @@ GOOD_DIMENSIONS_AUC = 0.75
 # 0..1 levels as the wine profiles.
 DECLARED_DIMENSIONS = ("body", "acidity", "tannin", "sweetness", "wood", "aromatic_intensity")
 DECLARED_LEVELS = {1: 0.1, 2: 0.3, 3: 0.5, 4: 0.7, 5: 0.9}
+# A stated level is a clear preference; stated levels alone are still an early profile.
+DECLARED_PREFERENCE_CONFIDENCE = 0.8
+DECLARED_PROFILE_CONFIDENCE = 0.25
 # What the sommelier is told about likes and dislikes, by attribute.
 SOMMELIER_FAVOURITE_KINDS = {
     "grapes": "grapes",
@@ -1345,14 +1348,23 @@ def calculate_wishlist_taste_match(db: Session, user_id: UUID, item: WishlistIte
                 UserTasteProfile.category == "global",
             )
         )
-    has_preferences = bool(
-        profile
-        and isinstance(profile.dimensions, dict)
-        and any(
-            isinstance(value, dict) and value.get("confidence", 0) > 0
-            for value in profile.dimensions.values()
+    preferences: dict[str, tuple[float, float]] = {
+        key: (float(value["preference"]), float(value.get("confidence", 0)))
+        for key, value in (
+            profile.dimensions.items() if profile and isinstance(profile.dimensions, dict) else ()
         )
+        if isinstance(value, dict) and value.get("confidence", 0) > 0
+    }
+    profile_confidence = float(profile.confidence) if profile and preferences else 0.0
+    # Stated levels outrank inferred ones, as "What you look for in a wine" promises,
+    # and give new users a first affinity before they have rated anything.
+    declared = declared_taste(db, user_id=user_id)
+    preferences.update(
+        {key: (level, DECLARED_PREFERENCE_CONFIDENCE) for key, level in declared.items()}
     )
+    if declared:
+        profile_confidence = max(profile_confidence, DECLARED_PROFILE_CONFIDENCE)
+    has_preferences = bool(preferences)
     if not has_preferences or not dimensions:
         reason = (
             "missing_both_profiles"
@@ -1369,20 +1381,12 @@ def calculate_wishlist_taste_match(db: Session, user_id: UUID, item: WishlistIte
             "unavailable_reason": reason,
         }
 
-    assert profile is not None
-    compared: list[tuple[str, float, float, float]] = []
-    for key, wine_value in dimensions.items():
-        preference = profile.dimensions.get(key, {}) if isinstance(profile.dimensions, dict) else {}
-        if isinstance(preference, dict) and preference.get("confidence", 0) > 0:
-            compared.append(
-                (
-                    key,
-                    wine_value,
-                    float(preference["preference"]),
-                    float(preference.get("confidence", 0)),
-                )
-            )
-    confidence = min(sensory_confidence, float(profile.confidence)) * min(1.0, len(compared) / 4)
+    compared = [
+        (key, wine_value, *preferences[key])
+        for key, wine_value in dimensions.items()
+        if key in preferences
+    ]
+    confidence = min(sensory_confidence, profile_confidence) * min(1.0, len(compared) / 4)
     if len(compared) < 3 or confidence <= 0:
         return {
             "score": None,

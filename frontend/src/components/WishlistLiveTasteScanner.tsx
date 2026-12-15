@@ -18,22 +18,25 @@ function affinityExplanation(scan: WishlistLiveTasteScan, italian: boolean) {
     : "The comparison failed. The identified information is available: continue and retry affinity from your wishlist.";
   switch (scan.match?.unavailable_reason) {
     case "missing_user_profile": return italian
-      ? "Il tuo gusto non ha ancora abbastanza dati sensoriali. Registra e valuta le tue degustazioni per rendere possibile il confronto."
-      : "Your taste profile does not yet have enough sensory data. Record and rate tastings to enable the comparison.";
+      ? "Vinaris non conosce ancora il tuo gusto. Rispondi alle sei domande di “Cosa cerchi in un vino” per un primo confronto subito; le degustazioni valutate lo renderanno più preciso."
+      : "Vinaris does not know your taste yet. Answer the six questions in “What you look for in a wine” for a first comparison right away; rated tastings will make it more precise.";
     case "missing_wine_profile": return italian
       ? "L’etichetta è riconosciuta, ma mancano dati sul profilo sensoriale del vino. Completa la scheda del vino per rendere possibile il confronto."
       : "The label is identified, but the wine’s sensory profile is missing. Complete the wine information to enable the comparison.";
     case "missing_both_profiles": return italian
-      ? "Mancano sia il profilo sensoriale del vino sia dati sufficienti sul tuo gusto. Completa la scheda e registra le tue degustazioni."
-      : "Both the wine’s sensory profile and enough personal taste data are missing. Complete the wine information and record your tastings.";
+      ? "Mancano sia il profilo sensoriale del vino sia dati sul tuo gusto. Completa la scheda del vino e rispondi a “Cosa cerchi in un vino”."
+      : "Both the wine’s sensory profile and data on your taste are missing. Complete the wine information and answer “What you look for in a wine”.";
     case "insufficient_comparison": return italian
-      ? "I profili sono presenti, ma hanno troppo poche caratteristiche confrontabili o dati ancora poco affidabili. Servono altre degustazioni o informazioni sul vino."
-      : "The profiles have too few comparable traits or insufficient confidence. More tastings or wine information are needed.";
+      ? "I profili sono presenti, ma hanno troppo poche caratteristiche confrontabili o dati ancora poco affidabili. Rispondi a “Cosa cerchi in un vino” o registra altre degustazioni."
+      : "The profiles have too few comparable traits or insufficient confidence. Answer “What you look for in a wine” or record more tastings.";
     default: return italian
       ? "Non abbiamo abbastanza informazioni per spiegare il mancato confronto. Puoi conservare i dati riconosciuti e verificare i profili dalla wishlist."
       : "There is not enough information to explain the unavailable comparison. Keep the identified data and check the profiles from your wishlist.";
   }
 }
+
+// Reasons a stated taste ("What you look for in a wine") can resolve.
+const TASTE_GAP_REASONS = ["missing_user_profile", "missing_both_profiles", "insufficient_comparison"];
 
 type ScannerPhase = "framing" | "analysing" | "result" | "error";
 
@@ -104,6 +107,7 @@ export function WishlistLiveTasteScanner({
   startToken,
   renderDetails,
   renderActions,
+  onOpenTasteProfile,
 }: {
   disabled: boolean;
   locale: Locale;
@@ -117,6 +121,8 @@ export function WishlistLiveTasteScanner({
   renderDetails?: (recognized: WineImageRecognitionResult, catalogGrapes: string) => ReactNode;
   /** Replaces "Continue with this wine". */
   renderActions?: (recognized: WineImageRecognitionResult, close: () => void) => ReactNode;
+  /** Offered when the affinity is missing because Vinaris does not know the user's taste. */
+  onOpenTasteProfile?: () => void;
 }) {
   const italian = locale === "it";
   const [open, setOpen] = useState(false);
@@ -325,6 +331,7 @@ export function WishlistLiveTasteScanner({
             {hearts ? <div className="wishlist-live-affinity" aria-label={`${hearts}/6`}><div>{Array.from({ length: 6 }, (_, index) => <i key={index} className={index < hearts ? "filled" : ""}>♥</i>)}</div><span><small>{scan.match && scan.match.confidence < .3 ? (italian ? "Affinità iniziale" : "Early affinity") : (italian ? "Affinità personale" : "Personal affinity")}</small><strong>{hearts}/6</strong></span></div> : <div className="wishlist-live-affinity-unavailable"><strong>{italian ? "Affinità non ancora disponibile" : "Affinity not available yet"}</strong><small>{italian ? "Puoi comunque continuare e aggiungere questo vino alla wishlist." : "You can still continue and add this wine to your wishlist."}</small></div>}
             {scan.match?.matching_traits.length ? <small>{italian ? "In sintonia" : "In tune"}: {scan.match.matching_traits.map((trait) => traitLabel(trait, locale)).join(", ")}</small> : null}
             {!hearts && scan ? <p className="wishlist-live-affinity-explanation">{affinityExplanation(scan, italian)}</p> : null}
+            {!hearts && onOpenTasteProfile && TASTE_GAP_REASONS.includes(scan?.match?.unavailable_reason || "") ? <button type="button" className="secondary compact wishlist-live-taste-link" onClick={() => { close(); onOpenTasteProfile(); }}>{italian ? "Dicci cosa cerchi in un vino" : "Tell us what you look for in a wine"}</button> : null}
             {canConfirm ? renderDetails?.(recognized, catalog?.grapes_text || "") : null}
             <small className="wishlist-live-ai-cost">{italian ? "Riconoscimento AI" : "AI identification"} · ${Number(recognized.estimated_cost_usd || 0).toFixed(4)}<span>{italian ? "Identifica il vino dalla foto. L’affinità richiede anche i profili sensoriali." : "Identifies the wine from the photo. Affinity also requires sensory profiles."}</span></small>
           </article> : null}

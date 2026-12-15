@@ -9,13 +9,13 @@ const recognition = {
 };
 
 /** Answers the label scan, the affinity and the quick look; keeps the AI request's body. */
-async function mockQuickLook(page: Page) {
-  await page.evaluate((scan) => {
+async function mockQuickLook(page: Page, match: object = { score: 0.8, confidence: 0.6, matching_traits: ["body", "tannin"], conflicting_traits: [] }) {
+  await page.evaluate(([scan, match]) => {
     const original = window.fetch;
     window.fetch = async (input, init) => {
       const url = String(input instanceof Request ? input.url : input);
       if (url.includes("/catalog/recognize-bottle")) return Response.json(scan);
-      if (url.includes("/wishlist/taste-match-preview")) return Response.json({ score: 0.8, confidence: 0.6, matching_traits: ["body", "tannin"], conflicting_traits: [] });
+      if (url.includes("/wishlist/taste-match-preview")) return Response.json(match);
       if (url.includes("/catalog/quick-look")) return Response.json({ grapes_text: "Nebbiolo 100%", notes: "", generated: false, estimated_cost_usd: 0 });
       if (url.includes("/ai/wine-quick-look")) {
         sessionStorage.setItem("quick-look-body", String(init?.body));
@@ -23,8 +23,36 @@ async function mockQuickLook(page: Page) {
       }
       return original(input, init);
     };
-  }, recognition);
+  }, [recognition, match] as const);
 }
+
+const LABEL = {
+  name: "label.svg",
+  mimeType: "image/svg+xml",
+  buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="300"><rect width="240" height="300" fill="#602339"/></svg>'),
+};
+
+test("will I like it: a user Vinaris does not know yet is sent to what they look for in a wine", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page, [], true, memberships, [wine], { ...session, can_use_label_recognition: true });
+  await page.goto("/");
+  await mockQuickLook(page, { score: null, confidence: 0, matching_traits: [], conflicting_traits: [], unavailable_reason: "missing_user_profile" });
+  await page.getByRole("button", { name: /Mi piacerà\?/ }).click();
+  const scanner = page.getByRole("dialog", { name: "Scansiona etichetta" });
+  await scanner.locator('input[type="file"]').setInputFiles(LABEL);
+
+  await expect(scanner.getByText("Affinità non ancora disponibile")).toBeVisible();
+  const link = scanner.getByRole("button", { name: "Dicci cosa cerchi in un vino" });
+  for (const width of [360, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await link.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath(`quick-look-taste-gap-${width}.png`) });
+  }
+  await link.click();
+  await expect(scanner).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Cosa cerchi in un vino" })).toBeInViewport();
+});
 
 test("will I like it: scan a label from home, explain it on request, then add it to the wishlist", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
