@@ -44,6 +44,9 @@ test("a gifted year costs what the annual subscription does", async ({ page }, t
   await expect(dialog.getByText("CHF 72.00")).toHaveCount(0);
   await dialog.getByText("12 mesi", { exact: true }).click();
   await expect(dialog.getByText("Risparmi CHF 12.00", { exact: true })).toBeVisible();
+  const steps = dialog.getByRole("region", { name: "Come funziona" });
+  await expect(steps.getByRole("listitem")).toHaveCount(3);
+  await expect(steps.getByText(/buono regalo con codice QR/)).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Regala per CHF 60.00", exact: true })).toBeVisible();
   await expect(dialog.getByText("CHF 36.00", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);

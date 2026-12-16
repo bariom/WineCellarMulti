@@ -95,9 +95,19 @@ export default function GiftPurchasePage({ locale, checkoutSessionId, onClose }:
           <>
             <p className="gift-page-lead">
               {it
-                ? `Un regalo per chi ama il vino: la sua cantina, gli abbinamenti e il sommelier AI. Riceve i mesi di Vinaris più ${aiCredit} USD di credito AI. Non serve un account per regalarlo.`
-                : `A gift for wine lovers: their own cellar, pairings and the AI sommelier. They get the Vinaris months plus ${aiCredit} USD of AI credit. No account needed to give it.`}
+                ? "Un regalo per chi ama il vino: la sua cantina, gli abbinamenti e il sommelier AI. Non serve un account per regalarlo."
+                : "A gift for wine lovers: their own cellar, pairings and the AI sommelier. No account needed to give it."}
             </p>
+            <section className="gift-page-steps" aria-labelledby="gift-page-steps-title">
+              <h2 id="gift-page-steps-title">{it ? "Come funziona" : "How it works"}</h2>
+              <ol>
+                <li>{it ? "Scegli la durata e paghi." : "Pick a length and pay."}</li>
+                <li>{it ? "Ricevi subito un buono regalo con codice QR, qui e via email, da stampare o inviare." : "You instantly get a gift voucher with a QR code, here and by e-mail, to print or send."}</li>
+                <li>{it
+                  ? `Chi lo riceve inquadra il QR, crea il suo account (o accede) e il regalo si attiva da solo: i mesi di Vinaris più ${aiCredit} USD di credito AI.`
+                  : `The recipient scans the QR, creates an account (or signs in) and the gift activates by itself: the Vinaris months plus ${aiCredit} USD of AI credit.`}</li>
+              </ol>
+            </section>
             <fieldset className="gift-page-options">
               <legend>{it ? "Durata del regalo" : "Gift length"}</legend>
               {GIFT_MONTH_OPTIONS.map((option) => (
@@ -114,8 +124,8 @@ export default function GiftPurchasePage({ locale, checkoutSessionId, onClose }:
             </button>
             <p className="gift-page-small">
               {it
-                ? "Pagamento sicuro con Stripe. Dopo il pagamento ricevi qui e via email il codice con il QR, da stampare o inviare."
-                : "Secure payment with Stripe. After paying you get the code and QR here and by e-mail, to print or send."}
+                ? "Pagamento sicuro con Stripe. Il buono non scade e vale una sola volta."
+                : "Secure payment with Stripe. The voucher does not expire and works once."}
             </p>
           </>
         ) : voucher ? (
