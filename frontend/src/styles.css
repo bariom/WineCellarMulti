@@ -28497,6 +28497,11 @@ body,
   font-weight: 700;
 }
 
+.gift-page-options small {
+  color: rgba(243, 238, 226, 0.7);
+  font-size: 0.75rem;
+}
+
 .gift-page-primary,
 .gift-page-secondary {
   min-height: 48px;

@@ -172,6 +172,7 @@ class Settings(BaseSettings):
     stripe_payment_currency: str = "chf"
     stripe_payment_label: str = "Vinaris access"
     gift_month_price_cents: int = 600
+    gift_year_price_cents: int = 6000
     gift_ai_credit_usd: str = "2.00"
     stripe_entitlement_days: int = 365
     stripe_monthly_entitlement_days: int = 31

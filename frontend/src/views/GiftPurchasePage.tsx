@@ -6,7 +6,7 @@ import { downloadVoucher, giftMonths, shareVoucher, useVoucherPng } from "./gift
 const GIFT_MONTH_OPTIONS = [2, 3, 6, 12];
 const POLL_ATTEMPTS = 30;
 
-type GiftOffer = { gift_month_price_cents: number; gift_currency: string; gift_ai_credit_usd: string };
+type GiftOffer = { gift_month_price_cents: number; gift_year_price_cents: number; gift_currency: string; gift_ai_credit_usd: string };
 type GiftCheckoutStatus = { ready: boolean; gift: RedeemCode | null };
 
 /**
@@ -19,7 +19,7 @@ export default function GiftPurchasePage({ locale, checkoutSessionId, onClose }:
   onClose: () => void;
 }) {
   const it = locale === "it";
-  const [offer, setOffer] = useState<GiftOffer>({ gift_month_price_cents: 600, gift_currency: "CHF", gift_ai_credit_usd: "2.00" });
+  const [offer, setOffer] = useState<GiftOffer>({ gift_month_price_cents: 600, gift_year_price_cents: 6000, gift_currency: "CHF", gift_ai_credit_usd: "2.00" });
   const [months, setMonths] = useState(2);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -30,7 +30,7 @@ export default function GiftPurchasePage({ locale, checkoutSessionId, onClose }:
   const png = useVoucherPng(voucher?.is_active ? voucherUrl : null);
 
   useEffect(() => {
-    api<GiftOffer>("/api/v1/public-config").then((config) => config.gift_month_price_cents && setOffer(config)).catch(() => undefined);
+    api<GiftOffer>("/api/v1/public-config").then((config) => config.gift_month_price_cents && setOffer({ ...config, gift_year_price_cents: config.gift_year_price_cents || 12 * config.gift_month_price_cents })).catch(() => undefined);
   }, []);
 
   // Stripe's webhook may land a moment after the buyer is back: poll until the voucher exists.
@@ -57,7 +57,11 @@ export default function GiftPurchasePage({ locale, checkoutSessionId, onClose }:
     };
   }, [checkoutSessionId]);
 
-  const price = (count: number) => `${offer.gift_currency} ${((count * offer.gift_month_price_cents) / 100).toFixed(2)}`;
+  // Same rule as the backend: whole years at the annual price, the rest per month.
+  const priceCents = (count: number) => Math.floor(count / 12) * offer.gift_year_price_cents + (count % 12) * offer.gift_month_price_cents;
+  const formatCents = (cents: number) => `${offer.gift_currency} ${(cents / 100).toFixed(2)}`;
+  const price = (count: number) => formatCents(priceCents(count));
+  const saving = (count: number) => count * offer.gift_month_price_cents - priceCents(count);
   const aiCredit = Number(offer.gift_ai_credit_usd || 2).toFixed(0);
 
   async function buy() {
@@ -101,6 +105,7 @@ export default function GiftPurchasePage({ locale, checkoutSessionId, onClose }:
                   <input type="radio" name="gift-months" value={option} checked={option === months} onChange={() => setMonths(option)} />
                   <strong>{it ? `${option} mesi` : `${option} months`}</strong>
                   <span>{price(option)}</span>
+                  {saving(option) > 0 ? <small>{it ? `Risparmi ${formatCents(saving(option))}` : `You save ${formatCents(saving(option))}`}</small> : null}
                 </label>
               ))}
             </fieldset>

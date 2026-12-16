@@ -50,5 +50,6 @@ class SessionResponse(BaseModel):
 class PublicAppConfigResponse(BaseModel):
     free_tier_label_limit: int
     gift_month_price_cents: int = 600
+    gift_year_price_cents: int = 6000
     gift_currency: str = "CHF"
     gift_ai_credit_usd: str = "2.00"

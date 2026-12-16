@@ -18,6 +18,7 @@ def get_public_app_config(response: Response) -> PublicAppConfigResponse:
     return PublicAppConfigResponse(
         free_tier_label_limit=settings.free_tier_label_limit,
         gift_month_price_cents=settings.gift_month_price_cents,
+        gift_year_price_cents=settings.gift_year_price_cents,
         gift_currency=settings.stripe_payment_currency.upper(),
         gift_ai_credit_usd=settings.gift_ai_credit_usd,
     )

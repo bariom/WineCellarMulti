@@ -196,6 +196,12 @@ def gift_duration_days(months: int) -> int:
     return round(months * 365 / 12)
 
 
+def gift_price_cents(months: int) -> int:
+    """Whole years at the annual price, like the subscription; the months left at the monthly one."""
+    years, rest = divmod(months, 12)
+    return years * settings.gift_year_price_cents + rest * settings.gift_month_price_cents
+
+
 def gift_ai_credit_amount() -> Decimal:
     return quantize_usd(Decimal(str(settings.gift_ai_credit_usd)))
 
@@ -363,7 +369,7 @@ def stripe_gift_checkout_payload(user: User | None, months: int, origin: str) ->
         "metadata[gift_months]": str(months),
         "line_items[0][quantity]": "1",
         "line_items[0][price_data][currency]": settings.stripe_payment_currency.lower(),
-        "line_items[0][price_data][unit_amount]": str(months * settings.gift_month_price_cents),
+        "line_items[0][price_data][unit_amount]": str(gift_price_cents(months)),
         "line_items[0][price_data][product_data][name]": f"Vinaris gift · {months} months",
     }
     if user is not None:

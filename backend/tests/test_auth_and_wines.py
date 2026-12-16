@@ -4635,6 +4635,8 @@ def test_anyone_can_buy_a_gift_that_grants_months_and_ai_credit(monkeypatch):
     assert sent["success_url"] == ["http://testserver/?gift_checkout={CHECKOUT_SESSION_ID}"]
     assert "customer_email" not in sent and "metadata[user_id]" not in sent
     assert giver.post("/api/v1/billing/gift-checkout", json={"gift_months": 1}).status_code == 422
+    # A year costs what the annual subscription does, not twelve months.
+    assert [billing_routes.gift_price_cents(months) for months in (2, 6, 12, 14, 24)] == [1200, 3600, 6000, 7200, 12000]
 
     assert giver.get("/api/v1/billing/gift-checkout/cs_gift_anon").json() == {"ready": False, "gift": None}
     assert giver.get("/api/v1/billing/gift-checkout/cs_unknown").status_code == 404

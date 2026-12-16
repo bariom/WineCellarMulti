@@ -12,7 +12,7 @@ const gift = {
 async function signedOut(page: import("@playwright/test").Page) {
   await page.route("**/api/v1/session", route => route.fulfill({ json: { authenticated: false } }));
   await page.addInitScript(() => localStorage.setItem("vinaris.landing-news", JSON.stringify({ dismissedFor: "9999-12" })));
-  await page.route("**/api/v1/public-config", route => route.fulfill({ json: { free_tier_label_limit: 15, gift_month_price_cents: 600, gift_currency: "CHF", gift_ai_credit_usd: "2.00" } }));
+  await page.route("**/api/v1/public-config", route => route.fulfill({ json: { free_tier_label_limit: 15, gift_month_price_cents: 600, gift_year_price_cents: 6000, gift_currency: "CHF", gift_ai_credit_usd: "2.00" } }));
 }
 
 test("anyone can give Vinaris from the landing page, without an account", async ({ page }) => {
@@ -33,6 +33,21 @@ test("anyone can give Vinaris from the landing page, without an account", async 
   await dialog.getByRole("button", { name: "Regala per CHF 36.00", exact: true }).click();
   await expect.poll(() => checkoutBody).toEqual({ gift_months: 6 });
   await page.waitForURL(/stripe-test-checkout/);
+});
+
+test("a gifted year costs what the annual subscription does", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signedOut(page);
+  await page.goto("/?regala=1&lang=it");
+  await page.getByRole("button", { name: "Rifiuta", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Regala Vinaris" });
+  await expect(dialog.getByText("CHF 72.00")).toHaveCount(0);
+  await dialog.getByText("12 mesi", { exact: true }).click();
+  await expect(dialog.getByText("Risparmi CHF 12.00", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Regala per CHF 60.00", exact: true })).toBeVisible();
+  await expect(dialog.getByText("CHF 36.00", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await dialog.screenshot({ path: testInfo.outputPath("gift-options-390.png") });
 });
 
 test("back from Stripe, the buyer gets the voucher with its QR", async ({ page }, testInfo) => {
