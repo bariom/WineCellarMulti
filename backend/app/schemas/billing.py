@@ -89,3 +89,29 @@ class BillingStatusResponse(BaseModel):
     ai_credit_balance_usd: Decimal = Decimal("0")
     ai_credit_pack_size_usd: Decimal = Decimal("0")
     can_purchase_ai_credits: bool = False
+
+
+class GiftStatsEntry(BaseModel):
+    id: UUID
+    code_prefix: str
+    months: int
+    created_at: datetime
+    redeemed_at: datetime | None
+    buyer_email: str | None
+    amount_total: int | None
+    currency: str | None
+
+
+class GiftRevenue(BaseModel):
+    currency: str
+    amount_total: int
+
+
+class GiftStatsResponse(BaseModel):
+    issued: int
+    redeemed: int
+    open: int
+    months_issued: int
+    months_redeemed: int
+    revenue: list[GiftRevenue]
+    recent: list[GiftStatsEntry]

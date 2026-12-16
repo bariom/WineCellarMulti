@@ -3,6 +3,7 @@ import type { TranslationKey } from "../i18n";
 import type { AppUser, Locale, PendingUser, RedeemCode, RedeemCodeDraft } from "../types";
 import { appUserActivityStatus, appUserEntitlementStatus, appUserInitials, appUserPlanLabel, appUserRoleLabel, appUserTierStatus } from "../domain/appUsers";
 import type { AmbassadorChange } from "./AdminAmbassadorEditor";
+import { AdminGiftStats } from "./AdminGiftStats";
 import { AppIcon } from "./AppIcon";
 import { formatAiBudget, formatDisplayDate } from "./panelSupport";
 
@@ -62,6 +63,7 @@ export default function AdminUsersWorkspace(props: AdminUsersWorkspaceProps) {
   } = props;
   return (
     <>
+                <AdminGiftStats locale={locale} />
                 <section className="settings-card settings-card-wide settings-admin-card">
                   <details className="collapsible-panel settings-admin-panel">
                     <summary className="settings-admin-summary">

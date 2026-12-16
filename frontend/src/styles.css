@@ -5046,23 +5046,18 @@ textarea {
 }
 
 .gift-vinaris-item {
-  display: flex;
-  gap: 14px;
-  align-items: center;
+  display: grid;
+  gap: 12px;
   min-width: 0;
   padding: 12px;
   border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border-strong));
   border-radius: var(--radius-xl);
 }
 
-/* QR codes need a light quiet zone to scan, also in dark mode. */
 .gift-vinaris-item img {
-  flex: none;
-  width: 112px;
-  height: 112px;
-  padding: 8px;
+  width: 100%;
+  height: auto;
   border-radius: var(--radius-md, 10px);
-  background: #fff;
 }
 
 .gift-vinaris-item > div {
@@ -28407,7 +28402,7 @@ body,
   position: relative;
   display: grid;
   gap: 16px;
-  width: min(100%, 480px);
+  width: min(100%, 560px);
   margin: auto; /* centred, yet scrolls from the top when taller than the screen */
   padding: 32px 24px 28px;
   border: 1px solid rgba(215, 189, 109, 0.45);
@@ -28547,20 +28542,11 @@ body,
   text-align: center;
 }
 
-/* QR codes need a light quiet zone to scan. */
 .gift-page-voucher img {
-  width: min(220px, 70vw);
+  width: 100%;
   height: auto;
-  padding: 12px;
-  border-radius: 16px;
-  background: #fff;
-}
-
-.gift-page-voucher code {
-  overflow-wrap: anywhere;
-  color: #d7bd6d;
-  font-size: 1.05rem;
-  letter-spacing: 0.06em;
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
 }
 
 .gift-page-actions {
@@ -28570,10 +28556,68 @@ body,
   justify-content: center;
 }
 
+/* Printing the gift page prints the voucher alone, edge to edge on a landscape A5 sheet. */
 @media print {
+  @page { size: A5 landscape; margin: 0; }
   body:has(.gift-page) * { visibility: hidden; }
-  .gift-page, .gift-page * { visibility: visible; }
-  .gift-page { position: absolute; background: #fff; color: #111; }
-  .gift-page-card { border-color: #b99545; box-shadow: none; }
-  .gift-page-close, .gift-page-actions { display: none; }
+  .gift-page-voucher img { visibility: visible; position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 0; box-shadow: none; }
+}
+
+.admin-gift-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.admin-gift-stats-grid > div {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 14px);
+  background: var(--surface-raised, var(--surface));
+}
+
+.admin-gift-stats-grid dt {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin-gift-stats-grid dd {
+  margin: 4px 0 0;
+  font-size: var(--title-sm, 1.25rem);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.admin-gift-stats-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-gift-stats-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 14px);
+}
+
+.admin-gift-stats-list li > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-gift-stats-list small {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
 }

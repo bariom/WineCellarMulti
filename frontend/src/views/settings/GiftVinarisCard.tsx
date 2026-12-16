@@ -1,15 +1,45 @@
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 import type { GiftList, Locale, RedeemCode } from "../../types";
-import { giftLink, giftMonths } from "../giftMonths";
+import { downloadVoucher, giftMonths, shareVoucher, useVoucherPng } from "../gift";
+
+type Feedback = { setNotice: (notice: string) => void; setError: (error: string) => void };
+
+/** One bought voucher: the printable card with share and download. */
+function GiftVoucherItem({ gift, it, setNotice, setError }: { gift: RedeemCode; it: boolean } & Feedback) {
+  const voucherUrl = `/api/v1/billing/gifts/${gift.id}/voucher.svg`;
+  const png = useVoucherPng(gift.is_active ? voucherUrl : null);
+
+  async function share() {
+    try {
+      if ((await shareVoucher(gift, png, it)) === "copied") setNotice(it ? "Link del regalo copiato." : "Gift link copied.");
+    } catch {
+      setError(it ? "Impossibile condividere il regalo." : "Unable to share the gift.");
+    }
+  }
+
+  return (
+    <article className="gift-vinaris-item">
+      <img src={voucherUrl} alt={it ? "Buono regalo Vinaris" : "Vinaris gift voucher"} width={1492} height={1054} loading="lazy" />
+      <div>
+        <strong>{it ? `${giftMonths(gift)} mesi di Vinaris` : `${giftMonths(gift)} months of Vinaris`}</strong>
+        <code>{gift.code || gift.code_prefix}</code>
+        <span className={gift.is_active ? "gift-vinaris-status" : "gift-vinaris-status used"}>
+          {gift.is_active ? (it ? "Da usare" : "Not used yet") : (it ? "Già riscattato" : "Redeemed")}
+        </span>
+      </div>
+      {gift.is_active && gift.code ? (
+        <div className="inline-actions">
+          <button type="button" className="secondary compact" onClick={() => void share()}>{it ? "Condividi" : "Share"}</button>
+          <button type="button" className="secondary compact" disabled={!png} onClick={() => png && downloadVoucher(png)}>{it ? "Scarica" : "Download"}</button>
+        </div>
+      ) : null}
+    </article>
+  );
+}
 
 /** Settings → Profile: open "Regala Vinaris" and hand out the vouchers bought while signed in. */
-export function GiftVinarisCard({ locale, onGive, setNotice, setError }: {
-  locale: Locale;
-  onGive: () => void;
-  setNotice: (notice: string) => void;
-  setError: (error: string) => void;
-}) {
+export function GiftVinarisCard({ locale, onGive, setNotice, setError }: { locale: Locale; onGive: () => void } & Feedback) {
   const it = locale === "it";
   const [giftList, setGiftList] = useState<GiftList | null>(null);
 
@@ -18,24 +48,6 @@ export function GiftVinarisCard({ locale, onGive, setNotice, setError }: {
   }, []);
 
   const aiCredit = Number(giftList?.ai_credit_usd ?? 2).toFixed(0);
-
-  async function shareGift(gift: RedeemCode) {
-    const link = giftLink(gift.code || "");
-    const text = it
-      ? `Ti regalo Vinaris per ${giftMonths(gift)} mesi! Apri il link per attivarlo: ${link}`
-      : `A Vinaris gift for you, ${giftMonths(gift)} months! Open the link to activate it: ${link}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: "Vinaris", text });
-        return;
-      }
-      await navigator.clipboard.writeText(text);
-      setNotice(it ? "Link del regalo copiato." : "Gift link copied.");
-    } catch (nextError) {
-      if (nextError instanceof DOMException && nextError.name === "AbortError") return;
-      setError(it ? "Impossibile condividere il regalo." : "Unable to share the gift.");
-    }
-  }
 
   return (
     <section className="settings-card settings-card-compact gift-vinaris-card" aria-labelledby="gift-vinaris-title">
@@ -55,23 +67,7 @@ export function GiftVinarisCard({ locale, onGive, setNotice, setError }: {
       </div>
       {giftList?.gifts.length ? (
         <div className="gift-vinaris-list">
-          {giftList.gifts.map((gift) => (
-            <article key={gift.id} className="gift-vinaris-item">
-              <img src={`/api/v1/billing/gifts/${gift.id}/qr.svg`} alt={it ? "QR del buono regalo" : "Gift voucher QR"} width={132} height={132} />
-              <div>
-                <strong>{it ? `${giftMonths(gift)} mesi di Vinaris` : `${giftMonths(gift)} months of Vinaris`}</strong>
-                <code>{gift.code || gift.code_prefix}</code>
-                <span className={gift.is_active ? "gift-vinaris-status" : "gift-vinaris-status used"}>
-                  {gift.is_active ? (it ? "Da usare" : "Not used yet") : (it ? "Già riscattato" : "Redeemed")}
-                </span>
-                {gift.is_active && gift.code ? (
-                  <button type="button" className="secondary compact" onClick={() => void shareGift(gift)}>
-                    {it ? "Condividi" : "Share"}
-                  </button>
-                ) : null}
-              </div>
-            </article>
-          ))}
+          {giftList.gifts.map((gift) => <GiftVoucherItem key={gift.id} gift={gift} it={it} setNotice={setNotice} setError={setError} />)}
         </div>
       ) : null}
     </section>

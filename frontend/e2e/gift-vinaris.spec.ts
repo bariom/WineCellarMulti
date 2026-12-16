@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { memberships, mockApi, session, wine } from "./fixtures/app";
 
+const voucherSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1492 1054" width="1492" height="1054"><rect width="1492" height="1054" fill="#10231d"/><rect x="908" y="172" width="456" height="454" fill="#fff"/></svg>';
+
 const gift = {
   id: "gift-1", code: "WCM-GIFT-2026-ABCD-EFGH", code_prefix: "WCM-GIFT", kind: "gift", label: "Vinaris gift · 3 months",
   duration_days: 91, max_redemptions: 1, redeemed_count: 0, email: null, expires_at: null,
@@ -43,11 +45,14 @@ test("back from Stripe, the buyer gets the voucher with its QR", async ({ page }
   for (const [width, height] of [[390, 844], [360, 800], [430, 932]] as const) {
     polls = 0;
     await page.setViewportSize({ width, height });
+    await page.route("**/api/v1/billing/gift-checkout/cs_test_gift/voucher.svg", route => route.fulfill({ body: voucherSvg, contentType: "image/svg+xml" }));
     await page.goto("/?gift_checkout=cs_test_gift&lang=it");
     const dialog = page.getByRole("dialog", { name: "Regala Vinaris" });
-    await expect(dialog.getByText("WCM-GIFT-2026-ABCD-EFGH", { exact: true })).toBeVisible();
-    await expect(dialog.getByRole("img", { name: "QR del buono regalo" })).toHaveAttribute("src", "/api/v1/billing/gift-checkout/cs_test_gift/qr.svg");
+    const voucher = dialog.getByRole("img", { name: "Buono regalo Vinaris" });
+    await expect(voucher).toHaveAttribute("src", "/api/v1/billing/gift-checkout/cs_test_gift/voucher.svg");
+    await expect.poll(() => voucher.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1492);
     await expect(dialog.getByRole("button", { name: "Condividi", exact: true })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Scarica", exact: true })).toBeEnabled();
     expect(new URL(page.url()).searchParams.has("gift_checkout")).toBe(false);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`gift-voucher-${width}.png`) });
@@ -57,20 +62,27 @@ test("back from Stripe, the buyer gets the voucher with its QR", async ({ page }
 test("a signed-in giver finds their vouchers in Profile and opens Regala Vinaris", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockApi(page, [], false, memberships, [wine], { ...session, locale: "it" });
-  await page.addInitScript((gift) => {
+  await page.addInitScript(({ gift, voucherSvg }) => {
     const previous = window.fetch;
     window.fetch = async (input, init) => {
-      if (new URL(String(input), location.href).pathname.endsWith("/billing/gifts")) return Response.json({ month_price_cents: 600, currency: "CHF", ai_credit_usd: "2.000000", gifts: [gift] });
+      const path = new URL(String(input), location.href).pathname;
+      if (path.endsWith("/billing/gifts")) return Response.json({ month_price_cents: 600, currency: "CHF", ai_credit_usd: "2.000000", gifts: [gift] });
+      if (path.endsWith("/voucher.svg")) return new Response(voucherSvg, { headers: { "Content-Type": "image/svg+xml" } });
       return previous(input, init);
     };
-  }, gift);
+  }, { gift, voucherSvg });
+  await page.route("**/api/v1/billing/gifts/gift-1/voucher.svg", route => route.fulfill({ body: voucherSvg, contentType: "image/svg+xml" }));
   await page.goto("/");
   await page.getByRole("button", { name: "Apri menu account", exact: true }).click();
   await page.getByRole("menuitem", { name: "Impostazioni", exact: true }).click();
   const card = page.getByRole("region", { name: "Regala Vinaris", exact: true });
   await card.scrollIntoViewIfNeeded();
   await expect(card.getByText("WCM-GIFT-2026-ABCD-EFGH", { exact: true })).toBeVisible();
-  await expect(card.getByRole("img", { name: "QR del buono regalo" })).toHaveAttribute("src", "/api/v1/billing/gifts/gift-1/qr.svg");
+  await expect(card.getByRole("img", { name: "Buono regalo Vinaris" })).toHaveAttribute("src", "/api/v1/billing/gifts/gift-1/voucher.svg");
+  await expect(card.getByRole("button", { name: "Scarica", exact: true })).toBeEnabled();
+  const download = page.waitForEvent("download");
+  await card.getByRole("button", { name: "Scarica", exact: true }).click();
+  expect((await download).suggestedFilename()).toBe("buono-regalo-vinaris.png");
   await expect(card.getByText("3 mesi di Vinaris", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await card.screenshot({ path: testInfo.outputPath("gift-card-390.png") });
@@ -133,3 +145,37 @@ for (const [date, shown] of [["2026-12-16T12:00:00", true], ["2027-01-06T20:00:0
     await expect(page.getByRole("dialog", { name: "Regala Vinaris" })).toBeVisible();
   });
 }
+
+test("the app admin sees how many gift vouchers were issued and used", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await mockApi(page, [], true, memberships, [wine], { ...session, locale: "it", is_app_admin: true });
+  await page.addInitScript(() => {
+    const previous = window.fetch;
+    window.fetch = async (input, init) => {
+      if (new URL(String(input), location.href).pathname.endsWith("/billing/gift-stats")) return Response.json({
+        issued: 3, redeemed: 1, open: 2, months_issued: 17, months_redeemed: 3,
+        revenue: [{ currency: "CHF", amount_total: 10200 }],
+        recent: [
+          { id: "g1", code_prefix: "WCM-AAAA", months: 12, created_at: "2026-12-15T10:00:00Z", redeemed_at: null, buyer_email: null, amount_total: 7200, currency: "CHF" },
+          { id: "g2", code_prefix: "WCM-BBBB", months: 3, created_at: "2026-12-10T10:00:00Z", redeemed_at: "2026-12-12T10:00:00Z", buyer_email: "giver@example.test", amount_total: 1800, currency: "CHF" },
+        ],
+      });
+      return previous(input, init);
+    };
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
+  await page.getByRole("tab", { name: "Utenti", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Buoni regalo" });
+  await expect(panel.getByText("Emessi 3", { exact: true })).toBeVisible();
+  await panel.getByText("Buoni regalo", { exact: true }).first().click();
+  await expect(panel.getByText("CHF 102.00", { exact: true })).toBeVisible();
+  await expect(panel.getByText("17 / 3", { exact: true })).toBeVisible();
+  await expect(panel.getByText(/acquisto senza account/)).toBeVisible();
+  await expect(panel.getByText(/^Usato il/)).toBeVisible();
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: width === 1440 ? 1000 : 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  }
+  await panel.screenshot({ path: testInfo.outputPath("admin-gift-stats.png") });
+});

@@ -1,18 +1,23 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
+import html
 import json
 import secrets
 import string
 import time
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
+from functools import lru_cache
 from io import BytesIO
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlparse
 from urllib.request import Request, urlopen
 from uuid import UUID
+from xml.etree import ElementTree
 
 import qrcode
 import qrcode.image.svg
@@ -52,6 +57,9 @@ from app.schemas.billing import (
     GiftCheckoutResponse,
     GiftCheckoutStatus,
     GiftListResponse,
+    GiftRevenue,
+    GiftStatsEntry,
+    GiftStatsResponse,
     RedeemCodeCreate,
     RedeemCodeResponse,
     RedeemRequest,
@@ -196,10 +204,39 @@ def gift_link(origin: str, clear_code: str) -> str:
     return f"{origin}/?{urlencode({'gift': clear_code})}"
 
 
-def gift_qr_svg(origin: str, code: RedeemCode) -> Response:
-    output = BytesIO()
-    qrcode.make(gift_link(origin, decrypt_secret(code.encrypted_code)), image_factory=qrcode.image.svg.SvgPathImage).save(output)
-    return Response(content=output.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "private, no-store"})
+VOUCHER_TEMPLATE = Path(__file__).resolve().parents[2] / "assets" / "gift-voucher.jpg"
+# Where the template's white square and code line sit, in its 1492x1054 pixels.
+VOUCHER_SIZE = (1492, 1054)
+VOUCHER_QR_BOX = (912, 176, 448)  # x, y, side: inside the white square, its rounded corners clear
+VOUCHER_CODE_AT = (1138, 668)  # centre of the code, just above the gold line
+
+
+@lru_cache(maxsize=1)
+def voucher_template_data_uri() -> str:
+    return "data:image/jpeg;base64," + base64.b64encode(VOUCHER_TEMPLATE.read_bytes()).decode("ascii")
+
+
+def gift_voucher_svg(origin: str, code: RedeemCode) -> Response:
+    """The printable voucher: the designed card with this gift's QR and code."""
+    clear_code = decrypt_secret(code.encrypted_code)
+    qr = BytesIO()
+    qrcode.make(gift_link(origin, clear_code), image_factory=qrcode.image.svg.SvgPathImage).save(qr)
+    ElementTree.register_namespace("", "http://www.w3.org/2000/svg")
+    qr_root = ElementTree.fromstring(qr.getvalue())  # our own qrcode output, not user input
+    qr_body = "".join(ElementTree.tostring(child, encoding="unicode") for child in qr_root)
+    x, y, side = VOUCHER_QR_BOX
+    # Re-root the QR at the white square; it keeps its own viewBox and quiet zone.
+    qr_svg = f'<svg x="{x}" y="{y}" width="{side}" height="{side}" viewBox="{qr_root.get("viewBox")}">{qr_body}</svg>'
+    width, height = VOUCHER_SIZE
+    code_x, code_y = VOUCHER_CODE_AT
+    document = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 {width} {height}" width="{width}" height="{height}">'
+        f'<image href="{voucher_template_data_uri()}" x="0" y="0" width="{width}" height="{height}"/>'
+        f"{qr_svg}"
+        f'<text x="{code_x}" y="{code_y}" text-anchor="middle" fill="#F3EEE2" font-family="Menlo, Consolas, \'Courier New\', monospace" font-size="30" letter-spacing="2">{html.escape(clear_code)}</text>'
+        "</svg>"
+    )
+    return Response(content=document, media_type="image/svg+xml", headers={"Cache-Control": "private, no-store"})
 
 
 def notify_gift_buyer_email(*, email: str, origin: str, clear_code: str, months: int, stripe_session_id: str) -> None:
@@ -212,7 +249,7 @@ def notify_gift_buyer_email(*, email: str, origin: str, clear_code: str, months:
             f"Thank you! Your {months}-month Vinaris gift voucher is ready.\n\n"
             f"Codice / Code: {clear_code}\n"
             f"Link da regalare / Link to give: {gift_link(origin, clear_code)}\n\n"
-            f"QR da stampare o inviare / QR to print or send: {voucher_url}\n"
+            f"Buono da stampare o inviare / Voucher to print or send: {voucher_url}\n"
         ),
     )
 
@@ -755,14 +792,14 @@ def list_own_gifts(
     )
 
 
-@router.get("/gifts/{code_id}/qr.svg", response_class=Response)
-def own_gift_qr(
+@router.get("/gifts/{code_id}/voucher.svg", response_class=Response)
+def own_gift_voucher(
     code_id: UUID,
     request: FastAPIRequest,
     context: CurrentContext = Depends(get_authenticated_context),
     db: Session = Depends(get_db),
 ) -> Response:
-    return gift_qr_svg(request_origin(request), own_gift_code(db, context.user, code_id))
+    return gift_voucher_svg(request_origin(request), own_gift_code(db, context.user, code_id))
 
 
 @router.post("/gift-checkout", response_model=GiftCheckoutResponse)
@@ -809,12 +846,57 @@ def gift_checkout_status(stripe_session_id: str, request: FastAPIRequest, db: Se
     return GiftCheckoutStatus(ready=code is not None, gift=redeem_code_response(code) if code else None)
 
 
-@router.get("/gift-checkout/{stripe_session_id}/qr.svg", response_class=Response)
-def gift_checkout_qr(stripe_session_id: str, request: FastAPIRequest, db: Session = Depends(get_db)) -> Response:
+@router.get("/gift-checkout/{stripe_session_id}/voucher.svg", response_class=Response)
+def gift_checkout_voucher(stripe_session_id: str, request: FastAPIRequest, db: Session = Depends(get_db)) -> Response:
     code = paid_gift_code(db, request, stripe_session_id)
     if code is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Gift not ready")
-    return gift_qr_svg(request_origin(request), code)
+    return gift_voucher_svg(request_origin(request), code)
+
+
+def gift_code_months(code: RedeemCode) -> int:
+    return round(code.duration_days * 12 / 365)
+
+
+@router.get("/gift-stats", response_model=GiftStatsResponse)
+def gift_stats(
+    _: CurrentContext = Depends(require_app_admin_context),
+    db: Session = Depends(get_db),
+) -> GiftStatsResponse:
+    rows = db.execute(
+        select(RedeemCode, StripeCheckoutSession, RedeemRedemption.redeemed_at, User.email)
+        .outerjoin(StripeCheckoutSession, StripeCheckoutSession.redeem_code_id == RedeemCode.id)
+        .outerjoin(RedeemRedemption, RedeemRedemption.redeem_code_id == RedeemCode.id)
+        .outerjoin(User, User.id == RedeemCode.created_by_user_id)
+        .where(RedeemCode.kind == "gift")
+        .order_by(RedeemCode.created_at.desc()),
+    ).all()
+    revenue: dict[str, int] = {}
+    for _code, checkout, _redeemed_at, _email in rows:
+        if checkout and checkout.amount_total and checkout.currency:
+            revenue[checkout.currency.upper()] = revenue.get(checkout.currency.upper(), 0) + checkout.amount_total
+    redeemed = [code for code, _checkout, redeemed_at, _email in rows if redeemed_at is not None]
+    return GiftStatsResponse(
+        issued=len(rows),
+        redeemed=len(redeemed),
+        open=len(rows) - len(redeemed),
+        months_issued=sum(gift_code_months(code) for code, *_ in rows),
+        months_redeemed=sum(gift_code_months(code) for code in redeemed),
+        revenue=[GiftRevenue(currency=currency, amount_total=amount) for currency, amount in sorted(revenue.items())],
+        recent=[
+            GiftStatsEntry(
+                id=code.id,
+                code_prefix=code.code_prefix,
+                months=gift_code_months(code),
+                created_at=code.created_at,
+                redeemed_at=redeemed_at,
+                buyer_email=email,
+                amount_total=checkout.amount_total if checkout else None,
+                currency=checkout.currency.upper() if checkout and checkout.currency else None,
+            )
+            for code, checkout, redeemed_at, email in rows[:50]
+        ],
+    )
 
 
 @router.get("/redeem-codes", response_model=list[RedeemCodeResponse])

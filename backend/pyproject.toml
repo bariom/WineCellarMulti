@@ -47,7 +47,7 @@ build-backend = "setuptools.build_meta"
 include = ["app*"]
 
 [tool.setuptools.package-data]
-app = ["wine_catalog.json"]
+app = ["wine_catalog.json", "assets/*.jpg"]
 "app.services" = ["sensory_reference_seed.json"]
 
 [tool.pytest.ini_options]

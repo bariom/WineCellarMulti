@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
 import type { Locale, RedeemCode } from "../types";
-import { giftLink, giftMonths } from "./giftMonths";
+import { downloadVoucher, giftMonths, shareVoucher, useVoucherPng } from "./gift";
 
 const GIFT_MONTH_OPTIONS = [2, 3, 6, 12];
 const POLL_ATTEMPTS = 30;
@@ -26,6 +26,8 @@ export default function GiftPurchasePage({ locale, checkoutSessionId, onClose }:
   const [voucher, setVoucher] = useState<RedeemCode | null>(null);
   const [waitingTimedOut, setWaitingTimedOut] = useState(false);
   const [copied, setCopied] = useState(false);
+  const voucherUrl = `/api/v1/billing/gift-checkout/${encodeURIComponent(checkoutSessionId)}/voucher.svg`;
+  const png = useVoucherPng(voucher?.is_active ? voucherUrl : null);
 
   useEffect(() => {
     api<GiftOffer>("/api/v1/public-config").then((config) => config.gift_month_price_cents && setOffer(config)).catch(() => undefined);
@@ -71,19 +73,10 @@ export default function GiftPurchasePage({ locale, checkoutSessionId, onClose }:
   }
 
   async function share(gift: RedeemCode) {
-    const link = giftLink(gift.code || "");
-    const text = it
-      ? `Ti regalo Vinaris per ${giftMonths(gift)} mesi! Apri il link per attivarlo: ${link}`
-      : `A Vinaris gift for you, ${giftMonths(gift)} months! Open the link to activate it: ${link}`;
     try {
-      if (navigator.share) {
-        await navigator.share({ title: "Vinaris", text });
-        return;
-      }
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-    } catch (nextError) {
-      if (!(nextError instanceof DOMException && nextError.name === "AbortError")) setError(it ? "Impossibile condividere il regalo." : "Unable to share the gift.");
+      if ((await shareVoucher(gift, png, it)) === "copied") setCopied(true);
+    } catch {
+      setError(it ? "Impossibile condividere il regalo." : "Unable to share the gift.");
     }
   }
 
@@ -125,13 +118,7 @@ export default function GiftPurchasePage({ locale, checkoutSessionId, onClose }:
             <p className="gift-page-lead">
               {it ? `Grazie! Ecco il tuo buono da ${giftMonths(voucher)} mesi. Te l'abbiamo inviato anche via email.` : `Thank you! Here is your ${giftMonths(voucher)}-month voucher. We also sent it by e-mail.`}
             </p>
-            <img
-              src={`/api/v1/billing/gift-checkout/${encodeURIComponent(checkoutSessionId)}/qr.svg`}
-              alt={it ? "QR del buono regalo" : "Gift voucher QR"}
-              width={220}
-              height={220}
-            />
-            <code>{voucher.code}</code>
+            <img src={voucherUrl} alt={it ? "Buono regalo Vinaris" : "Vinaris gift voucher"} width={1492} height={1054} />
             <p className="gift-page-small">
               {voucher.is_active
                 ? (it ? "Chi inquadra il QR si registra (o accede) e il regalo si attiva da solo." : "Whoever scans the QR signs up (or in) and the gift activates by itself.")
@@ -140,6 +127,7 @@ export default function GiftPurchasePage({ locale, checkoutSessionId, onClose }:
             {voucher.is_active ? (
               <div className="gift-page-actions">
                 <button type="button" className="gift-page-primary" onClick={() => void share(voucher)}>{it ? "Condividi" : "Share"}</button>
+                <button type="button" className="gift-page-secondary" disabled={!png} onClick={() => png && downloadVoucher(png)}>{it ? "Scarica" : "Download"}</button>
                 <button type="button" className="gift-page-secondary" onClick={() => window.print()}>{it ? "Stampa" : "Print"}</button>
               </div>
             ) : null}

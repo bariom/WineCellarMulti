@@ -4644,8 +4644,9 @@ def test_anyone_can_buy_a_gift_that_grants_months_and_ai_credit(monkeypatch):
     assert voucher["ready"] is True
     gift = voucher["gift"]
     assert gift["kind"] == "gift" and gift["duration_days"] == 91 and gift["email"] is None
-    qr = giver.get("/api/v1/billing/gift-checkout/cs_gift_anon/qr.svg")
-    assert qr.status_code == 200 and qr.headers["content-type"].startswith("image/svg+xml")
+    voucher_svg = giver.get("/api/v1/billing/gift-checkout/cs_gift_anon/voucher.svg")
+    assert voucher_svg.status_code == 200 and voucher_svg.headers["content-type"].startswith("image/svg+xml")
+    assert "data:image/jpeg;base64," in voucher_svg.text and f">{gift['code']}</text>" in voucher_svg.text
     assert len(deliveries) == 1 and deliveries[0]["recipients"] == ["giver@example.com"]
     assert gift["code"] in str(deliveries[0]["body"])
     assert "https://vinaris.test/?gift_checkout=cs_gift_anon" in str(deliveries[0]["body"])
@@ -4660,6 +4661,9 @@ def test_anyone_can_buy_a_gift_that_grants_months_and_ai_credit(monkeypatch):
     assert Decimal(body["ai_credit_balance_usd"]) == Decimal("2.000000")
     assert recipient.post("/api/v1/billing/redeem", json={"code": gift["code"]}).status_code == 400
     assert giver.get("/api/v1/billing/gift-checkout/cs_gift_anon").json()["gift"]["is_active"] is False
+    stats = recipient.get("/api/v1/billing/gift-stats").json()  # the recipient is the first user, hence app admin
+    assert (stats["issued"], stats["redeemed"], stats["open"], stats["months_redeemed"]) == (1, 1, 0, 3)
+    assert stats["recent"][0]["redeemed_at"] is not None and stats["recent"][0]["buyer_email"] is None
 
 
 def test_signed_in_giver_finds_gift_in_profile_and_keeps_own_billing(monkeypatch):
@@ -4673,9 +4677,18 @@ def test_signed_in_giver_finds_gift_in_profile_and_keeps_own_billing(monkeypatch
     gifts = buyer.get("/api/v1/billing/gifts").json()["gifts"]
     assert len(gifts) == 1 and gifts[0]["duration_days"] == 61
     assert buyer.get("/api/v1/billing/status").json()["has_active_entitlement"] is False
-    assert buyer.get(f"/api/v1/billing/gifts/{gifts[0]['id']}/qr.svg").status_code == 200
+    assert buyer.get(f"/api/v1/billing/gifts/{gifts[0]['id']}/voucher.svg").status_code == 200
     stranger = TestClient(app)
-    assert stranger.get(f"/api/v1/billing/gifts/{gifts[0]['id']}/qr.svg").status_code == 401
+    assert stranger.get(f"/api/v1/billing/gifts/{gifts[0]['id']}/voucher.svg").status_code == 401
+
+    # The first user is the app admin: they see how many gifts were issued and used.
+    gift_webhook(buyer, "whsec_gift", "cs_gift_anon_2", {"duration_days": "365", "plan": "gift", "gift_months": "12"})
+    stats = buyer.get("/api/v1/billing/gift-stats").json()
+    assert (stats["issued"], stats["redeemed"], stats["open"]) == (2, 0, 2)
+    assert stats["months_issued"] == 14
+    assert stats["revenue"] == [{"currency": "CHF", "amount_total": 3600}]
+    assert {entry["buyer_email"] for entry in stats["recent"]} == {"giver@example.com", None}
+    assert stranger.get("/api/v1/billing/gift-stats").status_code == 401
 
 
 def test_stripe_checkout_uses_selected_annual_price(monkeypatch):
