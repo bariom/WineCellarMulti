@@ -6,7 +6,7 @@ import { downloadVoucher, giftMonths, shareVoucher, useVoucherPng } from "../gif
 type Feedback = { setNotice: (notice: string) => void; setError: (error: string) => void };
 
 /** One bought voucher: the printable card with share and download. */
-function GiftVoucherItem({ gift, it, setNotice, setError }: { gift: RedeemCode; it: boolean } & Feedback) {
+export function GiftVoucherItem({ gift, it, setNotice, setError }: { gift: RedeemCode; it: boolean } & Feedback) {
   const voucherUrl = `/api/v1/billing/gifts/${gift.id}/voucher.svg`;
   const png = useVoucherPng(gift.is_active ? voucherUrl : null);
 

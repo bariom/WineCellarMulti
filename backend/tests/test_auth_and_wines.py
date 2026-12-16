@@ -4692,6 +4692,16 @@ def test_signed_in_giver_finds_gift_in_profile_and_keeps_own_billing(monkeypatch
     assert {entry["buyer_email"] for entry in stats["recent"]} == {"giver@example.com", None}
     assert stranger.get("/api/v1/billing/gift-stats").status_code == 401
 
+    # Admins can issue a free voucher (promotions, testing the flow without paying).
+    free = buyer.post("/api/v1/billing/gifts/complimentary", json={"gift_months": 3})
+    assert free.status_code == 201, free.text
+    assert free.json()["kind"] == "gift" and free.json()["duration_days"] == 91 and free.json()["code"]
+    assert buyer.get(f"/api/v1/billing/gifts/{free.json()['id']}/voucher.svg").status_code == 200
+    stats = buyer.get("/api/v1/billing/gift-stats").json()
+    assert stats["issued"] == 3 and stats["revenue"] == [{"currency": "CHF", "amount_total": 3600}]
+    assert stats["recent"][0]["complimentary"] is True and stats["recent"][0]["amount_total"] is None
+    assert stranger.post("/api/v1/billing/gifts/complimentary", json={"gift_months": 3}).status_code == 401
+
 
 def test_stripe_checkout_uses_selected_annual_price(monkeypatch):
     captured: dict[str, str] = {}

@@ -167,20 +167,28 @@ for (const [date, shown] of [["2026-12-16T12:00:00", true], ["2027-01-06T20:00:0
 test("the app admin sees how many gift vouchers were issued and used", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await mockApi(page, [], true, memberships, [wine], { ...session, locale: "it", is_app_admin: true });
-  await page.addInitScript(() => {
+  await page.addInitScript(({ gift, voucherSvg }) => {
     const previous = window.fetch;
     window.fetch = async (input, init) => {
-      if (new URL(String(input), location.href).pathname.endsWith("/billing/gift-stats")) return Response.json({
+      const path = new URL(String(input), location.href).pathname;
+      if (path.endsWith("/billing/gifts/complimentary") && init?.method === "POST") {
+        sessionStorage.setItem("complimentary", String(init.body));
+        return Response.json({ ...gift, id: "free-1", label: "Vinaris gift · 2 months · complimentary", duration_days: 61 }, { status: 201 });
+      }
+      if (path.endsWith("/voucher.svg")) return new Response(voucherSvg, { headers: { "Content-Type": "image/svg+xml" } });
+      if (path.endsWith("/billing/gift-stats")) return Response.json({
         issued: 3, redeemed: 1, open: 2, months_issued: 17, months_redeemed: 3,
         revenue: [{ currency: "CHF", amount_total: 10200 }],
         recent: [
           { id: "g1", code_prefix: "WCM-AAAA", months: 12, created_at: "2026-12-15T10:00:00Z", redeemed_at: null, buyer_email: null, amount_total: 7200, currency: "CHF" },
           { id: "g2", code_prefix: "WCM-BBBB", months: 3, created_at: "2026-12-10T10:00:00Z", redeemed_at: "2026-12-12T10:00:00Z", buyer_email: "giver@example.test", amount_total: 1800, currency: "CHF" },
+          { id: "g3", code_prefix: "WCM-CCCC", months: 2, created_at: "2026-12-09T10:00:00Z", redeemed_at: null, buyer_email: "admin@example.test", amount_total: null, currency: null, complimentary: true },
         ],
       });
       return previous(input, init);
     };
-  });
+  }, { gift, voucherSvg });
+  await page.route("**/api/v1/billing/gifts/free-1/voucher.svg", route => route.fulfill({ body: voucherSvg, contentType: "image/svg+xml" }));
   await page.goto("/");
   await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
   await page.getByRole("tab", { name: "Utenti", exact: true }).click();
@@ -191,6 +199,11 @@ test("the app admin sees how many gift vouchers were issued and used", async ({ 
   await expect(panel.getByText("17 / 3", { exact: true })).toBeVisible();
   await expect(panel.getByText(/acquisto senza account/)).toBeVisible();
   await expect(panel.getByText(/^Usato il/)).toBeVisible();
+  await expect(panel.getByText(/^2 mesi · Omaggio/)).toBeVisible();
+  await panel.getByRole("button", { name: "Crea buono omaggio", exact: true }).click();
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem("complimentary")!))).toEqual({ gift_months: 2 });
+  await expect(panel.getByRole("img", { name: "Buono regalo Vinaris" })).toHaveAttribute("src", "/api/v1/billing/gifts/free-1/voucher.svg");
+  await expect(panel.getByRole("button", { name: "Scarica", exact: true })).toBeEnabled();
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: width === 1440 ? 1000 : 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);

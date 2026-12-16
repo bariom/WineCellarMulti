@@ -100,6 +100,7 @@ class GiftStatsEntry(BaseModel):
     buyer_email: str | None
     amount_total: int | None
     currency: str | None
+    complimentary: bool = False
 
 
 class GiftRevenue(BaseModel):

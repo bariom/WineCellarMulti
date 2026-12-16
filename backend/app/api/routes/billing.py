@@ -260,21 +260,24 @@ def notify_gift_buyer_email(*, email: str, origin: str, clear_code: str, months:
     )
 
 
-def create_gift_redeem_code(db: Session, buyer: User | None, *, months: int, checkout: StripeCheckoutSession) -> tuple[RedeemCode, str]:
+def create_gift_redeem_code(db: Session, buyer: User | None, *, months: int, checkout: StripeCheckoutSession | None) -> tuple[RedeemCode, str]:
+    """A gift voucher: from a paid checkout, or complimentary (no checkout) when an app admin issues it."""
     clear_code = generate_redeem_code()
     code = RedeemCode(
         code_hash=hash_redeem_code(normalize_redeem_code(clear_code)),
         code_prefix=clear_code[:8],
         encrypted_code=encrypt_secret(clear_code),
         kind="gift",
-        label=f"Vinaris gift · {months} months",
-        duration_days=checkout.duration_days,
+        label=f"Vinaris gift · {months} months" + ("" if checkout else " · complimentary"),
+        duration_days=checkout.duration_days if checkout else gift_duration_days(months),
         max_redemptions=1,
         email=None,
         created_by_user_id=buyer.id if buyer else None,
     )
     db.add(code)
     db.flush()
+    if checkout is None:
+        return code, clear_code
     checkout.redeem_code_id = code.id
     if buyer is None:
         return code, clear_code
@@ -860,6 +863,18 @@ def gift_checkout_voucher(stripe_session_id: str, request: FastAPIRequest, db: S
     return gift_voucher_svg(request_origin(request), code)
 
 
+@router.post("/gifts/complimentary", response_model=RedeemCodeResponse, status_code=status.HTTP_201_CREATED)
+def create_complimentary_gift(
+    payload: GiftCheckoutCreate,
+    context: CurrentContext = Depends(require_app_admin_context),
+    db: Session = Depends(get_db),
+) -> RedeemCodeResponse:
+    """App admins issue a free voucher, identical to a paid one: for promotions and to test the gift flow."""
+    code, clear_code = create_gift_redeem_code(db, context.user, months=payload.gift_months, checkout=None)
+    db.commit()
+    return redeem_code_response(code, clear_code=clear_code)
+
+
 def gift_code_months(code: RedeemCode) -> int:
     return round(code.duration_days * 12 / 365)
 
@@ -899,6 +914,7 @@ def gift_stats(
                 buyer_email=email,
                 amount_total=checkout.amount_total if checkout else None,
                 currency=checkout.currency.upper() if checkout and checkout.currency else None,
+                complimentary=checkout is None,
             )
             for code, checkout, redeemed_at, email in rows[:50]
         ],

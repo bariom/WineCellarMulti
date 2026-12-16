@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
-import type { Locale } from "../types";
+import type { Locale, RedeemCode } from "../types";
+import { GiftVoucherItem } from "../views/settings/GiftVinarisCard";
 import { formatDisplayDate } from "./panelSupport";
 
 type GiftStats = {
@@ -12,7 +13,7 @@ type GiftStats = {
   revenue: Array<{ currency: string; amount_total: number }>;
   recent: Array<{
     id: string; code_prefix: string; months: number; created_at: string; redeemed_at: string | null;
-    buyer_email: string | null; amount_total: number | null; currency: string | null;
+    buyer_email: string | null; amount_total: number | null; currency: string | null; complimentary: boolean;
   }>;
 };
 
@@ -23,6 +24,23 @@ export function AdminGiftStats({ locale }: { locale: Locale }) {
   const it = locale === "it";
   const [stats, setStats] = useState<GiftStats | null>(null);
   const [error, setError] = useState("");
+  const [freeMonths, setFreeMonths] = useState(2);
+  const [issuing, setIssuing] = useState(false);
+  const [issued, setIssued] = useState<RedeemCode | null>(null);
+  const [notice, setNotice] = useState("");
+
+  async function issueComplimentary() {
+    setIssuing(true);
+    setError("");
+    try {
+      setIssued(await api<RedeemCode>("/api/v1/billing/gifts/complimentary", { method: "POST", body: JSON.stringify({ gift_months: freeMonths }) }));
+      load();
+    } catch (nextError) {
+      setError(nextError instanceof Error ? nextError.message : "Unable to issue the voucher");
+    } finally {
+      setIssuing(false);
+    }
+  }
 
   const load = () => {
     setError("");
@@ -49,6 +67,21 @@ export function AdminGiftStats({ locale }: { locale: Locale }) {
           </div>
           <button type="button" className="secondary compact" onClick={load}>{it ? "Aggiorna" : "Refresh"}</button>
         </div>
+        <div className="inline-form">
+          <label>
+            <span>{it ? "Buono omaggio (gratis, per promozioni o prove)" : "Complimentary voucher (free, for promotions or tests)"}</span>
+            <select value={freeMonths} onChange={(event) => setFreeMonths(Number(event.target.value))}>
+              {[2, 3, 6, 12].map((option) => <option key={option} value={option}>{it ? `${option} mesi` : `${option} months`}</option>)}
+            </select>
+          </label>
+          <button type="button" onClick={() => void issueComplimentary()} disabled={issuing}>{it ? "Crea buono omaggio" : "Issue complimentary voucher"}</button>
+        </div>
+        {issued ? (
+          <div className="gift-vinaris-list">
+            <GiftVoucherItem gift={issued} it={it} setNotice={setNotice} setError={setError} />
+          </div>
+        ) : null}
+        {notice ? <p className="empty-state" role="status">{notice}</p> : null}
         {error ? <p className="form-error" role="alert">{error}</p> : null}
         {stats ? (
           <>
@@ -64,7 +97,7 @@ export function AdminGiftStats({ locale }: { locale: Locale }) {
                 {stats.recent.map((gift) => (
                   <li key={gift.id}>
                     <div>
-                      <strong>{gift.months} {it ? "mesi" : "months"} · {gift.amount_total != null && gift.currency ? money(gift.amount_total, gift.currency) : "—"}</strong>
+                      <strong>{gift.months} {it ? "mesi" : "months"} · {gift.complimentary ? (it ? "Omaggio" : "Complimentary") : gift.amount_total != null && gift.currency ? money(gift.amount_total, gift.currency) : "—"}</strong>
                       <small>{formatDisplayDate(gift.created_at)} · {gift.buyer_email || (it ? "acquisto senza account" : "bought without an account")} · {gift.code_prefix}…</small>
                     </div>
                     <span className={gift.redeemed_at ? "status-pill" : "status-pill configured"}>
