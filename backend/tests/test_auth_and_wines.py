@@ -4573,6 +4573,111 @@ def test_stripe_ai_pack_checkout_webhook_adds_balance_without_redeem_code(monkey
         assert credit_entries[0].amount_usd == Decimal("5.000000")
 
 
+def gift_webhook(client: TestClient, secret: str, session_id: str, metadata: dict, email: str | None = None):
+    event = {
+        "id": f"evt_{session_id}",
+        "type": "checkout.session.completed",
+        "data": {
+            "object": {
+                "id": session_id,
+                "payment_status": "paid",
+                "amount_total": 1800,
+                "currency": "chf",
+                "customer_details": {"email": email},
+                "success_url": "https://vinaris.test/?gift_checkout={CHECKOUT_SESSION_ID}",
+                "metadata": metadata,
+            },
+        },
+    }
+    payload = json.dumps(event, separators=(",", ":")).encode("utf-8")
+    headers = {"Stripe-Signature": stripe_signature(payload, secret), "Content-Type": "application/json"}
+    for _ in range(2):  # Stripe may deliver twice; the voucher is made once.
+        assert client.post("/api/v1/billing/stripe/webhook", content=payload, headers=headers).status_code == 204
+
+
+def test_anyone_can_buy_a_gift_that_grants_months_and_ai_credit(monkeypatch):
+    from app.api.routes import billing as billing_routes
+
+    captured: dict[str, str] = {}
+    deliveries: list[dict[str, object]] = []
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def read(self) -> bytes:
+            return b'{"id":"cs_gift_anon","url":"https://checkout.stripe.test/gift"}'
+
+    def fake_urlopen(request, timeout):
+        captured["payload"] = request.data.decode("utf-8")
+        return FakeResponse()
+
+    def fake_send_email(*, recipients: list[str], subject: str, body: str) -> bool:
+        deliveries.append({"recipients": recipients, "body": body})
+        return True
+
+    monkeypatch.setattr(settings, "stripe_secret_key", "sk_test")
+    monkeypatch.setattr(settings, "stripe_webhook_secret", "whsec_gift")
+    monkeypatch.setattr(settings, "signup_ai_credit_usd", "0")
+    monkeypatch.setattr(billing_routes, "urlopen", fake_urlopen)
+    monkeypatch.setattr(billing_routes, "send_email", fake_send_email)
+
+    giver = TestClient(app)  # never signs up
+    started = giver.post("/api/v1/billing/gift-checkout", json={"gift_months": 3})
+    assert started.status_code == 200, started.text
+    assert started.json()["checkout_url"] == "https://checkout.stripe.test/gift"
+    sent = parse_qs(captured["payload"])
+    assert sent["mode"] == ["payment"]
+    assert sent["line_items[0][price_data][unit_amount]"] == ["1800"]
+    assert sent["success_url"] == ["http://testserver/?gift_checkout={CHECKOUT_SESSION_ID}"]
+    assert "customer_email" not in sent and "metadata[user_id]" not in sent
+    assert giver.post("/api/v1/billing/gift-checkout", json={"gift_months": 1}).status_code == 422
+
+    assert giver.get("/api/v1/billing/gift-checkout/cs_gift_anon").json() == {"ready": False, "gift": None}
+    assert giver.get("/api/v1/billing/gift-checkout/cs_unknown").status_code == 404
+    gift_webhook(giver, "whsec_gift", "cs_gift_anon", {"duration_days": "91", "plan": "gift", "gift_months": "3"}, email="giver@example.com")
+
+    voucher = giver.get("/api/v1/billing/gift-checkout/cs_gift_anon").json()
+    assert voucher["ready"] is True
+    gift = voucher["gift"]
+    assert gift["kind"] == "gift" and gift["duration_days"] == 91 and gift["email"] is None
+    qr = giver.get("/api/v1/billing/gift-checkout/cs_gift_anon/qr.svg")
+    assert qr.status_code == 200 and qr.headers["content-type"].startswith("image/svg+xml")
+    assert len(deliveries) == 1 and deliveries[0]["recipients"] == ["giver@example.com"]
+    assert gift["code"] in str(deliveries[0]["body"])
+    assert "https://vinaris.test/?gift_checkout=cs_gift_anon" in str(deliveries[0]["body"])
+
+    recipient = TestClient(app)
+    assert register(recipient, email="lucky@example.com", password="strong-password-7").status_code == 201
+    redeemed = recipient.post("/api/v1/billing/redeem", json={"code": gift["code"]})
+    assert redeemed.status_code == 200
+    body = redeemed.json()
+    assert body["has_active_entitlement"] is True
+    assert body["active_source"] == "gift"
+    assert Decimal(body["ai_credit_balance_usd"]) == Decimal("2.000000")
+    assert recipient.post("/api/v1/billing/redeem", json={"code": gift["code"]}).status_code == 400
+    assert giver.get("/api/v1/billing/gift-checkout/cs_gift_anon").json()["gift"]["is_active"] is False
+
+
+def test_signed_in_giver_finds_gift_in_profile_and_keeps_own_billing(monkeypatch):
+    monkeypatch.setattr(settings, "stripe_webhook_secret", "whsec_gift")
+    monkeypatch.setattr(settings, "signup_ai_credit_usd", "0")
+    buyer = TestClient(app)
+    registered = register(buyer, email="giver@example.com", password="strong-password-6")
+    buyer_id = registered.json()["user_id"]
+    gift_webhook(buyer, "whsec_gift", "cs_gift_member", {"user_id": buyer_id, "duration_days": "61", "plan": "gift", "gift_months": "2"})
+
+    gifts = buyer.get("/api/v1/billing/gifts").json()["gifts"]
+    assert len(gifts) == 1 and gifts[0]["duration_days"] == 61
+    assert buyer.get("/api/v1/billing/status").json()["has_active_entitlement"] is False
+    assert buyer.get(f"/api/v1/billing/gifts/{gifts[0]['id']}/qr.svg").status_code == 200
+    stranger = TestClient(app)
+    assert stranger.get(f"/api/v1/billing/gifts/{gifts[0]['id']}/qr.svg").status_code == 401
+
+
 def test_stripe_checkout_uses_selected_annual_price(monkeypatch):
     captured: dict[str, str] = {}
 

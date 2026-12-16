@@ -42,6 +42,7 @@
     "test:e2e:app-news": "playwright test e2e/app-news.spec.ts",
     "test:e2e:batch-ai-report": "playwright test e2e/batch-ai-report.spec.ts",
     "test:e2e:ambassador": "playwright test e2e/ambassador.spec.ts",
+    "test:e2e:gift": "playwright test e2e/gift-vinaris.spec.ts e2e/subscription-navigation.spec.ts --grep-invert @visual",
     "test:e2e:purchase-import": "playwright test e2e/purchase-import.spec.ts e2e/purchase-documents.spec.ts",
     "test:e2e:admin-catalog": "playwright test e2e/admin-catalog-metadata.spec.ts e2e/admin-catalog-photo.spec.ts e2e/admin-catalog-completion.spec.ts e2e/admin-catalog-expansion.spec.ts e2e/admin-catalog-baselines.spec.ts",
     "test:e2e:data-import": "playwright test e2e/data-import.spec.ts e2e/spreadsheet-import.spec.ts e2e/spreadsheet-movements.spec.ts",

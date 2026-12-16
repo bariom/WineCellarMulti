@@ -1027,6 +1027,13 @@ export type BillingStatus = {
 
 export type PaymentPlan = "monthly" | "annual" | "ai_credits";
 
+export type GiftList = {
+  month_price_cents: number;
+  currency: string;
+  ai_credit_usd: string;
+  gifts: RedeemCode[];
+};
+
 export type CheckoutSession = {
   checkout_url: string;
   stripe_session_id: string;

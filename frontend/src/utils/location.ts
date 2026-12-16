@@ -35,6 +35,9 @@ export const STRIPE_CHECKOUT_PLAN_KEY = "vinaris_stripe_checkout_plan";
 
 export const STRIPE_CHECKOUT_BALANCE_KEY = "vinaris_stripe_checkout_balance";
 
+/** A gift code from a scanned QR, kept across sign-up and e-mail verification until redeemed. */
+export const PENDING_GIFT_KEY = "vinaris_pending_gift";
+
 export function inviteLink(token: string) {
   const url = new URL(window.location.href);
   url.search = "";

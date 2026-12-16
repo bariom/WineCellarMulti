@@ -1,0 +1,90 @@
+/* Christmas "Regala Vinaris" band on the landing: cellar green, wine red and gold. */
+.marketing-site .gift-season { margin-top: clamp(28px, 5vw, 56px); }
+
+.marketing-site .gift-season-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(16px, 4vw, 48px);
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(28px, 5vw, 56px);
+  overflow: hidden;
+  border: 1px solid rgba(226, 200, 134, 0.45);
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 85% 20%, rgba(226, 200, 134, 0.22), transparent 42%),
+    radial-gradient(circle at 0% 100%, rgba(122, 34, 50, 0.55), transparent 55%),
+    var(--story-deep, #10231d);
+  color: #fff;
+  box-shadow: 0 30px 70px rgba(16, 35, 29, 0.25);
+}
+
+.marketing-site .gift-season-copy { display: grid; gap: 16px; justify-items: start; min-width: 0; }
+
+.marketing-site .gift-season-kicker {
+  margin: 0;
+  color: #e2c886;
+  font-size: .72rem;
+  font-weight: 900;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.marketing-site .gift-season h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.6vw, 3.4rem);
+  font-weight: 500;
+  line-height: 1.04;
+}
+
+.marketing-site .gift-season-copy > p:not(.gift-season-kicker) {
+  max-width: 52ch;
+  margin: 0;
+  color: rgba(255, 255, 255, .82);
+  line-height: 1.6;
+}
+
+.marketing-site .gift-season ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: rgba(255, 255, 255, .9);
+  font-size: .92rem;
+}
+
+.marketing-site .gift-season li { display: flex; gap: 10px; align-items: baseline; }
+.marketing-site .gift-season li::before { content: "✦"; color: #e2c886; font-size: .8rem; }
+
+.marketing-site .gift-season-cta {
+  min-height: 50px;
+  margin-top: 6px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ecd48a, #b8964c);
+  color: #1b150a;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.marketing-site .gift-season-cta:hover { filter: brightness(1.05); }
+.marketing-site .gift-season-cta:focus-visible { outline: 2px solid #e2c886; outline-offset: 3px; }
+
+.marketing-site .gift-season-art { width: 100%; max-width: 280px; justify-self: center; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .35)); }
+
+@media (max-width: 720px) {
+  .marketing-site .gift-season-card { grid-template-columns: 1fr; padding: 24px 20px; }
+  .marketing-site .gift-season-copy { gap: 12px; }
+  /* The box sits in the corner beside the title instead of taking a row of its own. */
+  .marketing-site .gift-season-art { position: absolute; top: 10px; right: 6px; width: 96px; }
+  .marketing-site .gift-season-kicker,
+  .marketing-site .gift-season h2 { padding-right: 84px; }
+  .marketing-site .gift-season h2 { font-size: 1.85rem; }
+  .marketing-site .gift-season-cta { width: 100%; }
+}

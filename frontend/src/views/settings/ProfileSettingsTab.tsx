@@ -3,6 +3,7 @@ import { aiBudgetFillRatio, formatAiBudget, formatDisplayDate } from "../../comp
 import { translate, type TranslationKey } from "../../i18n";
 import { ThemePicker } from "../../components/ThemePicker";
 import { AmbassadorCard } from "./AmbassadorCard";
+import { GiftVinarisCard } from "./GiftVinarisCard";
 import { api } from "../../services/api";
 import { openCookieConsentSettings } from "../../services/cookieConsent";
 import type { BillingStatus, Locale, Passkey, PaymentPlan, PrimaryDashboardFocus, RedeemCode, Session, ThemePreference } from "../../types";
@@ -35,6 +36,7 @@ type ProfileSettingsTabProps = {
   billingStatus: BillingStatus | null;
   showAiBudgetPanel: boolean;
   startCheckout: (plan: PaymentPlan) => void;
+  openGiftPage: () => void;
   startBillingPortal: () => void;
   trialRedeemCodes: RedeemCode[];
   standardRedeemCodes: RedeemCode[];
@@ -85,6 +87,7 @@ export default function ProfileSettingsTab({
   billingStatus,
   showAiBudgetPanel,
   startCheckout,
+  openGiftPage,
   startBillingPortal,
   trialRedeemCodes,
   standardRedeemCodes,
@@ -317,6 +320,9 @@ export default function ProfileSettingsTab({
           </div>
         ) : null}
       </section>
+      {offlineMode ? null : (
+        <GiftVinarisCard locale={locale} onGive={openGiftPage} setNotice={setNotice} setError={setError} />
+      )}
       <section className="settings-card settings-card-compact">
         <div className="settings-card-heading">
           <div>

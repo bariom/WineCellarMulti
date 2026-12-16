@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
+  // Seasonal sections (the Christmas gift band) follow the date: pin it so baselines hold all year.
+  await page.clock.setFixedTime(new Date("2026-12-16T12:00:00"));
   await page.route("**/api/v1/session", route => route.fulfill({ json: { authenticated: false } }));
   await page.route("**/api/v1/public-config", route => route.fulfill({ json: { free_tier_label_limit: 23 } }));
   await page.addInitScript(() => localStorage.setItem("vinaris.cookie-consent", JSON.stringify({ marketing: false, analytics: false, updatedAt: "2026-09-23T00:00:00Z" })));
@@ -174,8 +176,8 @@ for (const locale of ["it", "en"] as const) {
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
       // The landing now presents the essentials, the distinctive features and priced plans
-      // with their FAQ; keep it bounded.
-      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(viewport.width <= 430 ? 15500 : viewport.width <= 900 ? 13000 : 10500);
+      // with their FAQ; keep it bounded. The pinned December date adds the Christmas gift band (~430px on phones).
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(viewport.width <= 430 ? 16300 : viewport.width <= 900 ? 13700 : 10500);
       if ([390, 1440].includes(viewport.width)) {
         await page.screenshot({ path: testInfo.outputPath(`landing-${locale}-${viewport.width}.png`) });
         await page.screenshot({ path: testInfo.outputPath(`full-landing-${locale}-${viewport.width}.png`), fullPage: true });

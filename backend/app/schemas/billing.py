@@ -44,6 +44,26 @@ class CheckoutSessionResponse(BaseModel):
     plan: Literal["monthly", "annual", "ai_credits"]
 
 
+class GiftCheckoutCreate(BaseModel):
+    gift_months: int = Field(default=2, ge=2, le=24)
+
+
+class GiftCheckoutResponse(BaseModel):
+    checkout_url: str
+
+
+class GiftCheckoutStatus(BaseModel):
+    ready: bool
+    gift: "RedeemCodeResponse | None" = None
+
+
+class GiftListResponse(BaseModel):
+    month_price_cents: int
+    currency: str
+    ai_credit_usd: Decimal
+    gifts: list[RedeemCodeResponse]
+
+
 class BillingPortalResponse(BaseModel):
     portal_url: str
 

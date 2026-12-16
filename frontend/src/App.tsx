@@ -39,7 +39,7 @@ import { isFrenchWine } from "./utils/pronunciation";
 import { rawObject, rawArray, rawString, tastingEnjoymentValue, offlineWine, offlineWishlistItem } from "./services/offlineBackup";
 import { prepareCreationOptions, prepareRequestOptions, credentialToJson } from "./services/passkeys";
 import { wineToDraft, draftPayload, wishlistToDraft, wishlistPayload } from "./domain/drafts";
-import { tokenFromUrl, stripeCheckoutResultFromUrl, emailVerificationResultFromUrl, emailVerificationTokenFromUrl, passwordResetTokenFromUrl, coOwnershipTokenFromUrl, STRIPE_CHECKOUT_PLAN_KEY, STRIPE_CHECKOUT_BALANCE_KEY, inviteLink } from "./utils/location";
+import { tokenFromUrl, stripeCheckoutResultFromUrl, emailVerificationResultFromUrl, emailVerificationTokenFromUrl, passwordResetTokenFromUrl, coOwnershipTokenFromUrl, STRIPE_CHECKOUT_PLAN_KEY, STRIPE_CHECKOUT_BALANCE_KEY, PENDING_GIFT_KEY, inviteLink } from "./utils/location";
 import { CellarStorageManager, WineLocationPicker, WineStrategySection } from "./components/StoragePanels";
 import type { HelpRole } from "./help/types";
 import { HelpContext } from "./help/HelpContext";
@@ -196,6 +196,7 @@ const CellarIntelligenceView = lazy(() => import("./views/CellarIntelligenceView
 const AI_PACK_ENHANCEMENT_DISMISS_KEY = "vinaris.ai-pack-enhancement-dismissed-until";
 const AI_PACK_ENHANCEMENT_REMINDER_MS = 7 * 24 * 60 * 60 * 1000;
 const PublicLanding = lazy(() => import("./views/PublicLanding"));
+const GiftPurchasePage = lazy(() => import("./views/GiftPurchasePage"));
 const QuickTastingRating = lazy(() => import("./components/QuickTastingRating"));
 const DailyDrinkBoard = lazy(() => import("./components/DailyDrinkBoard"));
 const DataQualityBoard = lazy(() => import("./components/DataQualityBoard"));
@@ -1259,6 +1260,11 @@ export function App() {
   const [breakdownDrilldown, setBreakdownDrilldown] = useState<BreakdownDrilldown>(null);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("profile");
   const [subscriptionFocusPending, setSubscriptionFocusPending] = useState(false);
+  // "Regala Vinaris" page: null closed, "" choosing a gift, else the Stripe session of a paid one.
+  const [giftPageSession, setGiftPageSession] = useState<string | null>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("gift_checkout") ?? (params.has("regala") ? "" : null);
+  });
   const [onboardingMode, setOnboardingMode] = useState("auto");
   const [selectedWineId, setSelectedWineId] = useState<string | null>(null);
   const [wineStorageFocus, setWineStorageFocus] = useState<{ wineId: string; requestId: number } | null>(null);
@@ -2726,6 +2732,13 @@ export function App() {
     const emailVerificationToken = emailVerificationTokenFromUrl();
     const passwordResetToken = passwordResetTokenFromUrl();
     const coOwnershipToken = coOwnershipTokenFromUrl();
+    const giftParams = new URLSearchParams(window.location.search);
+    if (giftParams.has("regala") || giftParams.has("gift_checkout")) {
+      giftParams.delete("regala");
+      giftParams.delete("gift_checkout");
+      const rest = giftParams.toString();
+      window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
+    }
     if (emailVerificationToken) {
       setEmailVerificationToken(emailVerificationToken);
       setEmailVerificationConfirmed(false);
@@ -2831,6 +2844,34 @@ export function App() {
     window.history.replaceState(window.history.state, "", `${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`);
     openAuthPanel("register");
   }, [session?.authenticated, Boolean(session)]);
+
+  // A scanned gift QR opens /?gift=<code>: keep the code until the visitor has
+  // signed up (or in), then redeem it once and drop it.
+  useEffect(() => {
+    if (!session) return;
+    const params = new URLSearchParams(window.location.search);
+    const urlGift = params.get("gift");
+    if (urlGift) {
+      window.localStorage.setItem(PENDING_GIFT_KEY, urlGift);
+      params.delete("gift");
+      const rest = params.toString();
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`);
+    }
+    const pendingGift = window.localStorage.getItem(PENDING_GIFT_KEY);
+    if (!pendingGift) return;
+    if (!session.authenticated) {
+      if (urlGift) {
+        setNotice(locale === "it" ? "Hai ricevuto Vinaris in regalo! Crea il tuo account per attivarlo." : "You've been given Vinaris! Create your account to activate it.");
+        openAuthPanel("register");
+      }
+      return;
+    }
+    if (session.requires_legal_acceptance) return;
+    window.localStorage.removeItem(PENDING_GIFT_KEY);
+    void redeemCodeValue(pendingGift).then((redeemed) => {
+      if (redeemed) setNotice(locale === "it" ? "Regalo attivato: i mesi di Vinaris e il credito AI sono sul tuo account." : "Gift activated: your Vinaris months and AI credit are on your account.");
+    });
+  }, [session?.authenticated, session?.requires_legal_acceptance, Boolean(session)]);
 
   useEffect(() => {
     const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -3691,7 +3732,7 @@ export function App() {
   }
 
   async function redeemCodeValue(code: string) {
-    if (!code.trim()) return;
+    if (!code.trim()) return false;
     setSaving(true);
     setError("");
     try {
@@ -3702,8 +3743,10 @@ export function App() {
       setBillingStatus(nextStatus);
       setRedeemInput("");
       await loadData();
+      return true;
     } catch (nextError) {
       setError(nextError instanceof Error ? nextError.message : "Unable to redeem code");
+      return false;
     } finally {
       setSaving(false);
     }
@@ -10171,6 +10214,12 @@ export function App() {
         </div>
       ) : null}
 
+      {giftPageSession !== null ? (
+        <Suspense fallback={null}>
+          <GiftPurchasePage locale={locale} checkoutSessionId={giftPageSession} onClose={() => setGiftPageSession(null)} />
+        </Suspense>
+      ) : null}
+
       {!authenticated ? (shouldPrioritizeAuthAction || (isMobileViewport && showMobileAuthPanel)) ? (
         publicAuthPanel
       ) : (
@@ -10182,6 +10231,7 @@ export function App() {
               onRegister={() => openAuthPanel("register")}
               onLogin={() => openAuthPanel("login")}
               onDemo={() => void enterDemo()}
+              onGift={() => setGiftPageSession("")}
               demoLoading={saving}
             />
           </Suspense>
@@ -13321,6 +13371,7 @@ export function App() {
                     billingStatus={billingStatus}
                     showAiBudgetPanel={showAiBudgetPanel}
                     startCheckout={startCheckout}
+                    openGiftPage={() => setGiftPageSession("")}
                     startBillingPortal={startBillingPortal}
                     trialRedeemCodes={trialRedeemCodes}
                     standardRedeemCodes={standardRedeemCodes}

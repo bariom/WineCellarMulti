@@ -15,7 +15,12 @@ router = APIRouter()
 @router.get("/public-config", response_model=PublicAppConfigResponse)
 def get_public_app_config(response: Response) -> PublicAppConfigResponse:
     response.headers["Cache-Control"] = "public, max-age=300"
-    return PublicAppConfigResponse(free_tier_label_limit=settings.free_tier_label_limit)
+    return PublicAppConfigResponse(
+        free_tier_label_limit=settings.free_tier_label_limit,
+        gift_month_price_cents=settings.gift_month_price_cents,
+        gift_currency=settings.stripe_payment_currency.upper(),
+        gift_ai_credit_usd=settings.gift_ai_credit_usd,
+    )
 
 
 @router.get("/session", response_model=SessionResponse)

@@ -7,6 +7,7 @@ import { landingCopy } from "./landing/content";
 import { HeroPhone, StoryBeyond, StoryEssentials, StoryPillars } from "./landing/LandingStory";
 import { landingStory } from "./landing/story";
 import { landingProof } from "./landing/proof";
+import { GiftSeasonSection, isGiftSeason } from "./landing/GiftSeason";
 import "./PublicLanding.css";
 
 type PublicLandingProps = {
@@ -15,6 +16,7 @@ type PublicLandingProps = {
   onRegister: () => void;
   onLogin: () => void;
   onDemo: () => void;
+  onGift: () => void;
   demoLoading?: boolean;
 };
 
@@ -23,6 +25,8 @@ const defaultFreeTierLabelLimit = 15;
 
 type PublicAppConfig = {
   free_tier_label_limit: number;
+  gift_month_price_cents?: number;
+  gift_currency?: string;
 };
 
 function RestaurantContactButton({ label }: { label: string }) {
@@ -51,9 +55,12 @@ export default function PublicLanding({
   onRegister,
   onLogin,
   onDemo,
+  onGift,
   demoLoading = false,
 }: PublicLandingProps) {
   const [freeTierLabelLimit, setFreeTierLabelLimit] = useState(defaultFreeTierLabelLimit);
+  const [giftFromPrice, setGiftFromPrice] = useState("CHF 12");
+  const giftSeason = isGiftSeason();
   const [newsOpen, setNewsOpen] = useState(false);
   const [newsFocusToken, setNewsFocusToken] = useState(0);
   const openNews = useCallback((open: boolean, userInitiated = false) => {
@@ -89,6 +96,7 @@ export default function PublicLanding({
         if (active && Number.isInteger(config.free_tier_label_limit) && config.free_tier_label_limit > 0) {
           setFreeTierLabelLimit(config.free_tier_label_limit);
         }
+        if (active && config.gift_month_price_cents) setGiftFromPrice(`${config.gift_currency || "CHF"} ${(config.gift_month_price_cents * 2) / 100}`);
       })
       .catch(() => undefined);
     return () => { active = false; };
@@ -150,6 +158,9 @@ export default function PublicLanding({
               <button type="button" className="marketing-button secondary marketing-demo-cta" onClick={onDemo} disabled={demoLoading} aria-describedby="demo-note"><PlayMark />{demoLoading ? openingLabel : copy.hero.demo}</button>
             </div>
             <p id="demo-note" className="marketing-demo-note">{copy.hero.demoNote}</p>
+            <button type="button" className="marketing-gift-link" onClick={onGift}>{giftSeason
+              ? (locale === "it" ? "Regali di Natale: regala Vinaris" : "Christmas gifts: give Vinaris")
+              : (locale === "it" ? "Regala Vinaris a chi ama il vino" : "Give Vinaris to a wine lover")}<span aria-hidden="true"> →</span></button>
             <div className="marketing-hero-proof">
               <span id="hero-free-note"><i />{dynamicCopy.hero.signal}</span>
               <span>{dynamicCopy.hero.web}</span>
@@ -160,6 +171,7 @@ export default function PublicLanding({
           <HeroPhone story={story} onOpen={onDemo} disabled={demoLoading} />
         </section>
 
+        {giftSeason ? <GiftSeasonSection locale={locale} fromPrice={giftFromPrice} onGift={onGift} /> : null}
         <StoryPillars story={story} />
         <StoryEssentials story={story} onRegister={onRegister} />
         <StoryBeyond

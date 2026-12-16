@@ -56,6 +56,7 @@
 .marketing-site .story-hero .marketing-button.primary:hover { background: #c9a75a; }
 .marketing-site .story-hero .marketing-button.secondary { border-color: rgba(255, 255, 255, .5); color: #fff; background: transparent; }
 .marketing-site .story-hero .marketing-demo-note { color: rgba(255, 255, 255, .7); }
+.marketing-site .story-hero .marketing-gift-link { color: #e2c886; }
 .marketing-site .story-hero .marketing-hero-proof { border-top-color: rgba(255, 255, 255, .2); color: rgba(255, 255, 255, .78); font-size: .82rem; }
 .marketing-site .story-hero .marketing-hero-proof i { background: #e2c886; box-shadow: 0 0 0 4px rgba(226, 200, 134, .18); }
 

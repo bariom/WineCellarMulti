@@ -8,11 +8,14 @@ import string
 import time
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
+from io import BytesIO
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 from urllib.request import Request, urlopen
 from uuid import UUID
 
+import qrcode
+import qrcode.image.svg
 from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
 from fastapi import Request as FastAPIRequest
 from sqlalchemy import select
@@ -22,10 +25,13 @@ from app.api.deps import (
     CurrentContext,
     active_entitlement_valid_until,
     get_authenticated_context,
+    get_optional_context,
     require_app_admin_context,
 )
+from app.api.routes.auth import request_origin
 from app.core.config import settings
 from app.core.crypto import decrypt_secret, encrypt_secret
+from app.core.rate_limit import enforce_rate_limit
 from app.core.security import hash_redeem_code
 from app.db.session import get_db
 from app.models import (
@@ -42,6 +48,10 @@ from app.schemas.billing import (
     CheckoutSessionCreate,
     CheckoutSessionResponse,
     EntitlementResponse,
+    GiftCheckoutCreate,
+    GiftCheckoutResponse,
+    GiftCheckoutStatus,
+    GiftListResponse,
     RedeemCodeCreate,
     RedeemCodeResponse,
     RedeemRequest,
@@ -174,6 +184,68 @@ def create_payment_redeem_code(db: Session, user: User, *, label: str, duration_
     return code
 
 
+def gift_duration_days(months: int) -> int:
+    return round(months * 365 / 12)
+
+
+def gift_ai_credit_amount() -> Decimal:
+    return quantize_usd(Decimal(str(settings.gift_ai_credit_usd)))
+
+
+def gift_link(origin: str, clear_code: str) -> str:
+    return f"{origin}/?{urlencode({'gift': clear_code})}"
+
+
+def gift_qr_svg(origin: str, code: RedeemCode) -> Response:
+    output = BytesIO()
+    qrcode.make(gift_link(origin, decrypt_secret(code.encrypted_code)), image_factory=qrcode.image.svg.SvgPathImage).save(output)
+    return Response(content=output.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "private, no-store"})
+
+
+def notify_gift_buyer_email(*, email: str, origin: str, clear_code: str, months: int, stripe_session_id: str) -> None:
+    voucher_url = f"{origin}/?{urlencode({'gift_checkout': stripe_session_id})}"
+    send_email(
+        recipients=[email],
+        subject=f"[{settings.app_name}] Il tuo buono regalo Vinaris / Your Vinaris gift voucher",
+        body=(
+            f"Grazie! Il tuo buono regalo Vinaris da {months} mesi è pronto.\n"
+            f"Thank you! Your {months}-month Vinaris gift voucher is ready.\n\n"
+            f"Codice / Code: {clear_code}\n"
+            f"Link da regalare / Link to give: {gift_link(origin, clear_code)}\n\n"
+            f"QR da stampare o inviare / QR to print or send: {voucher_url}\n"
+        ),
+    )
+
+
+def create_gift_redeem_code(db: Session, buyer: User | None, *, months: int, checkout: StripeCheckoutSession) -> tuple[RedeemCode, str]:
+    clear_code = generate_redeem_code()
+    code = RedeemCode(
+        code_hash=hash_redeem_code(normalize_redeem_code(clear_code)),
+        code_prefix=clear_code[:8],
+        encrypted_code=encrypt_secret(clear_code),
+        kind="gift",
+        label=f"Vinaris gift · {months} months",
+        duration_days=checkout.duration_days,
+        max_redemptions=1,
+        email=None,
+        created_by_user_id=buyer.id if buyer else None,
+    )
+    db.add(code)
+    db.flush()
+    checkout.redeem_code_id = code.id
+    if buyer is None:
+        return code, clear_code
+    create_user_notification(
+        db,
+        buyer,
+        kind="redeem_code",
+        title="Il tuo buono regalo Vinaris è pronto",
+        message=f"Buono da {months} mesi: trovi codice e QR in Profilo › Regala Vinaris.",
+        action_url="/settings/profile",
+    )
+    return code, clear_code
+
+
 def billing_status(db: Session, user: User) -> BillingStatusResponse:
     current_time = now_utc()
     entitlements = list(db.scalars(select(UserEntitlement).where(UserEntitlement.user_id == user.id).order_by(UserEntitlement.valid_until.desc())))
@@ -244,6 +316,24 @@ def stripe_ai_credit_amount() -> Decimal:
     return quantize_usd(amount)
 
 
+def stripe_gift_checkout_payload(user: User | None, months: int, origin: str) -> dict[str, str]:
+    payload = {
+        "mode": "payment",
+        "success_url": f"{origin}/?gift_checkout={{CHECKOUT_SESSION_ID}}",
+        "cancel_url": f"{origin}/?regala=1",
+        "metadata[duration_days]": str(gift_duration_days(months)),
+        "metadata[plan]": "gift",
+        "metadata[gift_months]": str(months),
+        "line_items[0][quantity]": "1",
+        "line_items[0][price_data][currency]": settings.stripe_payment_currency.lower(),
+        "line_items[0][price_data][unit_amount]": str(months * settings.gift_month_price_cents),
+        "line_items[0][price_data][product_data][name]": f"Vinaris gift · {months} months",
+    }
+    if user is not None:
+        payload.update({"client_reference_id": str(user.id), "customer_email": user.email, "metadata[user_id]": str(user.id)})
+    return payload
+
+
 def stripe_checkout_payload(user: User, plan: str) -> dict[str, str]:
     plan_config = stripe_plan_config(plan)
     duration_days = int(plan_config["duration_days"])
@@ -282,9 +372,13 @@ def stripe_checkout_payload(user: User, plan: str) -> dict[str, str]:
 
 
 def create_stripe_checkout_session(user: User, plan: str) -> dict:
+    return post_stripe_checkout(stripe_checkout_payload(user, plan))
+
+
+def post_stripe_checkout(fields: dict[str, str]) -> dict:
     if not settings.stripe_secret_key:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Stripe is not configured")
-    payload = urlencode(stripe_checkout_payload(user, plan)).encode("utf-8")
+    payload = urlencode(fields).encode("utf-8")
     request = Request(
         settings.stripe_checkout_url,
         data=payload,
@@ -355,8 +449,13 @@ def complete_stripe_checkout(db: Session, session: dict) -> None:
     stripe_session_id = str(session.get("id") or "")
     if not stripe_session_id:
         return
-    metadata = session.get("metadata") if isinstance(session.get("metadata"), dict) else {}
+    metadata = session.get("metadata")
+    if not isinstance(metadata, dict):
+        metadata = {}
     plan = str(metadata.get("plan") or "annual")
+    if plan == "gift":
+        complete_gift_checkout(db, session, metadata, stripe_session_id)
+        return
     duration_days = int(metadata.get("duration_days") or stripe_plan_config(plan)["duration_days"])
     checkout = db.scalar(select(StripeCheckoutSession).where(StripeCheckoutSession.stripe_session_id == stripe_session_id))
     if checkout is None:
@@ -415,6 +514,34 @@ def complete_stripe_checkout(db: Session, session: dict) -> None:
         )
     else:
         create_payment_redeem_code(db, user, label=f"Stripe {checkout.plan} access", duration_days=checkout.duration_days, checkout=checkout)
+
+
+def complete_gift_checkout(db: Session, session: dict, metadata: dict, stripe_session_id: str) -> None:
+    months = min(max(int(metadata.get("gift_months") or 2), 2), 24)
+    checkout = db.scalar(select(StripeCheckoutSession).where(StripeCheckoutSession.stripe_session_id == stripe_session_id))
+    if checkout is None:
+        try:
+            buyer_id = UUID(str(metadata.get("user_id"))) if metadata.get("user_id") else None
+        except ValueError:
+            buyer_id = None
+        checkout = StripeCheckoutSession(user_id=buyer_id if buyer_id and db.get(User, buyer_id) else None, stripe_session_id=stripe_session_id, plan="gift", duration_days=gift_duration_days(months))
+        db.add(checkout)
+        db.flush()
+    if checkout.completed_at is not None:
+        return
+    checkout.status = "completed"
+    checkout.stripe_customer_id = session.get("customer") or checkout.stripe_customer_id
+    checkout.amount_total = session.get("amount_total") if session.get("amount_total") is not None else checkout.amount_total
+    checkout.currency = session.get("currency") or checkout.currency
+    checkout.completed_at = now_utc()
+    buyer = db.get(User, checkout.user_id) if checkout.user_id else None
+    _, clear_code = create_gift_redeem_code(db, buyer, months=months, checkout=checkout)
+    details = session.get("customer_details")
+    email = (details.get("email") if isinstance(details, dict) else None) or session.get("customer_email")
+    if email:
+        # Stripe echoes the success URL, so the e-mail links back to the site the gift was bought on.
+        success = urlparse(str(session.get("success_url") or settings.stripe_success_url))
+        notify_gift_buyer_email(email=str(email), origin=f"{success.scheme}://{success.netloc}", clear_code=clear_code, months=months, stripe_session_id=stripe_session_id)
 
 
 def complete_stripe_invoice(db: Session, invoice: dict) -> None:
@@ -603,6 +730,93 @@ async def stripe_webhook(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+def own_gift_code(db: Session, user: User, code_id: UUID) -> RedeemCode:
+    code = db.scalar(select(RedeemCode).where(RedeemCode.id == code_id, RedeemCode.kind == "gift", RedeemCode.created_by_user_id == user.id))
+    if code is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Gift not found")
+    return code
+
+
+@router.get("/gifts", response_model=GiftListResponse)
+def list_own_gifts(
+    context: CurrentContext = Depends(get_authenticated_context),
+    db: Session = Depends(get_db),
+) -> GiftListResponse:
+    gifts = db.scalars(
+        select(RedeemCode)
+        .where(RedeemCode.kind == "gift", RedeemCode.created_by_user_id == context.user.id)
+        .order_by(RedeemCode.created_at.desc()),
+    )
+    return GiftListResponse(
+        month_price_cents=settings.gift_month_price_cents,
+        currency=settings.stripe_payment_currency.upper(),
+        ai_credit_usd=gift_ai_credit_amount(),
+        gifts=[redeem_code_response(code) for code in gifts],
+    )
+
+
+@router.get("/gifts/{code_id}/qr.svg", response_class=Response)
+def own_gift_qr(
+    code_id: UUID,
+    request: FastAPIRequest,
+    context: CurrentContext = Depends(get_authenticated_context),
+    db: Session = Depends(get_db),
+) -> Response:
+    return gift_qr_svg(request_origin(request), own_gift_code(db, context.user, code_id))
+
+
+@router.post("/gift-checkout", response_model=GiftCheckoutResponse)
+def create_gift_checkout(
+    payload: GiftCheckoutCreate,
+    request: FastAPIRequest,
+    context: CurrentContext | None = Depends(get_optional_context),
+    db: Session = Depends(get_db),
+) -> GiftCheckoutResponse:
+    """Anyone can buy a gift; a signed-in buyer also finds it in Profile."""
+    enforce_rate_limit(request, scope="billing:gift-checkout:ip", limit=10, window_seconds=3600)
+    buyer = context.user if context else None
+    session = post_stripe_checkout(stripe_gift_checkout_payload(buyer, payload.gift_months, request_origin(request)))
+    stripe_session_id = str(session.get("id") or "")
+    checkout_url = str(session.get("url") or "")
+    if not stripe_session_id or not checkout_url:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Stripe did not return a checkout URL")
+    db.add(
+        StripeCheckoutSession(
+            user_id=buyer.id if buyer else None,
+            stripe_session_id=stripe_session_id,
+            plan="gift",
+            duration_days=gift_duration_days(payload.gift_months),
+            amount_total=session.get("amount_total"),
+            currency=session.get("currency"),
+        ),
+    )
+    db.commit()
+    return GiftCheckoutResponse(checkout_url=checkout_url)
+
+
+def paid_gift_code(db: Session, request: FastAPIRequest, stripe_session_id: str) -> RedeemCode | None:
+    # The Stripe session id is the buyer's receipt: long, random and only in their success URL and e-mail.
+    enforce_rate_limit(request, scope="billing:gift-voucher:ip", limit=120, window_seconds=600)
+    checkout = db.scalar(select(StripeCheckoutSession).where(StripeCheckoutSession.stripe_session_id == stripe_session_id, StripeCheckoutSession.plan == "gift"))
+    if checkout is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Gift not found")
+    return db.get(RedeemCode, checkout.redeem_code_id) if checkout.redeem_code_id else None
+
+
+@router.get("/gift-checkout/{stripe_session_id}", response_model=GiftCheckoutStatus)
+def gift_checkout_status(stripe_session_id: str, request: FastAPIRequest, db: Session = Depends(get_db)) -> GiftCheckoutStatus:
+    code = paid_gift_code(db, request, stripe_session_id)
+    return GiftCheckoutStatus(ready=code is not None, gift=redeem_code_response(code) if code else None)
+
+
+@router.get("/gift-checkout/{stripe_session_id}/qr.svg", response_class=Response)
+def gift_checkout_qr(stripe_session_id: str, request: FastAPIRequest, db: Session = Depends(get_db)) -> Response:
+    code = paid_gift_code(db, request, stripe_session_id)
+    if code is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Gift not ready")
+    return gift_qr_svg(request_origin(request), code)
+
+
 @router.get("/redeem-codes", response_model=list[RedeemCodeResponse])
 def list_redeem_codes(
     _: CurrentContext = Depends(require_app_admin_context),
@@ -696,7 +910,7 @@ def redeem_code(
     valid_from = as_aware_utc(latest_entitlement.valid_until) if latest_entitlement else current_time
     entitlement = UserEntitlement(
         user_id=context.user.id,
-        source="trial" if code.kind == "trial" else "redeem",
+        source=code.kind if code.kind in {"trial", "gift"} else "redeem",
         source_id=code.id,
         valid_from=valid_from,
         valid_until=valid_from + timedelta(days=code.duration_days),
@@ -706,5 +920,15 @@ def redeem_code(
     code.redeemed_count += 1
     db.add(entitlement)
     db.add(redemption)
+    if code.kind == "gift":
+        db.flush()
+        create_ai_credit_transaction(
+            db,
+            context.user,
+            amount_usd=gift_ai_credit_amount(),
+            source="gift",
+            source_id=code.id,
+            note="Vinaris gift AI credit",
+        )
     db.commit()
     return billing_status(db, context.user)

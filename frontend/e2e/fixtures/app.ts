@@ -299,6 +299,8 @@ export async function fulfillJson(route: Route, body: unknown, status = 200) {
   await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 }
 
+const fixtureGiftList = { month_price_cents: 600, currency: "CHF", ai_credit_usd: "2.000000", gifts: [] };
+
 export async function mockApi(
   page: Page,
   strategyAllocations: unknown[] = [],
@@ -362,6 +364,7 @@ export async function mockApi(
       else if (path.includes("taste-profile/me")) body = tasteProfileCollection;
       else if (path.includes("notifications")) body = fixtureNotificationCenter;
       else if (path.endsWith("/billing/redeem-codes")) body = [];
+      else if (path.endsWith("/billing/gifts")) body = fixtureGiftList;
       else if (path.includes("billing")) body = { is_free_tier: false, has_active_entitlement: true, entitlement_valid_until: null, entitlement_days_remaining: null, ai_credit_balance_usd: "0" };
       else if (path.includes("household/memberships")) body = fixtureCellarMemberships;
       else if (path.includes("audit") || path.includes("tags") || path.includes("agreements") || path.includes("share-offers") || path.includes("share-offer") || path.includes("invites") || path.includes("recipients")) body = [];
@@ -404,6 +407,7 @@ export async function mockApi(
     if (path.includes("taste-profile/me")) return fulfillJson(route, tasteProfileCollection);
     if (path.includes("operational-action-snoozes")) return fulfillJson(route, []);
     if (path.endsWith("/billing/redeem-codes")) return fulfillJson(route, []);
+    if (path.endsWith("/billing/gifts")) return fulfillJson(route, fixtureGiftList);
     if (path.includes("billing")) return fulfillJson(route, { is_free_tier: false, has_active_entitlement: true, entitlement_valid_until: null, entitlement_days_remaining: null, ai_credit_balance_usd: "0" });
     if (path.includes("household/memberships")) return fulfillJson(route, cellarMemberships);
     if (path.includes("audit") || path.includes("tags") || path.includes("agreements") || path.includes("share-offers") || path.includes("share-offer") || path.includes("invites") || path.includes("recipients")) return fulfillJson(route, []);
