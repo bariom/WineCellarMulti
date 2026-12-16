@@ -54,3 +54,23 @@ for (const width of [360, 390, 430, 1440]) {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   });
 }
+
+test("in the shared demo a visitor's theme holds, and is not saved to the demo account", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page, [], false, memberships, [wine], { ...session, is_demo: true, membership_role: null, active_household_name: "Vinaris Demo · Collector Cellar" });
+  let themeSaved = false;
+  await page.route("**/api/v1/auth/preferences", async (route) => {
+    if (route.request().method() === "PATCH" && "theme_preference" in (route.request().postDataJSON() ?? {})) themeSaved = true;
+    await route.fallback();
+  });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "atelier");
+  const picker = await openSettings(page, 390);
+  await picker.getByRole("radio", { name: "Cave Privée", exact: true }).check({ force: true });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "cave-privee");
+  await expect(picker.getByRole("radio", { name: "Cave Privée", exact: true })).toBeChecked();
+  // Changing the language reloads the session: the chosen theme stays.
+  await page.getByRole("combobox", { name: "Lingua" }).selectOption("en");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "cave-privee");
+  expect(themeSaved).toBe(false);
+});

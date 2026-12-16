@@ -141,6 +141,8 @@ function browserVoiceRecognition(): VoiceRecognitionConstructor | null {
 type CellarAssistantViewProps = {
   locale: Locale;
   disabled?: boolean;
+  /** The read-only demo cellar: the assistant is shown, but cannot be used. */
+  demo?: boolean;
   onCellarChanged: () => Promise<void> | void;
   onPreparePurchase: (draft: CellarCommandPurchaseDraft) => void;
   onOpenWishlist: () => void;
@@ -165,6 +167,7 @@ type CellarAssistantViewProps = {
 export default function CellarAssistantView({
   locale,
   disabled = false,
+  demo = false,
   onCellarChanged,
   onPreparePurchase,
   onOpenWishlist,
@@ -958,6 +961,12 @@ export default function CellarAssistantView({
             : "Ask anything about your cellar, or describe what you drank, purchased, or decided: Vinaris answers or prepares the update."}</span>
         </div>
       </header>
+      {demo ? <p className="cellar-assistant-demo-notice" role="note">
+        <strong>{isItalian ? "Non attivo nella demo" : "Not active in the demo"}</strong>
+        <span>{isItalian
+          ? "Qui vedi com’è fatto l’assistente, ma nella cantina dimostrativa non risponde e non registra nulla. Crea la tua cantina per usarlo davvero, anche a voce."
+          : "Here you can see what the assistant looks like, but in the demonstration cellar it does not answer or record anything. Create your own cellar to use it for real, by voice too."}</span>
+      </p> : null}
 
       {helpOpen ? <div className="cellar-assistant-help-overlay" role="presentation" onClick={() => setHelpOpen(false)}><section className="cellar-assistant-help" role="dialog" aria-modal="true" aria-labelledby="cellar-assistant-help-title" onClick={(event) => event.stopPropagation()}><header><div><p>{isItalian ? "GUIDA RAPIDA" : "QUICK GUIDE"}</p><h2 id="cellar-assistant-help-title">{isItalian ? "Cosa può fare l’assistente" : "What the assistant can do"}</h2></div><button type="button" className="secondary compact" onClick={() => setHelpOpen(false)} aria-label={isItalian ? "Chiudi" : "Close"}>×</button></header><p className="cellar-assistant-help-intro">{isItalian ? "Scegli un esempio per inserirlo nel comando e personalizzarlo." : "Choose an example to place it in the command field and customize it."}</p><div className="cellar-assistant-help-examples"><button type="button" onClick={() => applyExample(consumptionExample)}><strong>{isItalian ? "Bevuta" : "Drinking"}</strong><span>{isItalian ? "Registra nota e voto su scala 6." : "Record notes and a six-point score."}</span></button><button type="button" onClick={() => applyExample(purchaseExample)}><strong>{isItalian ? "Acquisto" : "Purchase"}</strong><span>{isItalian ? "Aggiunge bottiglie o un nuovo lotto." : "Adds bottles or a new purchase lot."}</span></button><button type="button" onClick={() => applyExample(orderExample)}><strong>{isItalian ? "Ordine" : "Order"}</strong><span>{isItalian ? "Registra lo stato ordinato; spedizioni aggiornano ordini esistenti." : "Records an order; shipments update existing orders."}</span></button><button type="button" onClick={() => applyExample(wishlistExample)}><strong>Wishlist</strong><span>{isItalian ? "Salva un vino da valutare con prezzo target." : "Save a wine to evaluate with a target price."}</span></button><button type="button" onClick={() => applyExample(strategyExample)}><strong>Intelligence</strong><span>{isItalian ? "Assegna bottiglie a consumo, maturazione, investimento o occasioni speciali." : "Assign bottles to drinking, maturation, investment, or special occasions."}</span></button></div><ul>{isItalian ? <li>Controlla sempre la proposta prima della conferma: l’assistente non modifica nulla senza il tuo OK.</li> : <li>Always review the proposal: nothing changes without your confirmation.</li>}</ul></section></div> : null}
 

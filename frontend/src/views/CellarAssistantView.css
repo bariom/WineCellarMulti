@@ -208,3 +208,6 @@
 .cellar-assistant-photo-question strong { font-size: var(--text-sm); }
 .cellar-assistant-conversation li.is-user > small { display: block; margin-top: 6px; color: color-mix(in srgb, var(--primary-contrast) 75%, transparent); font-size: var(--text-xs); }
 .cellar-assistant-send-actions .cellar-assistant-photo { flex: none; display: grid; place-items: center; width: 48px; min-width: 48px; padding: 0; font-size: 1.2rem; }
+.cellar-assistant-demo-notice{display:grid;gap:.2rem;margin:.75rem 0 0;padding:.7rem .85rem;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--border));border-radius:var(--radius-lg,12px);background:color-mix(in srgb,var(--accent) 10%,var(--surface-subtle,transparent));color:var(--text);overflow-wrap:anywhere}
+.cellar-assistant-demo-notice strong{font-size:.92rem}
+.cellar-assistant-demo-notice span{font-size:.88rem;line-height:1.4;color:var(--text-muted)}

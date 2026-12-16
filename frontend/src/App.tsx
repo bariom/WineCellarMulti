@@ -1896,7 +1896,9 @@ export function App() {
 
   function applySessionPreferences(nextSession: Session, includeDashboardFocus = false) {
     setLocale(nextSession.locale || "it");
-    setThemePreference(nextSession.is_demo ? "atelier" : (nextSession.theme_preference || "system"));
+    // The demo account is shared: it opens in Atelier and a visitor's choice stays in this browser.
+    if (!nextSession.is_demo) setThemePreference(nextSession.theme_preference || "system");
+    else if (includeDashboardFocus) setThemePreference("atelier");
     setDailyWineBudgetDraft(nextSession.daily_wine_budget_chf || "");
     if (includeDashboardFocus) {
       const nextFocus = nextSession.dashboard_focus || "collector";
@@ -1954,7 +1956,7 @@ export function App() {
 
   async function changeTheme(nextTheme: ThemePreference) {
     setThemePreference(nextTheme);
-    if (!session?.authenticated) return;
+    if (!session?.authenticated || session.is_demo) return;
     try {
       const nextSession = await api<Session>("/api/v1/auth/preferences", {
         method: "PATCH",
@@ -11082,6 +11084,7 @@ export function App() {
             ) : <>{aiPackUpgradeNotice}<Suspense fallback={<LoadingState label={t("loadingData")} />}><CellarAssistantView
               locale={locale}
               disabled={!canGenerateAi || !canWriteWine}
+              demo={Boolean(session?.is_demo)}
               canRecognize={canRecognizeBottlePhoto}
               showModel={Boolean(session?.is_app_admin)}
               onPreparePurchase={prepareAssistantPurchaseDraft}

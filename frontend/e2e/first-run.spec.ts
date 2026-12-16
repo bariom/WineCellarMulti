@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { memberships, mockApi, session, wine } from "./fixtures/app";
+import { memberships, mockApi, openSommelierFeature, session, wine } from "./fixtures/app";
 
 // The first minutes of a newcomer: an empty cellar welcomes instead of showing zeros,
 // and the cookie banner speaks the page language without hiding the sign-up form.
@@ -98,3 +98,29 @@ for (const [width, height] of [[390, 844], [1440, 900]] as const) {
     await page.screenshot({ path: testInfo.outputPath(`demo-signup-${width}.png`) });
   });
 }
+
+for (const [width, height] of [[360, 800], [390, 844], [1440, 900]] as const) {
+  test(`in the demo the cellar assistant says it is not active, instead of looking broken (${width})`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height });
+    await mockApi(page, [], false, memberships, [wine], { ...session, is_demo: true, membership_role: null, cellar_ai_assistant_available: true, cellar_ai_assistant_subscribed: true, active_household_name: "Vinaris Demo · Collector Cellar" });
+    await page.goto("/");
+    await openSommelierFeature(page, /^Chiedi alla tua cantina/);
+    await expect(page.getByRole("heading", { name: "Assistente Cantina AI" })).toBeVisible();
+    const notice = page.getByRole("note").filter({ hasText: "Non attivo nella demo" });
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText("Crea la tua cantina per usarlo davvero");
+    const box = (await notice.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`demo-assistant-${width}.png`), fullPage: false });
+  });
+}
+
+test("outside the demo the cellar assistant shows no demo notice", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page, [], false, memberships, [wine], { ...session, cellar_ai_assistant_available: true, cellar_ai_assistant_subscribed: true });
+  await page.goto("/");
+  await openSommelierFeature(page, /^Chiedi alla tua cantina/);
+  await expect(page.getByRole("heading", { name: "Assistente Cantina AI" })).toBeVisible();
+  await expect(page.getByText("Non attivo nella demo")).toHaveCount(0);
+});
