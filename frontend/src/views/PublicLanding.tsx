@@ -7,7 +7,7 @@ import { landingCopy } from "./landing/content";
 import { HeroPhone, StoryBeyond, StoryEssentials, StoryPillars } from "./landing/LandingStory";
 import { landingStory } from "./landing/story";
 import { landingProof } from "./landing/proof";
-import { GiftSeasonSection, isGiftSeason } from "./landing/GiftSeason";
+import { GiftBubble, GiftSeasonSection, isGiftSeason } from "./landing/GiftSeason";
 import "./PublicLanding.css";
 
 type PublicLandingProps = {
@@ -247,6 +247,7 @@ export default function PublicLanding({
         </section>
       </main>
 
+      <GiftBubble locale={locale} onGift={onGift} />
       <NewsPanel copy={dynamicCopy.news} locale={locale} open={newsOpen} focusToken={newsFocusToken} onOpenChange={openNews} onRegister={onRegister} />
 
       <footer className="marketing-footer">

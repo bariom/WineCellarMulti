@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Locale } from "../../types";
 import "./GiftSeason.css";
 
@@ -6,9 +7,9 @@ export function isGiftSeason(now = new Date()) {
   return now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6);
 }
 
-function GiftBox() {
+function GiftBox({ className = "gift-season-art" }: { className?: string }) {
   return (
-    <svg className="gift-season-art" viewBox="0 0 220 220" aria-hidden="true">
+    <svg className={className} viewBox="0 0 220 220" aria-hidden="true">
       <defs>
         <linearGradient id="gift-season-box" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#8e2a3c" />
@@ -63,5 +64,35 @@ export function GiftSeasonSection({ locale, fromPrice, onGift }: { locale: Local
         <GiftBox />
       </div>
     </section>
+  );
+}
+
+/** Floating "Regala Vinaris!" bubble, bottom-right, visible while the landing scrolls. */
+export function GiftBubble({ locale, onGift }: { locale: Locale; onGift: () => void }) {
+  return (
+    <button type="button" className="gift-bubble" onClick={onGift}>
+      <GiftBox className="gift-bubble-art" />
+      <span>{locale === "it" ? "Regala Vinaris!" : "Give Vinaris!"}</span>
+    </button>
+  );
+}
+
+const APP_BUBBLE_HIDDEN_KEY = "vinaris.gift-bubble-hidden";
+
+/** The same bubble inside the app, bottom-left (bottom-right holds back-to-top and the AI report chip); hidden for the month on dismiss. */
+export function AppGiftBubble({ locale, onGift }: { locale: Locale; onGift: () => void }) {
+  const month = new Date().toISOString().slice(0, 7);
+  const [hidden, setHidden] = useState(() => localStorage.getItem(APP_BUBBLE_HIDDEN_KEY) === month);
+  if (hidden) return null;
+  return (
+    <div className="app-gift-bubble">
+      <GiftBubble locale={locale} onGift={onGift} />
+      <button
+        type="button"
+        className="app-gift-bubble-hide"
+        aria-label={locale === "it" ? "Nascondi Regala Vinaris" : "Hide Give Vinaris"}
+        onClick={() => { localStorage.setItem(APP_BUBBLE_HIDDEN_KEY, month); setHidden(true); }}
+      >×</button>
+    </div>
   );
 }

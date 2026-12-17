@@ -321,6 +321,8 @@ export async function mockApi(
     // The updates panel would emerge over what the tests click; its own spec clears this.
     // Its tab is hidden too, so it never floats over the reference screenshots.
     if (!sessionStorage.getItem("vinaris.e2e-show-news")) window.localStorage.setItem("vinaris.app-news", JSON.stringify({ dismissedFor: "9999-12", tabHiddenUntil: 8.64e15, tabHiddenFor: "9999-12" }));
+    // The Regala Vinaris bubble likewise stays out of the screenshots; its own spec shows it.
+    if (!sessionStorage.getItem("vinaris.e2e-show-gift-bubble")) window.localStorage.setItem("vinaris.gift-bubble-hidden", new Date().toISOString().slice(0, 7));
     window.localStorage.setItem("vinaris.cookie-consent", JSON.stringify({ marketing: false, analytics: false, updatedAt: "2026-01-01T00:00:00Z" }));
   });
   await page.addInitScript(({ fixtureWine, fixtureWines, fixtureSession, fixturePendingCatalog, fixtureNotificationCenter, fixtureStrategyAllocations, fixtureIntelligenceSnapshot, fixtureIntelligencePlan, fixturePreviousIntelligencePlan, fixtureAiEnabled, fixtureCellarMemberships, fixtureMerchants, fixtureTastingArchive, tasteProfileCollection }) => {

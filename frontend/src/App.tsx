@@ -196,6 +196,7 @@ const CellarIntelligenceView = lazy(() => import("./views/CellarIntelligenceView
 const AI_PACK_ENHANCEMENT_DISMISS_KEY = "vinaris.ai-pack-enhancement-dismissed-until";
 const AI_PACK_ENHANCEMENT_REMINDER_MS = 7 * 24 * 60 * 60 * 1000;
 const PublicLanding = lazy(() => import("./views/PublicLanding"));
+const AppGiftBubble = lazy(() => import("./views/landing/GiftSeason").then((module) => ({ default: module.AppGiftBubble })));
 const GiftPurchasePage = lazy(() => import("./views/GiftPurchasePage"));
 const QuickTastingRating = lazy(() => import("./components/QuickTastingRating"));
 const DailyDrinkBoard = lazy(() => import("./components/DailyDrinkBoard"));
@@ -13789,6 +13790,7 @@ export function App() {
       /></Suspense> : null}
       {loading ? <GlobalLoadingOverlay label={t("loadingData")} /> : null}
       {aiOverlayRenderMode ? <AiGenerationOverlay mode={aiOverlayVisible ? aiOverlayRenderMode : ""} t={t} locale={locale} progress={aiOverlayProgress} /> : null}
+      {session?.authenticated && !session.is_demo && !eventGuest && !offlineMode && giftPageSession === null ? <Suspense fallback={null}><AppGiftBubble locale={locale} onGift={() => setGiftPageSession("")} /></Suspense> : null}
       {showBackToTop ? (
         <button
           type="button"

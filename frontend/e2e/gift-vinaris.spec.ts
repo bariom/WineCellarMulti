@@ -164,6 +164,62 @@ for (const [date, shown] of [["2026-12-16T12:00:00", true], ["2027-01-06T20:00:0
   });
 }
 
+for (const [width, height] of [[360, 800], [390, 844], [430, 932], [1440, 900]] as const) {
+  test(`the Regala Vinaris bubble stays bottom-right while the landing scrolls (${width})`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await signedOut(page);
+    await page.goto("/?lang=it");
+    await page.getByRole("button", { name: "Rifiuta", exact: true }).click();
+    const bubble = page.getByRole("button", { name: "Regala Vinaris!", exact: true });
+    await page.evaluate(() => window.scrollTo(0, window.innerHeight * 3));
+    await expect(bubble).toBeInViewport({ ratio: 1 });
+    const box = (await bubble.boundingBox())!;
+    expect(width - (box.x + box.width)).toBeLessThan(40);
+    expect(height - (box.y + box.height)).toBeLessThan(40);
+    // The closed Updates dock sits bottom-left: the two must not collide.
+    const dock = (await page.getByRole("button", { name: "Novità", exact: true }).boundingBox())!;
+    expect(dock.x + dock.width).toBeLessThan(box.x);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await page.screenshot({ path: test.info().outputPath(`gift-bubble-${width}.png`) });
+    await bubble.click();
+    await expect(page.getByRole("dialog", { name: "Regala Vinaris" })).toBeVisible();
+  });
+}
+
+for (const [width, height] of [[360, 800], [390, 844], [430, 932], [1440, 900]] as const) {
+  test(`signed-in users see a Regala Vinaris bubble clear of back-to-top and the navigation (${width})`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(() => sessionStorage.setItem("vinaris.e2e-show-gift-bubble", "1"));
+    await mockApi(page, [], false, memberships, [wine], { ...session, locale: "it" });
+    await page.goto("/");
+    const bubble = page.getByRole("button", { name: "Regala Vinaris!", exact: true });
+    await expect(bubble).toBeInViewport({ ratio: 1 });
+    await page.evaluate(() => { document.body.style.minHeight = "5000px"; window.scrollTo(0, 2000); });
+    const backToTop = page.getByRole("button", { name: "Torna in cima", exact: true });
+    await expect(backToTop).toBeVisible();
+    const box = (await bubble.boundingBox())!;
+    const top = (await backToTop.boundingBox())!;
+    expect(box.x + box.width + 8).toBeLessThan(top.x);
+    if (width < 820) {
+      const nav = (await page.locator(".mobile-bottom-navigation").boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(nav.y);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await page.screenshot({ path: test.info().outputPath(`app-gift-bubble-${width}.png`) });
+    await bubble.click();
+    await expect(page.getByRole("dialog", { name: "Regala Vinaris" })).toBeVisible();
+    await expect(bubble).toHaveCount(0);
+    await page.getByRole("dialog", { name: "Regala Vinaris" }).getByRole("button", { name: /Chiudi/ }).click();
+    await expect(bubble).toBeVisible();
+    // Dismissed, it stays away for the rest of the month.
+    await page.getByRole("button", { name: "Nascondi Regala Vinaris", exact: true }).click();
+    await expect(bubble).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator(".authenticated-app-shell")).toBeVisible();
+    await expect(bubble).toHaveCount(0);
+  });
+}
+
 test("the app admin sees how many gift vouchers were issued and used", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await mockApi(page, [], true, memberships, [wine], { ...session, locale: "it", is_app_admin: true });
