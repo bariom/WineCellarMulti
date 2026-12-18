@@ -191,9 +191,12 @@ def test_wishlist_portfolio_prompt_balances_taste_quality_and_value():
         wishlist_name="Da acquistare",
         wishlist_context="Wishlist portfolio:\n1. Sassicaia 2021",
         taste_context={"category": "global", "confidence": 0.7, "dimensions": {"body": 76}},
+        cellar_summary="Cellar summary (3 bottles). By region: Toscana 3. By type: Red 3.",
     )
 
-    assert (prompt.id, prompt.version) == ("wishlist.portfolio_buying_strategy", "1")
+    assert (prompt.id, prompt.version) == ("wishlist.portfolio_buying_strategy", "3")
+    assert "By region: Toscana 3" in prompt.user
+    assert "only from the supplied cellar summary" in prompt.system
     assert "Italian" in prompt.system
     assert "personal taste fit, wine quality, price/value" in prompt.system
     assert "Never invent ratings" in prompt.system
@@ -205,6 +208,7 @@ def test_wishlist_portfolio_prompt_balances_taste_quality_and_value():
         wishlist_name="Candidates",
         wishlist_context="Wishlist portfolio:\n1. Example wine",
         taste_context={},
+        cellar_summary="Cellar summary: the cellar holds no bottles.",
     )
     assert "Personal taste profile: not used" in without_profile.user
 
@@ -300,7 +304,8 @@ def test_market_value_prompts_keep_currency_and_context_constraints():
     assert "Never use restaurant, hotel, bar" in wine_prompt.system
     assert "must be CHF" in wine_prompt.user
     assert wishlist_prompt.id == "wishlist.market_value"
-    assert wishlist_prompt.version == "5"
+    assert wishlist_prompt.version == "6"
+    assert "never claim what regions" in wishlist_prompt.user
     assert "Italian" in wishlist_prompt.system
     assert "hospitality markups" in wishlist_prompt.system
     assert "bottle_count" in wishlist_prompt.system

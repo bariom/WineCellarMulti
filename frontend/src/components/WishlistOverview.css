@@ -30,6 +30,11 @@
   .wishlist-start-actions > button { grid-template-columns: minmax(0, 1fr); align-content: start; }
   .wishlist-start-actions > button > span:last-child { display: none; }
   .wine-list .wishlist-row-actions .wishlist-action-button { width: auto; flex: 0 0 auto; }
+  /* Long labels such as "Stima di mercato" wrap instead of pushing the price out. */
+  .wine-list .wishlist-row { grid-template-columns: minmax(0, 1fr) 230px; }
+  .wine-list .wishlist-row > .wishlist-price-block :is(.wishlist-target-price, .wishlist-market-estimate) { grid-template-columns: minmax(0, 1fr) auto; }
+  .wine-list .wishlist-row > .wishlist-price-block :is(span, small) { white-space: normal; }
+  .wine-list .wishlist-row > .wishlist-price-block :is(.wishlist-price, strong) { white-space: nowrap; }
 }
 @media (max-width: 1099px) {
   .wine-list .wishlist-row { grid-template-columns: minmax(0, 1fr); }

@@ -4,6 +4,7 @@ import json
 import math
 import re
 import unicodedata
+from collections import Counter
 from dataclasses import replace
 from datetime import UTC, date, datetime
 from decimal import ROUND_FLOOR, Decimal, InvalidOperation
@@ -6315,6 +6316,34 @@ def generate_scores(
     return ai_wine_response(db, context, wine)
 
 
+def cellar_bottle_summary(db: Session, context: CurrentContext) -> str:
+    """Bottles in the cellar by region and type: a few tokens instead of the inventory."""
+    wines = db.scalars(
+        select(Wine).where(
+            Wine.household_id == context.household.id,
+            Wine.quantity > 0,
+            Wine.status == "Delivered",
+        )
+    )
+    regions: Counter[str] = Counter()
+    types: Counter[str] = Counter()
+    for wine in wines:
+        if not user_can_see_wine(context, wine):
+            continue
+        regions[wine.region.strip() or "unknown"] += wine.quantity
+        types[wine.type.strip() or "unknown"] += wine.quantity
+    if not regions:
+        return "Cellar summary: the cellar holds no bottles."
+
+    def counts(counter: Counter[str], limit: int) -> str:
+        return ", ".join(f"{name} {count}" for name, count in counter.most_common(limit))
+
+    return (
+        f"Cellar summary ({sum(regions.values())} bottles). By region: {counts(regions, 15)}. "
+        f"By type: {counts(types, 8)}."
+    )
+
+
 @router.post("/wishlist/{item_id}/strategy", response_model=WishlistResponse)
 def generate_wishlist_strategy(
     item_id: UUID,
@@ -6325,7 +6354,9 @@ def generate_wishlist_strategy(
     item = get_household_wishlist_item(db, context, item_id)
     user_settings = get_or_create_user_ai_settings(db, context)
     prompt = wishlist_advice_prompt(
-        locale=payload.locale, wishlist_context=wishlist_advice_context(item)
+        locale=payload.locale,
+        wishlist_context=wishlist_advice_context(item),
+        cellar_summary=cellar_bottle_summary(db, context),
     )
     schema = {
         "name": "wishlist_strategy",
@@ -7037,6 +7068,7 @@ def generate_wishlist_portfolio_strategy(
         wishlist_name=wishlist_list.name,
         wishlist_context=wishlist_portfolio_context(items, context.household.name),
         taste_context=taste_context,
+        cellar_summary=cellar_bottle_summary(db, context),
     )
     schema = {
         "name": "wishlist_portfolio_strategy",

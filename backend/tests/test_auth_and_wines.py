@@ -8893,11 +8893,20 @@ def test_wishlist_ai_features_are_separate(monkeypatch):
     )
     assert created.status_code == 201
     item_id = created.json()["id"]
+    for name, region, status, quantity in [
+        ("Chianti", "Toscana", "Delivered", 4),
+        ("Brunello", "Toscana", "Delivered", 2),
+        ("Barolo", "Piemonte", "Ordered", 6),
+    ]:
+        wine = {"name": name, "region": region, "type": "Red", "status": status, "quantity": quantity}
+        assert client.post("/api/v1/wines", json=wine).status_code == 201
 
     def fake_create_response(*args, **kwargs):
         assert "CHF 150" in args[2]
         schema_name = kwargs["json_schema"]["name"]
         if schema_name == "wishlist_strategy":
+            # Only delivered bottles count; ordered ones are not in the cellar yet.
+            assert "Cellar summary (6 bottles). By region: Toscana 6. By type: Red 6." in args[2]
             text = '{"strategy":"Compra solo sotto target.","purpose_advice":"Non modificato.","recommended_status":"Watch","recommended_priority":"High"}'
         elif schema_name == "wishlist_purpose":
             text = '{"recommended_purpose":"Cellar","purpose_advice":"Meglio da cantina.","recommended_priority":"Medium"}'

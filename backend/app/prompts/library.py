@@ -836,15 +836,30 @@ def wine_vineyard_location_prompt(*, locale: str, wine_context: str) -> Prompt:
     )
 
 
-def wishlist_advice_prompt(*, locale: str, wishlist_context: str) -> Prompt:
+# Wishlist prompts see one wine (or the wishlist), never the cellar inventory.
+NO_CELLAR_INVENTORY = (
+    "You do not see the user's cellar inventory: never claim what regions, wines or styles "
+    "the cellar contains or lacks. "
+)
+CELLAR_SUMMARY_RULE = (
+    "Judge what the cellar contains or lacks only from the supplied cellar summary, which counts "
+    "bottles in the cellar by region and type; region names may be in any language. "
+)
+
+
+def wishlist_advice_prompt(*, locale: str, wishlist_context: str, cellar_summary: str) -> Prompt:
     return Prompt(
         id="wishlist.buying_advice",
-        version="1",
+        version="3",
         system=(
             "You are a pragmatic wine buying advisor. Return JSON only. "
+            f"{CELLAR_SUMMARY_RULE}"
             f"{language_instruction(locale)}"
         ),
-        user=f"Advise whether and how to buy this wishlist wine.\n\n{wishlist_context}",
+        user=(
+            f"Advise whether and how to buy this wishlist wine.\n\n{wishlist_context}\n\n"
+            f"{cellar_summary}"
+        ),
     )
 
 
@@ -854,6 +869,7 @@ def wishlist_portfolio_strategy_prompt(
     wishlist_name: str,
     wishlist_context: str,
     taste_context: dict,
+    cellar_summary: str,
 ) -> Prompt:
     profile_context = (
         json.dumps(taste_context, ensure_ascii=False, separators=(",", ":"))
@@ -862,7 +878,7 @@ def wishlist_portfolio_strategy_prompt(
     )
     return Prompt(
         id="wishlist.portfolio_buying_strategy",
-        version="1",
+        version="3",
         system=(
             "You are a disciplined private wine buying advisor working at the portfolio level. Return JSON only. "
             "You are advising a serious collector, not a casual shopper. Be concrete, concise, and decision-oriented. "
@@ -870,11 +886,14 @@ def wishlist_portfolio_strategy_prompt(
             "Use live web search to verify quality signals for the strongest candidates, preferring producer technical sheets and established professional critics. "
             "Never invent ratings, awards, vintages, prices, or sources. Missing quality evidence means unknown quality, not poor quality. "
             "The personal taste profile is a ranking signal, not an objective quality score, and must not override explicit price, purpose, or status constraints. "
+            "The taste profile is not a cellar inventory. "
+            f"{CELLAR_SUMMARY_RULE}"
             f"{language_instruction(locale)}"
         ),
         user=(
             f"Build a practical buying strategy for this wishlist portfolio named '{wishlist_name}'.\n"
-            f"Personal taste profile: {profile_context}\n\n"
+            f"Personal taste profile: {profile_context}\n"
+            f"{cellar_summary}\n\n"
             "Return:\n"
             "- overview: short summary of the current wishlist posture and what stands out\n"
             "- buy_now: a ranked shortlist naming which items deserve priority now; explain taste fit, verified quality evidence, and value separately\n"
@@ -890,9 +909,10 @@ def wishlist_portfolio_strategy_prompt(
 def wishlist_purpose_prompt(*, locale: str, wishlist_context: str) -> Prompt:
     return Prompt(
         id="wishlist.purpose",
-        version="1",
+        version="2",
         system=(
             "You decide the best purpose for a wishlist wine. Return JSON only. "
+            f"{NO_CELLAR_INVENTORY}"
             f"{language_instruction(locale)}"
         ),
         user=(
@@ -912,7 +932,7 @@ def wishlist_value_prompt(
 ) -> Prompt:
     return Prompt(
         id="wishlist.market_value",
-        version="5",
+        version="6",
         system=(
             "You estimate a realistic market price for a wishlist wine. Return JSON only. Be conservative. "
             "Use live web search for current market prices. "
@@ -935,7 +955,9 @@ def wishlist_value_prompt(
                 + "If an offer price is supplied, price_advice must give a direct verdict: Opportunity, Fair price, Too expensive, or Insufficient data. When no maximum is set, compare the offer only with the market estimate and do not recommend against buying merely because the maximum is missing. "
             )
             + "For market_sources, list only concrete merchants or marketplaces with country, listing-total price, currency, listing-total price_in_output_currency, bottle_count, and URL for the exact wine when available. "
-            + "Use market_note for a short availability or confidence comment.\n\n"
+            + "Use market_note for a short availability or confidence comment. "
+            + NO_CELLAR_INVENTORY
+            + "\n\n"
             + wishlist_context
         ),
     )
