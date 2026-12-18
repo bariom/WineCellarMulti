@@ -4426,10 +4426,12 @@ export function App() {
       : null;
     try {
       const payload = wishlistPayload(wishlistDraft);
+      let createdOffer: WishlistItem | null = null;
       if (editingWishlistId) {
         await api<WishlistItem>(`/api/v1/wishlist/${editingWishlistId}`, { method: "PATCH", body: JSON.stringify(payload) });
       } else {
-        await api<WishlistItem>("/api/v1/wishlist", { method: "POST", body: JSON.stringify(payload) });
+        const created = await api<WishlistItem>("/api/v1/wishlist", { method: "POST", body: JSON.stringify(payload) });
+        if (wishlistEntryIntent === "offer") createdOffer = created;
       }
       if (recognitionContribution) {
         try {
@@ -4450,7 +4452,13 @@ export function App() {
       setEditingWishlistId(null);
       setWishlistFormOpen(false);
       if (recognitionContribution) clearWineRecognitionState();
-      await Promise.all([loadWishlist(), loadWishlistLists(), loadMerchants()]);
+      if (createdOffer && createdOffer.wishlist_list_id !== selectedWishlistListId) setSelectedWishlistListId(createdOffer.wishlist_list_id);
+      await Promise.all([loadWishlist(createdOffer?.wishlist_list_id || selectedWishlistListId), loadWishlistLists(), loadMerchants()]);
+      setWishlistEntryIntent("save");
+      if (createdOffer) {
+        if (canGenerateAi) void generateWishlistAi(createdOffer, "target-price");
+        else setSelectedWishlistId(createdOffer.id);
+      }
     } catch (nextError) {
       setError(nextError instanceof Error ? nextError.message : "Unable to save wishlist item");
     } finally {
@@ -7854,6 +7862,31 @@ export function App() {
     setWishlistDraft({ ...emptyWishlistDraft, wishlist_list_id: selectedWishlistListId });
     setEditingWishlistId(null);
     setWishlistFormOpen(true);
+  }
+
+  // Offers always land in one dedicated list, created on first use.
+  async function startOfferEvaluation() {
+    const offerListNames = ["offerte da valutare", "offerte", "offers to evaluate", "offers"];
+    setSaving(true);
+    setError("");
+    try {
+      let offerList = wishlistLists.find((list) => offerListNames.includes(list.name.trim().toLowerCase()));
+      if (!offerList) {
+        offerList = await api<WishlistList>("/api/v1/wishlist/lists", {
+          method: "POST",
+          body: JSON.stringify({ name: locale === "it" ? "Offerte da valutare" : "Offers to evaluate", description: "" }),
+        });
+        await loadWishlistLists();
+      }
+      setSelectedWishlistListId(offerList.id);
+      startAddWishlistItem();
+      setWishlistDraft({ ...emptyWishlistDraft, wishlist_list_id: offerList.id });
+      setWishlistEntryIntent("offer");
+    } catch (nextError) {
+      setError(nextError instanceof Error ? nextError.message : "Unable to open the offers list");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function createWishlistList() {
@@ -11958,7 +11991,9 @@ export function App() {
               <form className="wine-form wishlist-editor-form" onSubmit={submitWishlist}>
                 <h2>{editingWishlistId ? t("editWishlist") : t("addWishlist")}</h2>
                 {!editingWishlistId ? <p className="wishlist-editor-help">{wishlistEntryIntent === "offer"
-                  ? (locale === "it" ? "Inserisci il vino, l’annata e il prezzo offerto. Salva, poi apri il vino e scegli “Analizza offerta” per confrontare il prezzo con il mercato." : "Enter the wine, vintage and offer price. Save, then open the wine and choose “Analyse offer” to compare its price with the market.")
+                  ? (canGenerateAi
+                    ? (locale === "it" ? "Inserisci il vino, l’annata e il prezzo offerto. Al salvataggio l’AI confronta subito l’offerta con il mercato." : "Enter the wine, vintage and offer price. When you save, AI compares the offer with the market right away.")
+                    : (locale === "it" ? "Inserisci il vino, l’annata e il prezzo offerto. Per il confronto automatico con il mercato servono crediti AI o una chiave OpenAI." : "Enter the wine, vintage and offer price. Automatic market comparison needs AI credits or an OpenAI key."))
                   : (locale === "it" ? "Salva un vino da ricordare o provare, anche senza un’offerta. Potrai registrare un assaggio, valutarne l’acquisto o aggiungerlo alla cantina in seguito." : "Save a wine to remember or try, even without an offer. You can record a tasting, evaluate a purchase or add it to your cellar later.")}</p> : null}
                 <div className="form-actions wishlist-editor-actions">
                   <button type="submit" disabled={saving || !canWriteWine}>{saving ? t("saving") : editingWishlistId ? t("saveChanges") : t("createWishlist")}</button>
@@ -12579,7 +12614,7 @@ export function App() {
                   count={wishlistStats.count} targetValue={formatMoney(wishlistStats.targetValue, "CHF", locale)}
                   highPriority={wishlistStats.highPriority} readyToBuy={wishlistStats.readyToBuy}
                   onCreate={createWishlistList} onRename={renameWishlistList} onDelete={deleteWishlistList}
-                  onSaveWine={startAddWishlistItem} onOffer={() => { startAddWishlistItem(); setWishlistEntryIntent("offer"); }}
+                  onSaveWine={startAddWishlistItem} onOffer={() => void startOfferEvaluation()}
                   onStrategy={() => {
                     setSelectedWishlistId(null);
                     setWishlistFormOpen(false);

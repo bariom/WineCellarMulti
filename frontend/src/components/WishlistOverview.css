@@ -20,13 +20,16 @@
 @media (max-width: 620px) { .wishlist-overview { padding: 14px; gap: 14px; } .wishlist-start-actions > button { padding: 12px; gap: 10px; } }
 .wine-list .wishlist-row { grid-template-columns: minmax(0, 1fr) 200px; grid-template-rows: auto auto; }
 .wine-list .wishlist-row > .wishlist-price-block { grid-column: 2; grid-row: 1; width: 100%; min-width: 0; }
-.wine-list .wishlist-row > .wishlist-row-actions { grid-column: 2; grid-row: 2; width: 100%; }
+/* Actions sit in one row under the card instead of a tall stack beside it. */
+.wine-list .wishlist-row > .wine-row-main { grid-row: 1; }
+.wine-list .wishlist-row > .wishlist-row-actions { grid-column: 1 / -1; grid-row: 2; width: auto; justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .wine-list .wishlist-row-actions .wishlist-action-button { min-height: 44px; white-space: normal; }
 .wine-list .wishlist-row-actions .action-label { display: inline; white-space: normal; overflow: visible; text-overflow: clip; }
 @media (min-width: 1100px) {
   .wishlist-start-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .wishlist-start-actions > button { grid-template-columns: minmax(0, 1fr); align-content: start; }
   .wishlist-start-actions > button > span:last-child { display: none; }
+  .wine-list .wishlist-row-actions .wishlist-action-button { width: auto; flex: 0 0 auto; }
 }
 @media (max-width: 1099px) {
   .wine-list .wishlist-row { grid-template-columns: minmax(0, 1fr); }

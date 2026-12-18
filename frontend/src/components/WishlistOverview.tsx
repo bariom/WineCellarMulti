@@ -15,7 +15,7 @@ export default function WishlistOverview({ locale, lists, selectedId, onSelect, 
   const compact = count > 0;
   const actions = [
     { title: it ? "Salva un vino" : "Save a wine", description: it ? "Un vino da ricordare, provare o acquistare." : "A wine to remember, taste or buy.", action: onSaveWine, disabled: !canWrite },
-    { title: it ? "Valuta un’offerta" : "Evaluate an offer", description: it ? "Inserisci vino e prezzo. Dopo il salvataggio, confronta l’offerta con il mercato." : "Enter the wine and price. After saving, compare the offer with the market.", action: onOffer, disabled: !canWrite },
+    { title: it ? "Valuta un’offerta" : "Evaluate an offer", description: it ? "Inserisci vino e prezzo nella lista Offerte da valutare: l’AI la confronta con il mercato." : "Enter the wine and price in the Offers to evaluate list: AI compares it with the market.", action: onOffer, disabled: !canWrite },
     { title: it ? "Pianifica gli acquisti" : "Plan your purchases", description: it ? "Confronta i vini di questa lista e scegli le priorità con l’AI." : "Compare wines in this list and choose priorities with AI.", action: onStrategy, disabled: count === 0 },
   ];
   return <section className={`wishlist-overview${compact ? " is-compact" : ""}`} aria-label={it ? "La tua wishlist" : "Your wishlist"}>
