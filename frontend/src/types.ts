@@ -2011,6 +2011,7 @@ export type WineSensoryBatchPreview = {
   missing: number;
   deterministic: number;
   requires_ai: number;
+  wines?: { name: string; producer: string; vintage: string; deterministic: boolean }[];
 };
 
 export type WineSensoryBatchRun = {

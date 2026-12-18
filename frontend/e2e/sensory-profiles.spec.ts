@@ -24,7 +24,7 @@ test("Background generation reconnects after a gateway timeout and page refresh 
   await page.route("**/api/v1/taste-profile/admin/**", route => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith("/summary")) return route.fulfill({ json: { wines_with_profile: 1, wines_without_profile: 2 } });
-    if (path.endsWith("/batch-preview")) return route.fulfill({ json: { missing: 3, deterministic: 0, requires_ai: 3 } });
+    if (path.endsWith("/batch-preview")) return route.fulfill({ json: { missing: 2, deterministic: 1, requires_ai: 1, wines: [{ name: "Barolo", producer: "Conterno", vintage: "2016", deterministic: true }, { name: "Etna Rosso", producer: "", vintage: "", deterministic: false }] } });
     if (path.endsWith("/batches")) { starts++; return route.fulfill({ status: 202, json: { ...running, id: `run-${starts}`, status: "queued", processed: 0 } }); }
     if (path.includes("/batches/")) {
       if (gatewayFailure) { gatewayFailure = false; return route.fulfill({ status: 504, json: { detail: "Gateway Time-out" } }); }
@@ -38,7 +38,11 @@ test("Background generation reconnects after a gateway timeout and page refresh 
   await page.getByLabel("Su quali vini vuoi lavorare?").selectOption("catalog");
   const preview = page.getByRole("button", { name: "Mostra anteprima", exact: true });
   const generate = page.getByRole("button", { name: "Genera mancanti con AI", exact: true });
-  await preview.click(); await generate.click();
+  await preview.click();
+  const previewResult = page.getByRole("status").filter({ hasText: "Esito dell’anteprima" });
+  await expect(previewResult.getByRole("group").filter({ hasText: "Generabili ora (1)" })).toContainText("Barolo · Conterno · 2016");
+  await expect(previewResult).toContainText("Richiedono AI (1)");
+  await generate.click();
   const progress = page.getByRole("status").filter({ hasText: "Generazione in corso" });
   await expect(progress).toContainText("1 / 3 vini esaminati");
   gatewayFailure = true;
@@ -63,7 +67,8 @@ test("Background generation reconnects after a gateway timeout and page refresh 
   await expect(completed).toContainText("1 senza dati sufficienti");
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem("sensory-batch-id"))).toBeNull();
-  await preview.click(); await generate.click();
+  await preview.click();
+  await generate.click();
   await expect(page.getByRole("alert")).toContainText("I profili già creati sono salvati");
   await expect(page.getByRole("status").filter({ hasText: "Generazione interrotta" })).toBeVisible();
   await expect(preview).toBeEnabled();

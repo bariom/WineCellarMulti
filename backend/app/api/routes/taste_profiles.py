@@ -48,6 +48,7 @@ from app.schemas.sensory_refinement_run import SensoryRefinementRunResponse
 from app.schemas.taste_profile import (
     BatchEnrichmentPreview,
     BatchEnrichmentRequest,
+    BatchPreviewWine,
     BatchProfileApprovalResponse,
     ExternalTastingEnrichmentDismissRequest,
     ExternalTastingEnrichmentItem,
@@ -1549,6 +1550,7 @@ def batch_preview(
     wines = _batch_candidates(db, context, scope)
     seen: set[tuple[str, ...]] = set()
     missing = deterministic = 0
+    listed: list[BatchPreviewWine] = []
     for wine in wines:
         identity = resolve_shared_identity(db, wine, create=False)
         parts = identity_parts(wine)
@@ -1560,10 +1562,18 @@ def batch_preview(
         if existing and existing.generation_status == "available":
             continue
         missing += 1
-        if infer_sensory_profile(db, wine)[0]:
-            deterministic += 1
+        ready = bool(infer_sensory_profile(db, wine)[0])
+        deterministic += ready
+        listed.append(
+            BatchPreviewWine(
+                name=wine.name, producer=wine.producer, vintage=wine.vintage, deterministic=ready
+            )
+        )
     return BatchEnrichmentPreview(
-        missing=missing, deterministic=deterministic, requires_ai=missing - deterministic
+        missing=missing,
+        deterministic=deterministic,
+        requires_ai=missing - deterministic,
+        wines=listed,
     )
 
 

@@ -548,6 +548,7 @@ def test_orphan_identity_is_previewed_and_generated_without_creating_a_wine(monk
     monkeypatch.setattr(taste_profile_routes, "_ai_sensory_profile", ai)
     preview = taste_profile_routes.batch_preview(db, context)
     assert preview.missing == preview.requires_ai == 1
+    assert [(w.name, w.deterministic) for w in preview.wines] == [("Barolo", False)]
     response = taste_profile_routes.regenerate_sensory_profile(identity_id, True, db, context)
     assert response.source == "ai"
     assert calls == ["Barolo"]

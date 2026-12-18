@@ -247,10 +247,18 @@ class BatchEnrichmentRequest(BaseModel):
     allow_ai: bool = True
 
 
+class BatchPreviewWine(BaseModel):
+    name: str
+    producer: str
+    vintage: str
+    deterministic: bool
+
+
 class BatchEnrichmentPreview(BaseModel):
     missing: int
     deterministic: int
     requires_ai: int
+    wines: list[BatchPreviewWine] = []
 
 
 class SensoryBatchRunResponse(BaseModel):

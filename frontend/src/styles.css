@@ -26374,6 +26374,21 @@ body,
   font-size: var(--text-lg);
 }
 
+.admin-sensory-preview-wines summary {
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.admin-sensory-preview-wines ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  max-height: 240px;
+  overflow-y: auto;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
 .taste-profile-legacy {
   display: flex;
   align-items: center;
