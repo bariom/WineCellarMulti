@@ -12,6 +12,7 @@ import type { AmbassadorChange } from "./components/AdminAmbassadorEditor";
 import { KeyPositionBottleVisual, KeyPositionCircularKpi, KeyPositionTrendKpi } from "./components/KeyPositionCardParts";
 import "./components/BottlePhotoCapture.css";
 import { AiActivity } from "./components/AiActivity";
+import { WishlistEditorForm, wineTypeSelectOptions } from "./components/WishlistEditorForm";
 import { WishlistVintageField, WineStatusBadge, StarRating, notificationBellIcon, settingsGearIcon, logoutIcon, LoadingState, EmptyState, GlobalLoadingOverlay, wineProgressName, AiGenerationOverlay, AiPackUpgradeNotice, ButtonBusyContent, RatingInput } from "./components/AppUi";
 import type { WishlistAiFeature } from "./components/AppPanels";
 import { offerMoney } from "./components/WishlistOffers";
@@ -520,16 +521,7 @@ const canonicalWineFormats = [
   "Imperial (6L)",
 ] as const;
 
-const canonicalWishlistPriorities = ["High", "Medium", "Low"] as const;
-const canonicalWishlistPurposes = ["Drink", "Cellar", "Invest", "Gift", "Compare"] as const;
-const canonicalWishlistStatuses = ["Evaluate", "Monitor", "Buy", "GoodPrice", "Skipped"] as const;
 
-function selectOptionsWithCurrent(currentValue: string, canonicalOptions: readonly string[]) {
-  const trimmedCurrentValue = currentValue.trim();
-  return trimmedCurrentValue && !canonicalOptions.includes(trimmedCurrentValue)
-    ? [trimmedCurrentValue, ...canonicalOptions]
-    : [...canonicalOptions];
-}
 
 function wineFormatOptions(currentFormat: string) {
   const trimmedCurrentFormat = currentFormat.trim();
@@ -538,24 +530,9 @@ function wineFormatOptions(currentFormat: string) {
     : [...canonicalWineFormats];
 }
 
-function wineTypeSelectOptions(currentType: string) {
-  const normalizedCurrentType = normalizeWineType(currentType);
-  return normalizedCurrentType && !canonicalWineTypes.includes(normalizedCurrentType as (typeof canonicalWineTypes)[number])
-    ? [normalizedCurrentType, ...canonicalWineTypes]
-    : [...canonicalWineTypes];
-}
 
-function wishlistPrioritySelectOptions(currentPriority: string) {
-  return selectOptionsWithCurrent(currentPriority, canonicalWishlistPriorities);
-}
 
-function wishlistPurposeSelectOptions(currentPurpose: string) {
-  return selectOptionsWithCurrent(currentPurpose, canonicalWishlistPurposes);
-}
 
-function wishlistStatusSelectOptions(currentStatus: string) {
-  return selectOptionsWithCurrent(currentStatus, canonicalWishlistStatuses);
-}
 
 const emptyDraft: WineDraft = {
   name: "",
@@ -771,7 +748,7 @@ function regionalGapBucket(region: string, trackedTargets: RegionalGapTarget[] =
   if (normalized.includes("burgundy") || normalized.includes("bourgogne") || normalized.includes("borgogna")) return "Burgundy";
   if (normalized.includes("champagne")) return "Champagne";
   if (normalized.includes("piemonte") || normalized.includes("piedmont")) return "Piemonte";
-  if (normalized.includes("rhone") || normalized.includes("rhône")) return "Rhône";
+  if (normalized.includes("rhone") || normalized.includes("rhône") || normalized.includes("rodano")) return "Rhône";
   if (normalized.includes("napa")) return "Napa Valley";
   if (normalized.includes("rioja")) return "Rioja";
   return "Other";
@@ -7957,7 +7934,7 @@ export function App() {
     setWineEditorExpanded(false);
     setSelectedWineId(wine.id);
     setEditingId(wine.id);
-    setDraft(wineToDraft(wine));
+    setDraft(wineToDraft(wine, locale));
     setOpenWineEditorSections({});
     setWineEditorStrategySummary(null);
     setPendingBottlePhoto(null);
@@ -7971,7 +7948,7 @@ export function App() {
     clearWineRecognitionState();
     setSelectedWishlistId(item.id);
     setEditingWishlistId(item.id);
-    setWishlistDraft(wishlistToDraft(item));
+    setWishlistDraft(wishlistToDraft(item, locale));
     setWineFormOpen(false);
     setWishlistFormOpen(true);
   }
@@ -11997,280 +11974,90 @@ export function App() {
                 </div>
               </form>
             ) : activeView === "wishlist" && wishlistFormOpen ? (
-              <form className={`wine-form wishlist-editor-form${editingWishlistId ? "" : " is-new-entry"}`} onSubmit={submitWishlist}>
-                <h2>{editingWishlistId ? t("editWishlist") : wishlistEntryIntent === "offer" ? (locale === "it" ? "Valuta un’offerta" : "Evaluate an offer") : t("addWishlist")}</h2>
-                {!editingWishlistId ? <p className="wishlist-editor-help">{wishlistEntryIntent === "offer"
-                  ? (canGenerateAi
-                    ? (locale === "it" ? "Inserisci il vino, l’annata e il prezzo offerto. Al salvataggio l’AI confronta subito l’offerta con il mercato." : "Enter the wine, vintage and offer price. When you save, AI compares the offer with the market right away.")
-                    : (locale === "it" ? "Inserisci il vino, l’annata e il prezzo offerto. Per il confronto automatico con il mercato servono crediti AI o una chiave OpenAI." : "Enter the wine, vintage and offer price. Automatic market comparison needs AI credits or an OpenAI key."))
-                  : (locale === "it" ? "Salva un vino da ricordare o provare, anche senza un’offerta. Potrai registrare un assaggio, valutarne l’acquisto o aggiungerlo alla cantina in seguito." : "Save a wine to remember or try, even without an offer. You can record a tasting, evaluate a purchase or add it to your cellar later.")}</p> : null}
-                <div className="form-actions wishlist-editor-actions">
-                  <button type="submit" disabled={saving || !canWriteWine}>{saving ? t("saving") : editingWishlistId ? t("saveChanges") : t("createWishlist")}</button>
-                  <button type="button" className="secondary" onClick={closeWishlistForm}>
-                    {t("cancel")}
-                  </button>
-                </div>
-                {!editingWishlistId && canUseLabelRecognition ? (
-                  <div className="recognition-box">
-                    <span className="recognition-box-title">{wineRecognitionLoading && wineRecognitionTarget === "wishlist" ? t("recognizingWine") : t("recognizeWine")}</span>
-                    <span className="recognition-beta-note">{t("recognitionBetaNotice")}</span>
-                    {wineRecognitionLoading && wineRecognitionTarget === "wishlist" ? <AiActivity compact locale={locale} label={t("recognizingWine")} /> : null}
-                    <div className="recognition-actions">
-                      <label className="recognition-upload-button secondary compact">
-                        <span>{t("choosePhotoFile")}</span>
-                        <input type="file" accept="image/*" disabled={!canUseLabelRecognition || wineRecognitionLoading} onChange={(event) => handleWineRecognitionInput(event, "wishlist")} />
-                      </label>
-                      <Suspense fallback={<LoadingState label={t("loadingData")} compact />}>
-                        <WishlistLiveTasteScanner
-                          disabled={!canUseLabelRecognition || wineRecognitionLoading}
-                          locale={locale}
-                          onAnalyse={analyseWishlistLiveTaste}
-                          onConfirm={confirmWishlistLiveTaste}
-                        />
-                      </Suspense>
-                    </div>
-                    {wineImageRecognitionResult && wineRecognitionTarget === "wishlist" ? (
-                      <div className="recognition-results">
-                        <strong>{t("recognitionSuggestions")}</strong>
-                        <small className="recognition-ai-cost">{t("aiRequestCost")}: {formatAiBudget(wineImageRecognitionResult.estimated_cost_usd)}</small>
-                        {wineImageRecognitionResult.status === "recognized" || wineImageRecognitionResult.status === "ambiguous" ? (
-                          <>
-                            <button type="button" className="secondary compact" onClick={() => applyWineImageCandidate(wineImageRecognitionResult, "wishlist")}>
-                              {[wineImageRecognitionResult.producer || wineImageRecognitionResult.estate, wineImageCandidateName(wineImageRecognitionResult), wineImageRecognitionResult.vintage].filter(Boolean).join(" · ")}
+              <WishlistEditorForm
+                draft={wishlistDraft}
+                setDraft={setWishlistDraft}
+                lists={wishlistLists}
+                editing={Boolean(editingWishlistId)}
+                intent={wishlistEntryIntent}
+                canGenerate={canGenerateAi}
+                canWrite={canWriteWine}
+                saving={saving}
+                onSubmit={submitWishlist}
+                onCancel={closeWishlistForm}
+                onNameChange={updateWishlistDraftName}
+                nameInputRef={wishlistNameInputRef}
+                recognition={!editingWishlistId && canUseLabelRecognition ? (
+                <div className="recognition-box">
+                  <span className="recognition-box-title">{wineRecognitionLoading && wineRecognitionTarget === "wishlist" ? t("recognizingWine") : t("recognizeWine")}</span>
+                  <span className="recognition-beta-note">{t("recognitionBetaNotice")}</span>
+                  {wineRecognitionLoading && wineRecognitionTarget === "wishlist" ? <AiActivity compact locale={locale} label={t("recognizingWine")} /> : null}
+                  <div className="recognition-actions">
+                    <label className="recognition-upload-button secondary compact">
+                      <span>{t("choosePhotoFile")}</span>
+                      <input type="file" accept="image/*" disabled={!canUseLabelRecognition || wineRecognitionLoading} onChange={(event) => handleWineRecognitionInput(event, "wishlist")} />
+                    </label>
+                    <Suspense fallback={<LoadingState label={t("loadingData")} compact />}>
+                      <WishlistLiveTasteScanner
+                        disabled={!canUseLabelRecognition || wineRecognitionLoading}
+                        locale={locale}
+                        onAnalyse={analyseWishlistLiveTaste}
+                        onConfirm={confirmWishlistLiveTaste}
+                      />
+                    </Suspense>
+                  </div>
+                  {wineImageRecognitionResult && wineRecognitionTarget === "wishlist" ? (
+                    <div className="recognition-results">
+                      <strong>{t("recognitionSuggestions")}</strong>
+                      <small className="recognition-ai-cost">{t("aiRequestCost")}: {formatAiBudget(wineImageRecognitionResult.estimated_cost_usd)}</small>
+                      {wineImageRecognitionResult.status === "recognized" || wineImageRecognitionResult.status === "ambiguous" ? (
+                        <>
+                          <button type="button" className="secondary compact" onClick={() => applyWineImageCandidate(wineImageRecognitionResult, "wishlist")}>
+                            {[wineImageRecognitionResult.producer || wineImageRecognitionResult.estate, wineImageCandidateName(wineImageRecognitionResult), wineImageRecognitionResult.vintage].filter(Boolean).join(" · ")}
+                          </button>
+                          {wineImageRecognitionResult.alternative_candidates.map((candidate, index) => (
+                            <button key={`${candidate.producer}-${candidate.wine_name}-${candidate.vintage}-${index}`} type="button" className="secondary compact" onClick={() => applyWineImageCandidate(candidate, "wishlist")}>
+                              {[candidate.producer || candidate.estate, wineImageCandidateName(candidate), candidate.vintage].filter(Boolean).join(" · ")}
                             </button>
-                            {wineImageRecognitionResult.alternative_candidates.map((candidate, index) => (
-                              <button key={`${candidate.producer}-${candidate.wine_name}-${candidate.vintage}-${index}`} type="button" className="secondary compact" onClick={() => applyWineImageCandidate(candidate, "wishlist")}>
-                                {[candidate.producer || candidate.estate, wineImageCandidateName(candidate), candidate.vintage].filter(Boolean).join(" · ")}
-                              </button>
-                            ))}
-                          </>
-                        ) : <span>{t("recognitionCouldNotIdentify")}</span>}
+                          ))}
+                        </>
+                      ) : <span>{t("recognitionCouldNotIdentify")}</span>}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+                catalogHelp={<>
+                  {wishlistDraftTemplateSuggestions.length ? (
+                    <div className="catalog-template-choices" aria-label={locale === "it" ? "Vini trovati nel catalogo" : "Wines found in the catalog"}>
+                      <small>{locale === "it" ? "Vini trovati — seleziona quello corretto per compilare i dati" : "Wines found — select the correct one to fill in the details"}</small>
+                      <div>
+                        {wishlistDraftTemplateSuggestions.map((wine) => (
+                          <button
+                            key={wine.id || `${wine.producer}-${wine.name}-${wine.region}`}
+                            type="button"
+                            className="catalog-template-choice"
+                            onClick={() => selectWineTemplate(wine, "wishlist")}
+                          >
+                            <strong>{wine.name}</strong>
+                            <span>{[wine.producer, localizeRegion(wine.region, locale)].filter(Boolean).join(" · ")}</span>
+                          </button>
+                        ))}
                       </div>
-                    ) : null}
-                  </div>
-                ) : null}
-                <label>
-                  <span>{t("wishlistList")}</span>
-                  <select value={wishlistDraft.wishlist_list_id} onChange={(event) => setWishlistDraft({ ...wishlistDraft, wishlist_list_id: event.target.value })} required disabled={!canWriteWine}>
-                    {wishlistLists.map((wishlistList) => (
-                      <option key={wishlistList.id} value={wishlistList.id}>{wishlistList.name}</option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  <span>{t("name")}</span>
-                  <input ref={wishlistNameInputRef} value={wishlistDraft.name} onChange={(event) => updateWishlistDraftName(event.target.value)} required disabled={!canWriteWine} autoComplete="off" />
-                </label>
-                {wishlistDraftTemplateSuggestions.length ? (
-                  <div className="catalog-template-choices" aria-label={locale === "it" ? "Vini trovati nel catalogo" : "Wines found in the catalog"}>
-                    <small>{locale === "it" ? "Vini trovati — seleziona quello corretto per compilare i dati" : "Wines found — select the correct one to fill in the details"}</small>
-                    <div>
-                      {wishlistDraftTemplateSuggestions.map((wine) => (
-                        <button
-                          key={wine.id || `${wine.producer}-${wine.name}-${wine.region}`}
-                          type="button"
-                          className="catalog-template-choice"
-                          onClick={() => selectWineTemplate(wine, "wishlist")}
-                        >
-                          <strong>{wine.name}</strong>
-                          <span>{[wine.producer, localizeRegion(wine.region, locale)].filter(Boolean).join(" · ")}</span>
-                        </button>
-                      ))}
                     </div>
-                  </div>
-                ) : null}
-                {showManualWishlistAiSearch ? (
-                  <div className="manual-ai-search">
-                    <button type="button" className="secondary compact" disabled={wineEnrichmentLoading} onClick={() => void enrichManualWineDraft("wishlist")}>
-                      <ButtonBusyContent busy={wineEnrichmentLoading} idleLabel={t("searchWineDataWithAi")} busyLabel={t("generating")} ai />
-                    </button>
-                    {wineEnrichmentLoading ? <AiActivity compact locale={locale} label={t("aiWineSearchWaiting")} /> : null}
-                    <small className="form-hint">{t("searchWineDataWithAiHelp")}</small>
-                  </div>
-                ) : null}
-                <label>
-                  <span>{t("producer")}</span>
-                  <input value={wishlistDraft.producer} onChange={(event) => setWishlistDraft({ ...wishlistDraft, producer: event.target.value })} disabled={!canWriteWine} />
-                </label>
-                <div className="form-row wishlist-offer-row">
-                  <WishlistVintageField value={wishlistDraft.vintage} onChange={vintage => setWishlistDraft({ ...wishlistDraft, vintage })} disabled={!canWriteWine} locale={locale} label={t("vintage")} help={t("vintageHelp")} />
-                  <div className="wishlist-offer-price-fields">
-                    <label>
-                      <span>{locale === "it" ? "Prezzo" : "Price"}</span>
-                      <input type="number" min="0" step="0.01" value={wishlistDraft.offer_price} onChange={(event) => setWishlistDraft({ ...wishlistDraft, offer_price: event.target.value })} disabled={!canWriteWine} />
-                    </label>
-                    <label>
-                      <span>{t("currency")}</span>
-                      <input list="wishlist-currency-options" value={wishlistDraft.currency} maxLength={3} onChange={(event) => setWishlistDraft({ ...wishlistDraft, currency: event.target.value.toUpperCase() })} disabled={!canWriteWine} autoComplete="off" />
-                      <datalist id="wishlist-currency-options">
-                        {["CHF", "EUR", "USD", "GBP"].map((currency) => <option key={currency} value={currency}>{currency}</option>)}
-                      </datalist>
-                    </label>
-                  </div>
-                </div>
-                <div className="form-row">
-                  <label>
-                    <span>{locale === "it" ? "Prezzo massimo" : "Maximum price"}</span>
-                    <input type="number" min="0" step="0.01" value={wishlistDraft.target_price} onChange={(event) => setWishlistDraft({ ...wishlistDraft, target_price: event.target.value })} disabled={!canWriteWine} />
-                  </label>
-                  <label>
-                    <span>{locale === "it" ? "Capitale da investire" : "Investment budget"}</span>
-                    <input type="number" min="0" step="0.01" value={wishlistDraft.investment_amount} onChange={(event) => setWishlistDraft({ ...wishlistDraft, investment_amount: event.target.value })} disabled={!canWriteWine} />
-                    <small className="form-hint">{locale === "it" ? "Budget totale previsto per questa voce. Facoltativo." : "Total budget planned for this item. Optional."}</small>
-                  </label>
-                </div>
-                <div className="form-row">
-                  <label>
-                    <span>{t("format")}</span>
-                    <input value={wishlistDraft.format} onChange={(event) => setWishlistDraft({ ...wishlistDraft, format: event.target.value })} disabled={!canWriteWine} />
-                  </label>
-                  <label>
-                    <span>{t("type")}</span>
-                    <select value={wishlistDraft.type} onChange={(event) => setWishlistDraft({ ...wishlistDraft, type: event.target.value })} disabled={!canWriteWine}>
-                      <option value="">-</option>
-                      {wineTypeSelectOptions(wishlistDraft.type).map((type) => (
-                        <option key={type} value={type}>
-                          {displayValue(type, locale, "type")}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-                <div className="form-row">
-                  <label>
-                    <span>{t("region")}</span>
-                    <input value={wishlistDraft.region} onChange={(event) => setWishlistDraft({ ...wishlistDraft, region: event.target.value })} disabled={!canWriteWine} />
-                  </label>
-                  <label>
-                    <span>{t("appellation")}</span>
-                    <input value={wishlistDraft.appellation} onChange={(event) => setWishlistDraft({ ...wishlistDraft, appellation: event.target.value })} disabled={!canWriteWine} />
-                  </label>
-                </div>
-                <div className="form-row">
-                  <label>
-                    <span>{locale === "it" ? "Paese" : "Country"}</span>
-                    <input value={wishlistDraft.country} maxLength={120} onChange={(event) => setWishlistDraft({ ...wishlistDraft, country: event.target.value })} disabled={!canWriteWine} />
-                  </label>
-                  <label>
-                    <span>{locale === "it" ? "Zona vitivinicola" : "Wine-growing area"}</span>
-                    <input value={wishlistDraft.wine_zone} maxLength={120} onChange={(event) => setWishlistDraft({ ...wishlistDraft, wine_zone: event.target.value })} disabled={!canWriteWine} />
-                  </label>
-                </div>
-                <div className="ownership-editor wishlist-grapes-editor">
-                  <div className="section-heading">
-                    <h3><i className="dashboard-section-icon" aria-hidden="true">{grapesSvgIcon()}</i>{t("grapes")}</h3>
-                    <button
-                      type="button"
-                      className="secondary compact"
-                      aria-label={locale === "it" ? "Aggiungi vitigno" : "Add grape"}
-                      disabled={!canWriteWine || wishlistDraft.grapes.length >= 12}
-                      onClick={() => setWishlistDraft({ ...wishlistDraft, grapes: [...wishlistDraft.grapes, { name: "", percentage_from: "", percentage_to: "" }] })}
-                    >
-                      +
-                    </button>
-                  </div>
-                  {wishlistDraft.grapes.length ? wishlistDraft.grapes.map((grape, index) => (
-                    <div className="grape-edit-row" key={index}>
-                      <input
-                        value={grape.name}
-                        maxLength={120}
-                        onChange={(event) => setWishlistDraft({
-                          ...wishlistDraft,
-                          grapes: wishlistDraft.grapes.map((item, itemIndex) => itemIndex === index ? { ...item, name: event.target.value } : item),
-                        })}
-                        placeholder={t("grapeName")}
-                        aria-label={t("grapeName")}
-                        disabled={!canWriteWine}
-                      />
-                      <input
-                        type="number"
-                        min="0"
-                        max="100"
-                        step="0.01"
-                        value={grape.percentage_from}
-                        onChange={(event) => setWishlistDraft({
-                          ...wishlistDraft,
-                          grapes: wishlistDraft.grapes.map((item, itemIndex) => itemIndex === index ? { ...item, percentage_from: event.target.value } : item),
-                        })}
-                        placeholder={t("fromPercent")}
-                        aria-label={t("fromPercent")}
-                        disabled={!canWriteWine}
-                      />
-                      <input
-                        type="number"
-                        min="0"
-                        max="100"
-                        step="0.01"
-                        value={grape.percentage_to}
-                        onChange={(event) => setWishlistDraft({
-                          ...wishlistDraft,
-                          grapes: wishlistDraft.grapes.map((item, itemIndex) => itemIndex === index ? { ...item, percentage_to: event.target.value } : item),
-                        })}
-                        placeholder={t("toPercent")}
-                        aria-label={t("toPercent")}
-                        disabled={!canWriteWine}
-                      />
-                      <button
-                        type="button"
-                        className="danger compact"
-                        disabled={!canWriteWine}
-                        onClick={() => setWishlistDraft({ ...wishlistDraft, grapes: wishlistDraft.grapes.filter((_, itemIndex) => itemIndex !== index) })}
-                      >
-                        {t("delete")}
+                  ) : null}
+                  {showManualWishlistAiSearch ? (
+                    <div className="manual-ai-search">
+                      <button type="button" className="secondary compact" disabled={wineEnrichmentLoading} onClick={() => void enrichManualWineDraft("wishlist")}>
+                        <ButtonBusyContent busy={wineEnrichmentLoading} idleLabel={t("searchWineDataWithAi")} busyLabel={t("generating")} ai />
                       </button>
+                      {wineEnrichmentLoading ? <AiActivity compact locale={locale} label={t("aiWineSearchWaiting")} /> : null}
+                      <small className="form-hint">{t("searchWineDataWithAiHelp")}</small>
                     </div>
-                  )) : (
-                    <p className="empty-state">{locale === "it" ? "Uvaggio non ancora indicato. Aggiungilo a mano, usa “Cerca dati con AI” oppure, dopo il salvataggio, “Uve” nella scheda." : "Blend not set yet. Add it by hand, use “Search wine data with AI” or, once saved, “Grapes” on the wine card."}</p>
-                  )}
-                </div>
-                <div className="form-row wishlist-merchant-row">
-                  <label>
-                    <span>{t("merchant")}</span>
-                    <input value={wishlistDraft.merchant} onChange={(event) => setWishlistDraft({ ...wishlistDraft, merchant: event.target.value })} disabled={!canWriteWine} />
-                  </label>
-                </div>
-                <div className="form-row">
-                  <label>
-                    <span>{t("priority")}</span>
-                    <select value={wishlistDraft.priority} onChange={(event) => setWishlistDraft({ ...wishlistDraft, priority: event.target.value })} disabled={!canWriteWine}>
-                      {wishlistPrioritySelectOptions(wishlistDraft.priority).map((priority) => (
-                        <option key={priority} value={priority}>
-                          {displayValue(priority, locale, "priority")}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    <span>{t("purpose")}</span>
-                    <select value={wishlistDraft.purpose} onChange={(event) => setWishlistDraft({ ...wishlistDraft, purpose: event.target.value })} disabled={!canWriteWine}>
-                      {wishlistPurposeSelectOptions(wishlistDraft.purpose).map((purpose) => (
-                        <option key={purpose} value={purpose}>
-                          {displayValue(purpose, locale, "purpose")}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-                <label>
-                  <span>{t("status")}</span>
-                  <select value={wishlistDraft.status} onChange={(event) => setWishlistDraft({ ...wishlistDraft, status: event.target.value })} disabled={!canWriteWine}>
-                    {wishlistStatusSelectOptions(wishlistDraft.status).map((status) => (
-                      <option key={status} value={status}>
-                        {displayValue(status, locale, "status")}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  <span>{t("notes")}</span>
-                  <textarea value={wishlistDraft.notes} onChange={(event) => setWishlistDraft({ ...wishlistDraft, notes: event.target.value })} rows={3} disabled={!canWriteWine} />
-                </label>
-                <label>
-                  <span>{t("aiContextNote")}</span>
-                  <textarea value={wishlistDraft.ai_context_note} onChange={(event) => setWishlistDraft({ ...wishlistDraft, ai_context_note: event.target.value })} rows={3} disabled={!canWriteWine} />
-                  <small>{t("aiContextNoteHelp")}</small>
-                </label>
-              </form>
+                  ) : null}
+                </>}
+                t={t}
+                locale={locale}
+              />
             ) : isWineCollectionView && selectedVisibleWine ? (
               renderWineDetail(selectedVisibleWine)
             ) : activeView === "wishlist" && selectedWishlistItem ? (

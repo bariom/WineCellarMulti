@@ -5988,7 +5988,7 @@ def test_cellar_ai_purchase_uses_catalog_and_only_returns_a_review_draft(monkeyp
         "vintage": "2021",
         "quantity": 6,
         "format": "Bottle (750ml)",
-        "region": "Tuscany",
+        "region": "Toscana",
         "appellation": "Bolgheri Sassicaia",
         "type": "Red",
         "country": "",

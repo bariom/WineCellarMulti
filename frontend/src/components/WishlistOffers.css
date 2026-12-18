@@ -478,3 +478,66 @@
   color: var(--accent-text);
   font-weight: 700;
 }
+
+/* Two sources, labelled: what Vinaris works out from the user's data, and what AI found on the web. */
+:root .wishlist-offers .offer-section-label {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.offer-ai-check {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.offer-ai-check-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+}
+
+:root .wishlist-offers .offer-ai-check-head small {
+  color: var(--text-soft, var(--text-muted));
+  font-size: var(--text-xs);
+}
+
+.offer-ai-estimate {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.offer-ai-estimate strong {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.offer-ai-verdict {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.offer-ai-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

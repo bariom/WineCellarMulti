@@ -5,8 +5,9 @@ from datetime import datetime
 
 from sqlalchemy import JSON, DateTime, Float, ForeignKey, Index, String, Text, Uuid
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, validates
 
+from app.core.regions import canonical_country, canonical_region
 from app.db.base import Base
 
 
@@ -23,6 +24,15 @@ class WineCatalogEntry(Base):
     type: Mapped[str] = mapped_column(String(80), default="")
     format: Mapped[str] = mapped_column(String(80), default="")
     country: Mapped[str] = mapped_column(String(120), default="")
+
+    @validates("region")
+    def _canonical_region(self, _key: str, value: str | None) -> str:
+        return canonical_region(value)
+
+    @validates("country")
+    def _canonical_country(self, _key: str, value: str | None) -> str:
+        return canonical_country(value)
+
     grapes_text: Mapped[str] = mapped_column(Text, default="")
     search_text: Mapped[str] = mapped_column(Text, default="", index=True)
     source: Mapped[str] = mapped_column(String(40), default="manual")

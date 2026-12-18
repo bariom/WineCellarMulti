@@ -38,6 +38,7 @@ ACTION_NOTIFICATION_KINDS = {
     "payment_failed",
     "share_revocation",
     "smart_missed_deliveries",
+    "smart_offer_opportunity",
     "smart_rate_tastings",
     "smart_to_collect",
 }

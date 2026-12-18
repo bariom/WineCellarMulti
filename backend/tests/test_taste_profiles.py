@@ -2736,6 +2736,6 @@ def test_will_i_like_it_proposes_a_confident_unknown_wine_for_catalog_review() -
     assert set(entries) == {"Known", "Angélus"}
     proposed = entries["Angélus"]
     assert not proposed.is_active and proposed.source == "quick_look_recognition"
-    assert (proposed.country, proposed.region) == ("France", "Bordeaux")
+    assert (proposed.country, proposed.region) == ("Francia", "Bordeaux")
     # A photo read never rewrites an approved entry.
     assert entries["Known"].region == ""

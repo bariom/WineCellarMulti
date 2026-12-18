@@ -3,7 +3,13 @@
 import re
 from pathlib import Path
 
-from app.core.regions import REGION_NAMES, region_key
+from app.core.regions import (
+    REGION_NAMES,
+    canonical_country,
+    canonical_region,
+    region_key,
+    region_names,
+)
 
 PLACES_TS = Path(__file__).resolve().parents[2] / "frontend" / "src" / "domain" / "places.ts"
 
@@ -27,3 +33,44 @@ def test_region_table_matches_the_frontend():
             aliases = re.findall(r'"([^"]*)"', match.group(3) or "")
             frontend.append((match.group(1), match.group(2), *aliases))
     assert frontend == REGION_NAMES
+
+
+def test_places_are_stored_in_italian_and_unknown_names_kept():
+    assert canonical_region("Tuscany") == canonical_region(" toskana ") == "Toscana"
+    assert canonical_region("Burgundy") == "Borgogna"
+    assert canonical_region("  Napa   Valley ") == "Napa Valley"
+    # A country name in the region field stays: "Macedonia" is also a Greek wine region.
+    assert canonical_region("Macedonia") == "Macedonia"
+    assert (
+        canonical_country("Italy")
+        == canonical_country("IT")
+        == canonical_country("italien")
+        == "Italia"
+    )
+    assert canonical_country("USA") == canonical_country("United States") == "Stati Uniti"
+    assert canonical_country("Deutschland") == "Germania"
+    assert canonical_country("Narnia") == "Narnia"
+    assert canonical_country("") == ""
+    assert set(region_names("Toscana")) >= {"Toscana", "Tuscany", "Toskana"}
+    assert region_names("Bordeaux") == ("Bordeaux",)
+
+
+def test_every_save_stores_the_italian_spelling():
+    import test_auth_and_wines as harness
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    harness.setup_function()
+    try:
+        client = TestClient(app)
+        assert harness.register(client).status_code == 201
+        wine = client.post("/api/v1/wines", json={"name": "Chianti", "region": "Tuscany"}).json()
+        assert wine["region"] == "Toscana"
+        item = client.post(
+            "/api/v1/wishlist",
+            json={"name": "Barolo", "region": "Piedmont", "country": "Italy", "currency": "CHF"},
+        ).json()
+        assert (item["region"], item["country"]) == ("Piemonte", "Italia")
+    finally:
+        harness.teardown_function()

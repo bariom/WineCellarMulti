@@ -1,10 +1,16 @@
-"""Wine regions written in different languages ("Toscana", "Tuscany") share one key.
+"""Wine regions and countries written in any language ("Toscana", "Tuscany", "Italy").
 
-Mirrors REGIONS in frontend/src/domain/places.ts; tests/test_regions.py keeps them in step.
+Regions and countries are stored in Italian, the app's main language, so that queries,
+comparisons and search see one spelling; the app shows them in the reader's language.
+REGION_NAMES mirrors REGIONS in frontend/src/domain/places.ts (tests/test_regions.py keeps
+them in step); country_names.json holds every country's name in the six wine languages,
+from the same Intl data the frontend uses.
 """
 
+import json
 import re
 import unicodedata
+from pathlib import Path
 
 # Italian name, English name, then other common spellings.
 REGION_NAMES: list[tuple[str, ...]] = [
@@ -85,7 +91,59 @@ _KEYS = {
 }
 
 
+_ITALIAN = {normalize_place(name): names[0] for names in REGION_NAMES for name in names}
+_ALL_NAMES = {normalize_place(name): names for names in REGION_NAMES for name in names}
+
+# Country names Intl does not produce, or produces differently (as in places.ts).
+_COUNTRY_ALIASES = {
+    "usa": "US", "u s a": "US", "united states of america": "US",
+    "stati uniti d america": "US", "america": "US",
+    "uk": "GB", "great britain": "GB", "gran bretagna": "GB", "england": "GB",
+    "inghilterra": "GB", "scotland": "GB",
+    "holland": "NL", "olanda": "NL", "czech republic": "CZ", "repubblica ceca": "CZ",
+    "macedonia": "MK", "north macedonia": "MK", "moldavia": "MD", "sud africa": "ZA",
+}  # fmt: skip
+_COUNTRY_NAMES: dict[str, list[str]] = json.loads(
+    (Path(__file__).with_name("country_names.json")).read_text(encoding="utf-8")
+)
+_COUNTRY_CODES = dict(_COUNTRY_ALIASES)
+for _code, _names in _COUNTRY_NAMES.items():
+    for _name in _names:
+        _COUNTRY_CODES.setdefault(normalize_place(_name), _code)
+
+
+def _clean(value: str | None) -> str:
+    return " ".join((value or "").split())
+
+
 def region_key(value: str | None) -> str:
     """The same key for a region whatever language it is written in."""
     normalized = normalize_place(value or "")
     return _KEYS.get(normalized, normalized)
+
+
+def region_names(value: str | None) -> tuple[str, ...]:
+    """Every name of a known region (for data keyed by one spelling), else the value itself."""
+    text = _clean(value)
+    return _ALL_NAMES.get(normalize_place(text), (text,) if text else ())
+
+
+def canonical_region(value: str | None) -> str:
+    """A known region in Italian ("Tuscany" -> "Toscana"); anything else as written, trimmed."""
+    text = _clean(value)
+    return _ITALIAN.get(normalize_place(text), text)
+
+
+def country_code(value: str | None) -> str:
+    """The ISO code of a country written in any common language or as a code, or ""."""
+    key = normalize_place(value or "")
+    if re.fullmatch(r"[a-z]{2}", key) and key not in _COUNTRY_ALIASES:
+        return key.upper() if key.upper() in _COUNTRY_NAMES else ""
+    return _COUNTRY_CODES.get(key, "")
+
+
+def canonical_country(value: str | None) -> str:
+    """A known country in Italian ("Italy", "IT" -> "Italia"); anything else as written."""
+    text = _clean(value)
+    code = country_code(text)
+    return _COUNTRY_NAMES[code][0] if code else text

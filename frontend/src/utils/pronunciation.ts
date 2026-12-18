@@ -101,7 +101,8 @@ const FRENCH_WORDS: Record<string, string> = {
 };
 
 // Regions that make a wine French when its country is not filled in.
-const FRENCH_REGIONS = /\b(bordeaux|bourgogne|burgundy|champagne|loire|rh[oô]ne|alsace|languedoc|roussillon|provence|jura|savoie|beaujolais|sud[- ]ouest|cahors|corse|m[ée]doc|chablis)\b/i;
+// Italian names too: regions are stored in Italian ("Borgogna", "Valle del Rodano").
+const FRENCH_REGIONS = /\b(bordeaux|bourgogne|burgundy|borgogna|champagne|loire|loira|rh[oô]ne|rodano|alsace|alsazia|languedoc|linguadoca|roussillon|rossiglione|provence|provenza|jura|savoie|savoia|beaujolais|sud[- ]ouest|sud[- ]ovest|cahors|corse|m[ée]doc|chablis)\b/i;
 
 const plain = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 

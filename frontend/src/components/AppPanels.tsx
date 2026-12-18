@@ -2054,7 +2054,9 @@ export function WishlistDetail({
     .sort((first, second) => second.created_at.localeCompare(first.created_at))[0];
   const strategyGeneratedAt = item.ai_strategy_generated_at || latestStrategyAudit?.created_at || "";
   const purposeGeneratedAt = item.ai_purpose_generated_at || latestPurposeAudit?.created_at || "";
-  const strategyLabel = marketAuditEntry ? (locale === "it" ? "Valutazione offerta AI" : "AI offer evaluation") : t("aiStrategy");
+  // "Analyse offer" and "Advice on this wine" share ai_strategy: the newer run wrote it.
+  const marketVerdictIsLatest = Boolean(marketAuditEntry) && (!latestStrategyAudit || (marketAuditEntry?.created_at || "") >= latestStrategyAudit.created_at);
+  const strategyLabel = marketVerdictIsLatest ? (locale === "it" ? "Valutazione offerta AI" : "AI offer evaluation") : t("aiStrategy");
   const strategyTitle = strategyGeneratedAt ? `${strategyLabel} - ${t("generatedAt")} ${formatDisplayDate(strategyGeneratedAt)}` : strategyLabel;
   const purposeTitle = purposeGeneratedAt ? `${t("aiPurpose")} - ${t("generatedAt")} ${formatDisplayDate(purposeGeneratedAt)}` : t("aiPurpose");
   const grapes = item.grapes || [];
@@ -2113,7 +2115,16 @@ export function WishlistDetail({
         </div>
         <button type="button" className="secondary compact" disabled={tasteMatchLoading} onClick={() => void checkTasteCompatibility()}>{locale === "it" ? "Aggiorna" : "Refresh"}</button>
       </section> : null}
-      <WishlistOffers item={item} opportunity={opportunity} canWrite={canWrite} canUseAi={canGenerate} marketCountry={marketCountry} locale={locale} onChanged={onOffersChanged} />
+      <WishlistOffers
+        item={item} opportunity={opportunity} canWrite={canWrite} canUseAi={canGenerate} marketCountry={marketCountry} locale={locale} onChanged={onOffersChanged}
+        marketCheck={item.ai_market_price ? {
+          checkedAt: marketAuditEntry?.created_at || "",
+          verdict: marketVerdictIsLatest && item.ai_strategy ? readableLegacyAiText(item.ai_strategy, "strategy") : "",
+        } : null}
+        onShowSources={marketAuditEntry && hasMarketEvidence ? () => onOpenMarketView(marketAuditEntry) : undefined}
+        onCheckMarket={canGenerate ? () => onGenerate("target-price") : undefined}
+        checkingMarket={generating === "target-price"}
+      />
       <section className="external-tasting-card">
         <div>
           <span>{locale === "it" ? "ESPERIENZA PERSONALE" : "PERSONAL EXPERIENCE"}</span>
@@ -2149,9 +2160,10 @@ export function WishlistDetail({
         </form>
       ) : null}
       {generating ? <AiActivity compact locale={locale} label={t("generating")} /> : null}
-      {item.ai_strategy || item.ai_purpose_advice ? (
+      {(item.ai_strategy && !marketVerdictIsLatest) || item.ai_purpose_advice ? (
         <div className="notes-grid wishlist-ai-summary">
-          {item.ai_strategy ? <DetailNote title={strategyTitle}>{readableLegacyAiText(item.ai_strategy, "strategy")}</DetailNote> : null}
+          {/* The offer verdict is shown in the offers card; only general advice stays here. */}
+          {item.ai_strategy && !marketVerdictIsLatest ? <DetailNote title={strategyTitle}>{readableLegacyAiText(item.ai_strategy, "strategy")}</DetailNote> : null}
           {item.ai_purpose_advice ? <DetailNote title={purposeTitle}>{readableLegacyAiText(item.ai_purpose_advice, "purpose")}</DetailNote> : null}
         </div>
       ) : null}
@@ -2195,13 +2207,6 @@ export function WishlistDetail({
         <DetailField label={t("aiMarketPrice")} value={aiMarketPrice} emptyLabel={t("notSpecified")} />
         <DetailField label={t("merchant")} value={item.merchant} emptyLabel={t("notSpecified")} />
       </div>
-      {marketAuditEntry && hasMarketEvidence ? (
-        <div className="market-view-bar">
-          <button type="button" className="secondary compact" onClick={() => onOpenMarketView(marketAuditEntry)}>
-            {t("viewMarketSources")}
-          </button>
-        </div>
-      ) : null}
       {item.notes || item.ai_context_note ? (
         <div className="notes-grid">
           {item.notes ? <DetailNote title={t("notes")}>{item.notes}</DetailNote> : null}

@@ -4,6 +4,7 @@ import { api } from "../services/api";
 import { ButtonBusyContent } from "./AppUi";
 import LocalizedDateInput from "./LocalizedDateInput";
 import { formatDisplayDate, formatMoney } from "./panelSupport";
+import { localizeCountry } from "../domain/places";
 import "./WishlistOffers.css";
 
 type Reason = WishlistOpportunity["reasons"][number];
@@ -137,6 +138,10 @@ export default function WishlistOffers({
   marketCountry,
   locale,
   onChanged,
+  marketCheck = null,
+  onShowSources,
+  onCheckMarket,
+  checkingMarket = false,
 }: {
   item: WishlistItem;
   opportunity: WishlistOpportunity | null;
@@ -145,6 +150,12 @@ export default function WishlistOffers({
   marketCountry: string;
   locale: Locale;
   onChanged: () => void;
+  /** The AI market research on this wine, when it has run: when, and its verdict if still current. */
+  marketCheck?: { checkedAt: string; verdict: string } | null;
+  onShowSources?: () => void;
+  /** Absent when AI cannot run for this user. */
+  onCheckMarket?: () => void;
+  checkingMarket?: boolean;
 }) {
   const it = locale === "it";
   const [offers, setOffers] = useState<WineOffer[]>([]);
@@ -270,12 +281,49 @@ export default function WishlistOffers({
 
       {opportunity ? <PriceScale price={Number(opportunity.price)} market={marketValue} target={Number(item.target_price) || 0} currency={opportunity.currency} locale={locale} /> : null}
 
+      {reasons.length ? <span className="offer-section-label">{it ? "Calcolato da Vinaris sui tuoi dati" : "Worked out by Vinaris from your data"}</span> : null}
       {reasons.length ? (
         <ul className="wishlist-offers-reasons">
           {reasons.map((reason) => (
             <li key={reason.code} className={positive.has(reason.code) ? "is-good" : "is-watch"}>{opportunityReasonText(reason, locale)}</li>
           ))}
         </ul>
+      ) : null}
+
+      {marketCheck || (onCheckMarket && identified) ? (
+        <div className="offer-ai-check">
+          <div className="offer-ai-check-head">
+            <span className="offer-section-label">{it ? "Ricerca di mercato AI" : "AI market research"}</span>
+            {marketCheck ? (
+              <small>
+                {[
+                  it ? "Prezzi trovati sul web" : "Prices found on the web",
+                  marketCheck.checkedAt ? formatDisplayDate(marketCheck.checkedAt) : "",
+                  item.ai_market_price_market_country ? localizeCountry(item.ai_market_price_market_country, locale) : "",
+                ].filter(Boolean).join(" · ")}
+              </small>
+            ) : null}
+          </div>
+          {marketCheck ? (
+            <>
+              <p className="offer-ai-estimate">
+                <span>{it ? "Stima di mercato" : "Market estimate"}</span>
+                <strong>{offerMoney(item.ai_market_price, item.ai_market_price_currency || item.currency, locale)}</strong>
+              </p>
+              {marketCheck.verdict ? <p className="offer-ai-verdict">{marketCheck.verdict}</p> : null}
+            </>
+          ) : (
+            <p className="offer-ai-verdict">{it ? "L'AI cerca i prezzi di questo vino nei negozi online e li confronta con l'offerta." : "AI looks up this wine's prices in online shops and compares them with the offer."}</p>
+          )}
+          <div className="offer-ai-actions">
+            {onShowSources ? <button type="button" className="secondary compact" onClick={onShowSources}>{it ? "Vedi le fonti" : "See the sources"}</button> : null}
+            {onCheckMarket ? (
+              <button type="button" className="secondary compact" disabled={checkingMarket} onClick={onCheckMarket}>
+                <ButtonBusyContent busy={checkingMarket} idleLabel={marketCheck ? (it ? "Aggiorna" : "Refresh") : (it ? "Confronta col mercato" : "Compare with the market")} busyLabel={it ? "Ricerca in corso…" : "Searching…"} ai />
+              </button>
+            ) : null}
+          </div>
+        </div>
       ) : null}
 
       {offers.length ? (

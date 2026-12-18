@@ -10,13 +10,16 @@ from sqlalchemy.orm import Session
 from app.api.deps import CurrentContext
 from app.models import (
     Membership,
+    SharedWineOffer,
     User,
     UserNotification,
     UserNotificationDismissal,
     Wine,
     WineTastingEntry,
+    WishlistItem,
 )
 from app.services.ambassador import ambassador_valid_until
+from app.services.wine_offers import opportunities
 
 # Bottles drunk in this window without stars get a gentle "how was it?" reminder:
 # from yesterday, so the evening is over, back to a week, while it is still fresh.
@@ -172,6 +175,27 @@ def create_user_notification(
 
 def _notification_copy(locale: str, key: str, **values: object) -> tuple[str, str]:
     italian = locale.lower().startswith("it")
+    if key == "offer_opportunity":
+        saving = values["saving"]
+        if italian:
+            below = (
+                f", {saving}% sotto la stima di mercato"
+                if values["vs"] == "market"
+                else (f", {saving}% sotto il tuo prezzo obiettivo")
+            )
+            return (
+                f"Occasione: {values['wine']}",
+                f"{values['price']} da {values['merchant']}{below}.",
+            )
+        below = (
+            f", {saving}% below the market estimate"
+            if values["vs"] == "market"
+            else (f", {saving}% below your target price")
+        )
+        return (
+            f"Good deal: {values['wine']}",
+            f"{values['price']} at {values['merchant']}{below}.",
+        )
     if key == "drink_now":
         if italian:
             return (
@@ -606,4 +630,60 @@ def ensure_smart_notifications(db: Session, context: CurrentContext) -> int:
             )
             created += 0 if before else 1
 
+    created += _offer_opportunity_notifications(db, context, locale)
+    return created
+
+
+def _offer_opportunity_notifications(db: Session, context: CurrentContext, locale: str) -> int:
+    """One alert per shared offer that makes a wishlist wine a good deal: a new, cheaper
+    offer notifies again; the user's own typed price never does."""
+    items = {
+        item.id: item
+        for item in db.scalars(
+            select(WishlistItem).where(WishlistItem.household_id == context.household.id)
+        )
+    }
+    if not items:
+        return 0
+    created = 0
+    for row in opportunities(db, context, list(items.values())):
+        if not row["is_opportunity"] or row["offer_id"] is None:
+            continue
+        reporter = db.scalar(
+            select(SharedWineOffer.created_by_user_id).where(SharedWineOffer.id == row["offer_id"])
+        )
+        if reporter == context.user.id:
+            continue
+        reasons = {reason["code"]: reason["pct"] for reason in row["reasons"]}
+        vs = "market" if "below_market" in reasons else "target"
+        saving = reasons.get("below_market") or reasons.get("below_target")
+        if not saving:
+            continue
+        item = items[row["wishlist_item_id"]]
+        title, message = _notification_copy(
+            locale,
+            "offer_opportunity",
+            wine=" ".join(part for part in (item.name, str(item.vintage or "")) if part),
+            price=f"{row['currency']} {row['price']:,.0f}".replace(",", "'"),
+            merchant=row["merchant_name"] or "?",
+            saving=saving,
+            vs=vs,
+        )
+        fingerprint = f"smart:{context.household.id}:offer:{item.id}:{row['offer_id']}"
+        before = db.scalar(
+            select(UserNotification.id).where(
+                UserNotification.user_id == context.user.id,
+                UserNotification.fingerprint == fingerprint,
+            )
+        )
+        create_user_notification(
+            db,
+            context.user,
+            kind="smart_offer_opportunity",
+            title=title[:180],
+            message=message,
+            action_url="/wishlist",
+            fingerprint=fingerprint,
+        )
+        created += 0 if before else 1
     return created

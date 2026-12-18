@@ -23,6 +23,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.regions import region_names
 from app.core.wine_types import normalize_wine_type
 from app.db.session import SessionLocal
 from app.models import (
@@ -222,7 +223,10 @@ def _scan(db: Session) -> _Scan:
             labels.setdefault((kind, key), label)
         if (
             _covered(appellation_key, active.get("appellation", set()))
-            or _covered(normalize_identity_part(region), active.get("region", set()))
+            or any(
+                _covered(normalize_identity_part(name), active.get("region", set()))
+                for name in region_names(region)
+            )
             or any(_covered(key, active.get("grape", set())) for key in grapes)
         ):
             scan.specific += 1

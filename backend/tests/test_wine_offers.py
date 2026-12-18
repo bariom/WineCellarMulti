@@ -562,3 +562,22 @@ def test_market_offers_carry_the_bottle_from_the_shared_photo_library():
     assert market["Sassicaia"]["photo_detail_url"] == ""
     assert market["Barolo Cannubi"]["photo_thumbnail_url"] == ""
     assert swiss.get(expected).status_code == 200
+
+
+def test_a_cheaper_offer_from_someone_else_sends_a_price_alert_once():
+    client, _ = _user("first@example.com", target_price=60)
+    other, other_item = _user("second@example.com", target_price=60)
+    assert _offer(other, other_item, price=48).status_code == 201
+
+    def alerts(c: TestClient) -> list[dict]:
+        listed = c.get("/api/v1/notifications")
+        assert listed.status_code == 200, listed.text
+        return [n for n in listed.json() if n["kind"] == "smart_offer_opportunity"]
+
+    [alert] = alerts(client)
+    assert alert["title"] == "Occasione: Barolo Cannubi 2019"
+    assert alert["message"] == "CHF 48 da Enoteca Centrale, 20% sotto il tuo prezzo obiettivo."
+    assert alert["action_url"] == "/wishlist"
+    assert len(alerts(client)) == 1
+    # The reporter is not alerted about the offer they reported themselves.
+    assert alerts(other) == []

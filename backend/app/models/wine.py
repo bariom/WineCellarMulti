@@ -19,8 +19,9 @@ from sqlalchemy import (
     Uuid,
     false,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, validates
 
+from app.core.regions import canonical_country, canonical_region
 from app.db.base import Base
 
 
@@ -111,6 +112,15 @@ class Wine(Base):
     vineyard_name: Mapped[str] = mapped_column(String(240), default="")
     vineyard_locality: Mapped[str] = mapped_column(String(240), default="")
     vineyard_country: Mapped[str] = mapped_column(String(120), default="")
+
+    @validates("region")
+    def _canonical_region(self, _key: str, value: str | None) -> str:
+        return canonical_region(value)
+
+    @validates("vineyard_country")
+    def _canonical_country(self, _key: str, value: str | None) -> str:
+        return canonical_country(value)
+
     vineyard_latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     vineyard_longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     vineyard_precision: Mapped[str] = mapped_column(String(24), default="")

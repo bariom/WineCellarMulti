@@ -91,6 +91,12 @@ for (const [width, theme] of [[360, "light"], [390, "dark"], [430, "light"], [14
     await expect(card.getByRole("heading", { name: "È un'occasione" })).toBeVisible();
     await expect(card).toContainText("17% sotto il tuo prezzo massimo");
     await expect(card.locator(".offer-saving")).toHaveText("−19% sul mercato");
+    // One card, two labelled sources: Vinaris's own reckoning and the AI web research.
+    await expect(card).toContainText("Calcolato da Vinaris sui tuoi dati");
+    const aiCheck = card.locator(".offer-ai-check");
+    await expect(aiCheck).toContainText("Ricerca di mercato AI");
+    await expect(aiCheck.locator(".offer-ai-estimate")).toContainText("CHF 72");
+    await expect(aiCheck.getByRole("button", { name: /Aggiorna/ })).toBeVisible();
     await expect(card.getByRole("img", { name: "Offerta CHF 58, Mercato CHF 72, Tuo massimo CHF 70" })).toBeVisible();
     // The card must keep its full height inside the detail grid (it once collapsed to its border).
     expect((await card.boundingBox())!.height).toBeGreaterThan(300);

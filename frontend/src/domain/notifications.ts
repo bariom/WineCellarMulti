@@ -39,6 +39,18 @@ export function localizedNotification(notification: UserNotification, locale: Lo
       return notification.title === "Consegna mancata"
         ? { title: "Missed delivery", message: "An expected delivery has not arrived yet." }
         : { title: "Missed deliveries", message: count ? `${count} expected deliveries have not arrived yet.` : "Some expected deliveries have not arrived yet." };
+    case "smart_offer_opportunity": {
+      // Already written in English: keep the wine, price and merchant it names.
+      const wine = notificationSubject(notification.title, "Occasione:");
+      if (!wine) return notification;
+      const offer = notification.message.match(/^(.+?) da (.+?), (\d+)% sotto (la stima di mercato|il tuo prezzo obiettivo)\.$/);
+      return {
+        title: `Good deal: ${wine}`,
+        message: offer
+          ? `${offer[1]} at ${offer[2]}, ${offer[3]}% below ${offer[4] === "la stima di mercato" ? "the market estimate" : "your target price"}.`
+          : "A current offer makes this wishlist wine a good deal.",
+      };
+    }
     case "smart_to_collect":
       return { title: "Bottles to collect", message: count ? `${count} wines are marked for collection.` : "Some wines are marked for collection." };
     case "smart_ambassador_expiring": {

@@ -1,7 +1,9 @@
-import type { Wine, WineDraft, WishlistDraft, WishlistItem } from "../types";
+import type { Locale, Wine, WineDraft, WishlistDraft, WishlistItem } from "../types";
+import { localizeCountry, localizeRegion } from "./places";
 import { normalizeWineType } from "./wineTypes";
 
-export function wineToDraft(wine: Wine): WineDraft {
+// Regions and countries are stored in Italian; forms show them in the reader's language.
+export function wineToDraft(wine: Wine, locale: Locale): WineDraft {
   return {
     name: wine.name,
     producer: wine.producer,
@@ -20,7 +22,7 @@ export function wineToDraft(wine: Wine): WineDraft {
     en_primeur: Boolean(wine.en_primeur),
     format: wine.format || "",
     type: normalizeWineType(wine.type),
-    region: wine.region || "",
+    region: localizeRegion(wine.region, locale),
     wine_zone: wine.wine_zone || "",
     vineyard_locality: wine.vineyard_locality || "",
     appellation: wine.appellation || "",
@@ -110,7 +112,7 @@ export function draftPayload(draft: WineDraft) {
   };
 }
 
-export function wishlistToDraft(item: WishlistItem): WishlistDraft {
+export function wishlistToDraft(item: WishlistItem, locale: Locale): WishlistDraft {
   return {
     wishlist_list_id: item.wishlist_list_id,
     name: item.name,
@@ -118,9 +120,9 @@ export function wishlistToDraft(item: WishlistItem): WishlistDraft {
     vintage: item.vintage,
     format: item.format,
     type: normalizeWineType(item.type),
-    region: item.region,
+    region: localizeRegion(item.region, locale),
     appellation: item.appellation,
-    country: item.country || "",
+    country: localizeCountry(item.country, locale),
     wine_zone: item.wine_zone || "",
     grapes: (item.grapes || []).map((grape) => ({
       name: grape.name || "",

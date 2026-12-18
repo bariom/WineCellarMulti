@@ -14,6 +14,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.regions import region_names
 from app.core.wine_types import normalize_wine_type
 from app.models import (
     ExternalWineTasting,
@@ -272,9 +273,15 @@ def infer_sensory_profile(
             break
     if len(shares) != len(grapes) or abs(sum(shares.values()) - 1) > 0.005:
         shares = {name: 1 / len(grapes) for name in grapes}
+    # A region baseline may be keyed by any of the region's names ("tuscany", "toscana").
+    region_keys = [normalize_identity_part(name) for name in region_names(wine.region)]
+    region_key_found = next(
+        (key for key in region_keys if key and _baseline_for_value(db, "region", key)),
+        region_keys[0] if region_keys else "",
+    )
     lookups = [
         ("appellation", normalize_identity_part(wine.appellation), 1.0),
-        ("region", normalize_identity_part(wine.region), 1.0),
+        ("region", region_key_found, 1.0),
         ("wine_type", normalize_identity_part(normalize_wine_type(wine.type)), 1.0),
     ] + [("grape", name, share) for name, share in shares.items()]
     for entity_type, entity_key, share in lookups:

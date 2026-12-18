@@ -34,6 +34,7 @@ from app.api.deps import (
 )
 from app.api.routes.tags import get_or_create_user_tag
 from app.core.config import settings
+from app.core.regions import canonical_region
 from app.core.wine_types import normalize_wine_type
 from app.db.session import get_db
 from app.models import (
@@ -957,6 +958,8 @@ def list_tasting_archive(
                 func.lower(Wine.producer).like(like),
                 func.lower(Wine.vintage).like(like),
                 func.lower(Wine.region).like(like),
+                # Regions are stored in Italian: "Tuscany" also finds "Toscana".
+                func.lower(Wine.region) == canonical_region(query).lower(),
                 func.lower(Wine.appellation).like(like),
                 func.lower(WineTastingEntry.note).like(like),
                 func.lower(WineTastingEntry.occasion).like(like),

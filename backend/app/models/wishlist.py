@@ -17,8 +17,9 @@ from sqlalchemy import (
     Text,
     Uuid,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, validates
 
+from app.core.regions import canonical_country, canonical_region
 from app.db.base import Base
 
 
@@ -68,6 +69,15 @@ class WishlistItem(Base):
     region: Mapped[str] = mapped_column(String(120), default="")
     appellation: Mapped[str] = mapped_column(String(120), default="")
     country: Mapped[str] = mapped_column(String(120), default="", server_default="")
+
+    @validates("region")
+    def _canonical_region(self, _key: str, value: str | None) -> str:
+        return canonical_region(value)
+
+    @validates("country")
+    def _canonical_country(self, _key: str, value: str | None) -> str:
+        return canonical_country(value)
+
     wine_zone: Mapped[str] = mapped_column(String(120), default="", server_default="")
     grapes: Mapped[list[dict]] = mapped_column(JSON, default=list)
     grapes_source_url: Mapped[str] = mapped_column(String(500), default="", server_default="")
@@ -135,6 +145,10 @@ class ExternalWineTasting(Base):
     memory_photo: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True, deferred=True)
     memory_photo_location: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     memory_photo_version: Mapped[str] = mapped_column(String(32), default="", server_default="")
+
+    @validates("region")
+    def _canonical_region(self, _key: str, value: str | None) -> str:
+        return canonical_region(value)
 
     consumed_at: Mapped[date] = mapped_column(Date, index=True)
     note: Mapped[str] = mapped_column(Text, default="")

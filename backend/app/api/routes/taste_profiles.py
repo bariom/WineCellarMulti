@@ -24,6 +24,7 @@ from app.api.routes.wishlist import (
     get_household_wishlist_item,
 )
 from app.core.config import settings
+from app.core.regions import canonical_region
 from app.core.wine_types import (
     CANONICAL_WINE_TYPES,
     normalize_verified_vintage,
@@ -1133,11 +1134,16 @@ def list_sensory_profiles(
     wine_filters = [Wine.household_id == context.household.id]
     for field, value in [
         (Wine.type, wine_type),
-        (Wine.region, region),
         (Wine.appellation, appellation),
     ]:
         if value:
             wine_filters.append(field.ilike(f"%{value}%"))
+    if region:
+        # Regions are stored in Italian: "Tuscany" also finds "Toscana".
+        wine_filters.append(
+            Wine.region.ilike(f"%{region}%")
+            | (func.lower(Wine.region) == canonical_region(region).lower())
+        )
     if grape:
         wine_filters.append(Wine.grapes.cast(String).ilike(f"%{grape}%"))
     if any((wine_type, region, appellation, grape)):

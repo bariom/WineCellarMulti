@@ -5,8 +5,9 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Numeric, String, Uuid, false
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, validates
 
+from app.core.regions import canonical_country, canonical_region
 from app.db.base import Base
 
 
@@ -54,6 +55,15 @@ class SharedWineOffer(Base):
     region: Mapped[str] = mapped_column(String(120), default="")
     appellation: Mapped[str] = mapped_column(String(120), default="")
     country: Mapped[str] = mapped_column(String(120), default="")
+
+    @validates("region")
+    def _canonical_region(self, _key: str, value: str | None) -> str:
+        return canonical_region(value)
+
+    @validates("country")
+    def _canonical_country(self, _key: str, value: str | None) -> str:
+        return canonical_country(value)
+
     household_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey("households.id", ondelete="CASCADE"),
