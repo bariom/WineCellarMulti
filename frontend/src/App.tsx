@@ -13138,7 +13138,7 @@ export function App() {
               </div>
             ) : null}
             {activeView === "wishlist" ? filteredWishlist.map((item) => {
-              const targetPriceValue = formatMoney(item.target_price, item.currency, locale);
+              const targetPriceValue = Number(item.target_price) > 0 ? formatMoney(item.target_price, item.currency, locale) : "";
               const offerPriceValue = item.offer_price ? formatMoney(item.offer_price, item.currency, locale) : "";
               const aiMarketPriceValue = item.ai_market_price ? formatMoney(item.ai_market_price, item.ai_market_price_currency || item.currency, locale) : "";
               const readyToBuy = isWishlistReadyToBuy(item.status);
@@ -13195,7 +13195,7 @@ export function App() {
                       </div>
                     ) : null}
                   </div>
-                  <div className="wishlist-price-block">
+                  {sharedOfferValue || offerPriceValue || targetPriceValue || aiMarketPriceValue ? <div className="wishlist-price-block">
                     {sharedOfferValue ? (
                       <div className="wishlist-target-price wishlist-best-offer">
                         <span>{locale === "it" ? "Miglior offerta" : "Best offer"}</span>
@@ -13209,17 +13209,19 @@ export function App() {
                         <strong className="wishlist-price">{offerPriceValue}</strong>
                       </div>
                     ) : null}
-                    <div className="wishlist-target-price">
-                      <span>{locale === "it" ? "Prezzo massimo" : "Maximum price"}</span>
-                      <strong className="wishlist-price">{targetPriceValue}</strong>
-                    </div>
+                    {targetPriceValue ? (
+                      <div className="wishlist-target-price">
+                        <span>{locale === "it" ? "Prezzo massimo" : "Maximum price"}</span>
+                        <strong className="wishlist-price">{targetPriceValue}</strong>
+                      </div>
+                    ) : null}
                     {aiMarketPriceValue ? (
                       <div className="wishlist-market-estimate">
                         <small>{t("marketEstimate")}</small>
                         <strong>{aiMarketPriceValue}</strong>
                       </div>
                     ) : null}
-                  </div>
+                  </div> : null}
                   <div className="row-actions wishlist-row-actions">
                     <button type="button" className="secondary wishlist-action-button" disabled={!canWriteWine} onClick={(event) => { event.stopPropagation(); startEditWishlistItem(item); }} aria-label={t("edit")} title={t("edit")}>
                       <span className="action-icon">{wishlistActionSvgIcon("edit")}</span>

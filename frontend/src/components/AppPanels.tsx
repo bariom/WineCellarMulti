@@ -2041,6 +2041,7 @@ export function WishlistDetail({
   useEffect(() => setTasteMatch(null), [item.id]);
   const aiMarketPrice = item.ai_market_price ? formatMoney(item.ai_market_price, item.ai_market_price_currency || item.currency, locale) : "";
   const offerPrice = item.offer_price ? formatMoney(item.offer_price, item.currency, locale) : "";
+  const targetPrice = Number(item.target_price) > 0 ? formatMoney(item.target_price, item.currency, locale) : "";
   const investmentAmount = item.investment_amount ? formatMoney(item.investment_amount, item.currency, locale) : "";
   const hasMarketEvidence = marketAuditEntry ? auditMarketSources(marketAuditEntry).length > 0 || Boolean(auditMarketNote(marketAuditEntry)) : false;
   const latestStrategyAudit = auditEntries
@@ -2076,10 +2077,10 @@ export function WishlistDetail({
           <h2><i className={`wine-dot tone-${wineTone(item.type)}`} />{item.name}</h2>
           <span>{[item.producer, item.vintage, localizeRegion(item.region, locale), item.appellation, localizeCountry(item.country, locale)].filter(Boolean).join(" - ")}</span>
         </div>
-        <div className="wishlist-price-block">
+        {offerPrice || targetPrice ? <div className="wishlist-price-block">
           <span>{offerPrice ? (locale === "it" ? "PREZZO OFFERTO" : "OFFER PRICE") : (locale === "it" ? "PREZZO MASSIMO" : "MAXIMUM PRICE")}</span>
-          <strong className="wishlist-price">{offerPrice || formatMoney(item.target_price, item.currency, locale)}</strong>
-        </div>
+          <strong className="wishlist-price">{offerPrice || targetPrice}</strong>
+        </div> : null}
       </div>
       <p>{locale === "it" ? "Valuta questo vino: confronta il prezzo offerto, verifica se incontra il tuo gusto o chiedi un consiglio sull’acquisto." : "Evaluate this wine: compare its offer price, check your taste match or ask for purchase advice."}</p>
       <div className="ai-actions">
@@ -2187,7 +2188,7 @@ export function WishlistDetail({
         <DetailField label={t("purpose")} value={displayValue(item.purpose, locale, "purpose")} emptyLabel={t("notSpecified")} />
         <DetailField label={t("status")} value={displayValue(item.status, locale, "status")} emptyLabel={t("notSpecified")} />
         <DetailField label={locale === "it" ? "Prezzo offerto" : "Offer price"} value={offerPrice} emptyLabel={t("notSpecified")} />
-        <DetailField label={locale === "it" ? "Prezzo massimo" : "Maximum price"} value={formatMoney(item.target_price, item.currency, locale)} emptyLabel={t("notSpecified")} />
+        <DetailField label={locale === "it" ? "Prezzo massimo" : "Maximum price"} value={targetPrice} emptyLabel={t("notSpecified")} />
         <DetailField label={locale === "it" ? "Capitale da investire" : "Investment budget"} value={investmentAmount} emptyLabel={t("notSpecified")} />
         <DetailField label={t("aiMarketPrice")} value={aiMarketPrice} emptyLabel={t("notSpecified")} />
         <DetailField label={t("merchant")} value={item.merchant} emptyLabel={t("notSpecified")} />
