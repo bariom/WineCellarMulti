@@ -601,6 +601,14 @@ export function MarketValueModal({
           </div>
         </div>
 
+        {/* The note sums up the sources, so it is read before them. */}
+        {note ? (
+          <div className="market-note-block">
+            <strong>{t("marketAvailability")}</strong>
+            <p>{note}</p>
+          </div>
+        ) : null}
+
         <div className="market-sources-section">
           <div className="section-heading">
             <h3>{t("marketSources")}</h3>
@@ -646,12 +654,6 @@ export function MarketValueModal({
                   </a>
                 ))}
               </div>
-            </div>
-          ) : null}
-          {note ? (
-            <div className="market-note-block">
-              <strong>{t("marketAvailability")}</strong>
-              <p>{note}</p>
             </div>
           ) : null}
         </div>

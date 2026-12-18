@@ -69,6 +69,10 @@ test("adding a wine offers the quick photo path or the detailed form", async ({ 
   const chooser = await openChooser(page);
   await expect(chooser.getByRole("button", { name: /^Inserimento veloce/ })).toBeVisible();
   await expect(chooser.getByRole("button", { name: /^Da scontrino o fattura/ })).toBeVisible();
+  const offer = (await chooser.getByRole("button", { name: /^Valuta un’offerta/ }).boundingBox())!;
+  const wishlist = (await chooser.getByRole("button", { name: /^Aggiungi alla wishlist/ }).boundingBox())!;
+  if (await chooser.getByRole("button", { name: /^Mi piacerà/ }).count()) expect(offer.x).toBe(wishlist.x);
+  expect(offer.y).toBeGreaterThan(wishlist.y);
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: test.info().outputPath("add-wine-chooser-390.png") });
   await chooser.getByRole("button", { name: /^Inserimento dettagliato/ }).click();

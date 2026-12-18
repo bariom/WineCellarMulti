@@ -8,7 +8,7 @@ import "./BottlePhotoImport.css";
  * Everything the user records, behind the one "+" button: wines into the cellar
  * (from a photo, the full form or a receipt), a tasting, or a wine to buy.
  */
-export default function AddWineChooser({ locale, onQuick, onDetailed, onReceipt, onTasting, onWishlist, onQuickLook, onClose }: {
+export default function AddWineChooser({ locale, onQuick, onDetailed, onReceipt, onTasting, onWishlist, onOffer, onQuickLook, onClose }: {
   locale: Locale;
   onQuick: () => void;
   onDetailed: () => void;
@@ -16,6 +16,8 @@ export default function AddWineChooser({ locale, onQuick, onDetailed, onReceipt,
   /** Absent where a tasting cannot be recorded, e.g. offline. */
   onTasting?: () => void;
   onWishlist: () => void;
+  /** Absent offline: the offer list is found or created on the server. */
+  onOffer?: () => void;
   /** Absent where labels cannot be recognised. */
   onQuickLook?: () => void;
   onClose: () => void;
@@ -74,6 +76,11 @@ export default function AddWineChooser({ locale, onQuick, onDetailed, onReceipt,
         {onQuickLook ? <button type="button" className="add-wine-more-item" onClick={onQuickLook}>
           <AppIcon name="camera" />
           <span><strong>{it ? "Mi piacerà?" : "Will I like it?"}</strong><small>{it ? "Inquadra un'etichetta: affinità con il tuo gusto e com'è il vino, senza salvarlo." : "Frame a label: affinity with your taste and what the wine is like, without saving it."}</small></span>
+        </button> : null}
+        {/* Last, so the two-column grid puts it under "Add to the wishlist". */}
+        {onOffer ? <button type="button" className="add-wine-more-item" onClick={onOffer}>
+          <AppIcon name="compare" />
+          <span><strong>{it ? "Valuta un’offerta" : "Evaluate an offer"}</strong><small>{it ? "Vino e prezzo offerto: l’AI lo confronta con il mercato." : "Wine and offer price: AI compares it with the market."}</small></span>
         </button> : null}
       </div>
     </dialog>,

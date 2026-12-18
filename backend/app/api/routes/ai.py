@@ -45,6 +45,7 @@ from app.api.routes.wishlist import (
 )
 from app.core.config import settings
 from app.core.crypto import decrypt_secret, encrypt_secret
+from app.core.regions import region_key
 from app.core.wine_types import normalize_wine_type
 from app.db.session import get_db
 from app.models import (
@@ -6326,11 +6327,15 @@ def cellar_bottle_summary(db: Session, context: CurrentContext) -> str:
         )
     )
     regions: Counter[str] = Counter()
+    region_labels: dict[str, str] = {}
     types: Counter[str] = Counter()
     for wine in wines:
         if not user_can_see_wine(context, wine):
             continue
-        regions[wine.region.strip() or "unknown"] += wine.quantity
+        # "Toscana" and "Tuscany" are one region: count them together under the first spelling.
+        key = region_key(wine.region) or "unknown"
+        label = region_labels.setdefault(key, wine.region.strip() or "unknown")
+        regions[label] += wine.quantity
         types[wine.type.strip() or "unknown"] += wine.quantity
     if not regions:
         return "Cellar summary: the cellar holds no bottles."

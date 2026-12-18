@@ -6634,6 +6634,13 @@ export function App() {
     setWishlistDraft((current) => current.wishlist_list_id ? current : { ...current, wishlist_list_id: selectedWishlistListId });
   }, [selectedWishlistListId]);
 
+  // Beside the list the offer form is easy to miss: start typing in it. Phones skip this to keep the keyboard closed.
+  useEffect(() => {
+    if (wishlistFormOpen && wishlistEntryIntent === "offer" && !editingWishlistId && window.matchMedia("(min-width: 700px)").matches) {
+      wishlistNameInputRef.current?.focus();
+    }
+  }, [wishlistFormOpen, wishlistEntryIntent, editingWishlistId]);
+
   useEffect(() => {
     if (offlineMode || !session?.authenticated) {
       setTastingArchivePage(null);
@@ -7870,7 +7877,8 @@ export function App() {
     setSaving(true);
     setError("");
     try {
-      let offerList = wishlistLists.find((list) => offerListNames.includes(list.name.trim().toLowerCase()));
+      // Fresh lists, so a list another member just created is reused, not duplicated.
+      let offerList = (await loadWishlistLists()).find((list) => offerListNames.includes(list.name.trim().toLowerCase()));
       if (!offerList) {
         offerList = await api<WishlistList>("/api/v1/wishlist/lists", {
           method: "POST",
@@ -10445,6 +10453,7 @@ export function App() {
               }, 0);
             } : undefined}
             onWishlist={() => { setAddWineChooserOpen(false); openView("wishlist"); startAddWishlistItem(); }}
+            onOffer={canWriteWine && !offlineMode ? () => { setAddWineChooserOpen(false); openView("wishlist"); void startOfferEvaluation(); } : undefined}
             onQuickLook={canRecognizeBottlePhoto && !offlineMode ? () => { setAddWineChooserOpen(false); void openQuickLook(); } : undefined}
             onReceipt={() => { setAddWineChooserOpen(false); setPurchaseImportOpen(true); }}
           /></Suspense> : null}
@@ -11988,8 +11997,8 @@ export function App() {
                 </div>
               </form>
             ) : activeView === "wishlist" && wishlistFormOpen ? (
-              <form className="wine-form wishlist-editor-form" onSubmit={submitWishlist}>
-                <h2>{editingWishlistId ? t("editWishlist") : t("addWishlist")}</h2>
+              <form className={`wine-form wishlist-editor-form${editingWishlistId ? "" : " is-new-entry"}`} onSubmit={submitWishlist}>
+                <h2>{editingWishlistId ? t("editWishlist") : wishlistEntryIntent === "offer" ? (locale === "it" ? "Valuta un’offerta" : "Evaluate an offer") : t("addWishlist")}</h2>
                 {!editingWishlistId ? <p className="wishlist-editor-help">{wishlistEntryIntent === "offer"
                   ? (canGenerateAi
                     ? (locale === "it" ? "Inserisci il vino, l’annata e il prezzo offerto. Al salvataggio l’AI confronta subito l’offerta con il mercato." : "Enter the wine, vintage and offer price. When you save, AI compares the offer with the market right away.")

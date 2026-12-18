@@ -21,6 +21,7 @@ from sqlalchemy import and_, func, or_, select, tuple_
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentContext
+from app.core.regions import region_key
 from app.models import SharedWineIdentity, SharedWineOffer, Wine, WishlistItem
 from app.models.wine_catalog import WinePhotoLibraryEntry
 from app.services.shared_wine_data import identity_key, identity_parts, normalize_format
@@ -207,8 +208,8 @@ def cellar_snapshot(db: Session, household_id: uuid.UUID) -> CellarSnapshot:
     for identity_id, region, quantity in rows:
         if identity_id is not None:
             bottles[identity_id] = bottles.get(identity_id, 0) + int(quantity or 0)
-        if region:
-            regions.add(region.strip().casefold())
+        if region and region.strip():
+            regions.add(region_key(region))
     return CellarSnapshot(bottles, regions)
 
 
@@ -226,7 +227,7 @@ def cellar_signal(
         points = 7.0
         reasons.append(Reason("already_owned", value=str(owned)))
     region = item.region.strip()
-    if region and region.casefold() not in cellar.regions:
+    if region and region_key(region) not in cellar.regions:
         points += 10
         reasons.append(Reason("new_region", value=region))
     return points, reasons

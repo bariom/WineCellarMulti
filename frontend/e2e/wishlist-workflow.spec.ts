@@ -86,6 +86,8 @@ test("evaluating an offer files it in the Offerte da valutare list and starts th
   await overview.getByRole("button", { name: /Valuta un’offerta/ }).click();
   const form = page.locator(".wishlist-editor-form");
   await expect(form.getByText(/Al salvataggio l’AI confronta subito l’offerta/)).toBeVisible();
+  await expect(form.getByRole("heading", { name: "Valuta un’offerta" })).toBeVisible();
+  await expect(form).toHaveClass(/is-new-entry/);
   await expect(overview.getByLabel("I vini nella lista")).toHaveValue("list-2");
   await form.getByRole("button", { name: "Annulla", exact: true }).click();
   // The second time the existing list is reused, not created again.
@@ -100,6 +102,13 @@ test("evaluating an offer files it in the Offerte da valutare list and starts th
   const writes = await page.evaluate(() => JSON.parse(sessionStorage.getItem("wishlist-writes") || "[]"));
   expect(writes[0].body.name).toBe("Offerte da valutare");
   expect(writes[1].body.wishlist_list_id).toBe("list-2");
+});
+
+test("on a wide screen the offer form takes the cursor so it is clear where to type", async ({ page }, testInfo) => {
+  await openWishlist(page, 1440);
+  await page.getByRole("region", { name: "La tua wishlist" }).getByRole("button", { name: /Valuta un’offerta/ }).click();
+  await expect(page.locator(".wishlist-editor-form").getByLabel("Nome", { exact: true })).toBeFocused();
+  await page.screenshot({ path: testInfo.outputPath("wishlist-offer-form-1440.png") });
 });
 
 test("wishlist explains the empty state and read-only access in English", async ({ page }) => {

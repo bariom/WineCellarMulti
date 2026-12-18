@@ -104,7 +104,8 @@ test("market value shows the change since the previous valuation", async ({ page
     await import('/src/styles.css');
     const wine = {...${JSON.stringify(wine)}, ai_value_market_country: 'CH', value_history: ${JSON.stringify(history)}};
     const context = {kind: 'wine', wine, entry: {model: 'gpt-6-luna', estimated_cost_usd: '0.0112', sources: [
-      {kind: 'market_source', merchant: 'Negozio locale', country: 'Switzerland', price: 48, currency: 'CHF', url: 'https://example.com/local'}
+      {kind: 'market_source', merchant: 'Negozio locale', country: 'Switzerland', price: 48, currency: 'CHF', url: 'https://example.com/local'},
+      {kind: 'market_note', text: 'Prezzi svizzeri da CHF 46 a CHF 50.'}
     ]}};
     ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(MarketValueModal, {context, locale: 'it', t: key => translations.it[key] || key, onClose: () => {}}));
     </script></body></html>` }));
@@ -119,6 +120,9 @@ test("market value shows the change since the previous valuation", async ({ page
   await expect(deltas.nth(1)).toContainText(/sulla valutazione del 01[./]10[./]2026/);
   await expect(deltas.nth(1)).toContainText("50.00");
   await expect(deltas.nth(1)).toHaveClass(/negative/);
+  // The note sums up the sources, so it comes before them.
+  const note = (await page.locator(".market-note-block").filter({ hasText: "CHF 46 a CHF 50" }).boundingBox())!;
+  expect(note.y).toBeLessThan((await page.locator(".market-sources-section").boundingBox())!.y);
   for (const width of [360, 390, 430, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     const panel = (await page.locator(".market-summary-panel").boundingBox())!;

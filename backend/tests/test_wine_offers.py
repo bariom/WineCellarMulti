@@ -122,6 +122,19 @@ def test_an_offer_under_the_maximum_price_for_a_new_region_is_an_opportunity():
     assert codes["new_region"]["value"] == "Piemonte"
 
 
+def test_a_region_written_in_another_language_is_not_new():
+    client, _ = _user("first@example.com", target_price=60, region="Tuscany")
+    chianti = {"name": "Chianti", "producer": "Test", "vintage": "2020", "quantity": 3}
+    assert client.post("/api/v1/wines", json={**chianti, "region": "Toscana"}).status_code == 201
+    list_id = client.get("/api/v1/wishlist").json()[0]["wishlist_list_id"]
+
+    other, other_item = _user("second@example.com", target_price=60)
+    assert _offer(other, other_item, price=48).status_code == 201
+
+    [opportunity] = client.get(f"/api/v1/wishlist/opportunities?wishlist_list_id={list_id}").json()
+    assert "new_region" not in {reason["code"] for reason in opportunity["reasons"]}
+
+
 def test_a_price_over_the_maximum_is_not_an_opportunity():
     client, item_id = _user("first@example.com", target_price=40)
     assert _offer(client, item_id, price=55).status_code == 201

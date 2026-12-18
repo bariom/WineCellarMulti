@@ -17,6 +17,13 @@
 .wishlist-list-options dd { margin: 4px 0 0; font-weight: 700; overflow-wrap: anywhere; }
 .wishlist-next-step, .wishlist-start-hint { font-size: var(--text-sm); }
 .wishlist-editor-help { color: var(--text-muted); line-height: 1.5; margin: 0; }
+/* A new entry opens beside the list: a gold edge and a brief glow show where to type. */
+.wishlist-editor-form.is-new-entry { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: -2px; animation: wishlist-entry-glow 1.6s ease-out 2; }
+@keyframes wishlist-entry-glow {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+  100% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .wishlist-editor-form.is-new-entry { animation: none; } }
 @media (max-width: 620px) { .wishlist-overview { padding: 14px; gap: 14px; } .wishlist-start-actions > button { padding: 12px; gap: 10px; } }
 .wine-list .wishlist-row { grid-template-columns: minmax(0, 1fr) 200px; grid-template-rows: auto auto; }
 .wine-list .wishlist-row > .wishlist-price-block { grid-column: 2; grid-row: 1; width: 100%; min-width: 0; }
