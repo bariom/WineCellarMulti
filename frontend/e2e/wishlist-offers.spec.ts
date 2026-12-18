@@ -9,7 +9,7 @@ const base = {
 };
 // Alphabetically first, but without an offer: sorting by opportunity must move it down.
 const aglianico = { ...base, id: "wish-2", name: "Aglianico del Vulture", producer: "Elena Fucci", vintage: "2020", region: "Basilicata", target_price: "40", offer_price: null };
-const barolo = { ...base, id: "wish-1", name: "Barolo Cannubi", producer: "Brezza", vintage: "2019", region: "Piemonte", target_price: "70", offer_price: null };
+const barolo = { ...base, id: "wish-1", name: "Barolo Cannubi", producer: "Brezza", vintage: "2019", region: "Piemonte", target_price: "70", offer_price: null, ai_market_price: "72" };
 const nameless = { ...base, id: "wish-3", name: "Rosso della casa", producer: "", vintage: "", region: "", target_price: "15", offer_price: null };
 
 const opportunity = {
@@ -17,6 +17,7 @@ const opportunity = {
   offer_count: 2, score: 82, is_opportunity: true,
   reasons: [
     { code: "below_target", pct: 17, value: null },
+    { code: "below_market", pct: 19, value: null },
     { code: "taste_match", pct: 78, value: null },
     { code: "new_region", pct: null, value: "Piemonte" },
   ],
@@ -72,7 +73,7 @@ async function openWishlist(page: Page, width: number, height = 844, theme = "li
 const calls = (page: Page) => page.evaluate(() => JSON.parse(sessionStorage.getItem("offer-calls") || "[]"));
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
-for (const [width, theme] of [[360, "light"], [390, "dark"], [430, "light"]] as const) {
+for (const [width, theme] of [[360, "light"], [390, "dark"], [430, "light"], [1440, "dark"]] as const) {
   test(`a wishlist wine with a good shared offer is marked as an opportunity and explains why (${width}, ${theme})`, async ({ page }, testInfo) => {
     await openWishlist(page, width, 844, theme);
     const row = page.locator(".wishlist-row").filter({ hasText: "Barolo Cannubi" });
@@ -85,10 +86,20 @@ for (const [width, theme] of [[360, "light"], [390, "dark"], [430, "light"]] as 
     await row.screenshot({ path: testInfo.outputPath(`row-${width}.png`) });
 
     await row.getByRole("heading", { name: /Barolo Cannubi/ }).click();
-    const detail = page.getByRole("dialog", { name: "Barolo Cannubi" });
-    const card = detail.getByRole("region", { name: "Offerte" });
+    // Phones open the detail as a dialog; wide screens show it in the side panel.
+    const card = page.getByRole("region", { name: "Offerte" }).filter({ visible: true }).filter({ hasText: "Enoteca Centrale" });
     await expect(card.getByRole("heading", { name: "È un'occasione" })).toBeVisible();
     await expect(card).toContainText("17% sotto il tuo prezzo massimo");
+    await expect(card.locator(".offer-saving")).toHaveText("−19% sul mercato");
+    await expect(card.getByRole("img", { name: "Offerta CHF 58, Mercato CHF 72, Tuo massimo CHF 70" })).toBeVisible();
+    // The card must keep its full height inside the detail grid (it once collapsed to its border).
+    expect((await card.boundingBox())!.height).toBeGreaterThan(300);
+    const scale = (await card.locator(".offer-scale").boundingBox())!;
+    for (const mark of await card.locator(".offer-scale-mark").all()) {
+      const box = (await mark.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(scale.x - 1);
+      expect(box.x + box.width).toBeLessThanOrEqual(scale.x + scale.width + 1);
+    }
     await expect(card).toContainText("In linea con il tuo gusto (78%)");
     await expect(card).toContainText("Porta in cantina una regione che non hai: Piemonte");
     const items = card.locator(".wishlist-offers-list > li");
@@ -102,6 +113,7 @@ for (const [width, theme] of [[360, "light"], [390, "dark"], [430, "light"]] as 
     await card.scrollIntoViewIfNeeded();
     expect(await noOverflow(page)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`detail-${width}.png`) });
+    await card.screenshot({ path: testInfo.outputPath(`offer-card-${width}.png`) });
   });
 }
 

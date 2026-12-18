@@ -90,6 +90,35 @@ export function opportunityReasonText(reason: Reason, locale: Locale) {
 
 const positive = new Set(["below_target", "below_market", "taste_match", "new_region"]);
 
+/**
+ * Where the offer sits between the market estimate and the user's maximum: cheaper is
+ * further left. Markers only on the track; their prices are in the legend so labels never collide.
+ */
+function PriceScale({ price, market, target, currency, locale }: { price: number; market: number; target: number; currency: string; locale: Locale }) {
+  const it = locale === "it";
+  const points = [
+    { key: "offer", value: price, label: it ? "Offerta" : "Offer" },
+    ...(market > 0 ? [{ key: "market", value: market, label: it ? "Mercato" : "Market" }] : []),
+    ...(target > 0 ? [{ key: "target", value: target, label: it ? "Tuo massimo" : "Your maximum" }] : []),
+  ];
+  if (points.length < 2) return null;
+  const values = points.map((point) => point.value);
+  const low = Math.min(...values) * 0.85;
+  const high = Math.max(...values) * 1.1;
+  const at = (value: number) => `${((value - low) / (high - low)) * 100}%`;
+  return (
+    <div className="offer-scale" role="img" aria-label={points.map((point) => `${point.label} ${offerMoney(point.value, currency, locale)}`).join(", ")}>
+      <div className="offer-scale-track" aria-hidden="true">
+        {points.map((point) => <span key={point.key} className={`offer-scale-mark is-${point.key}`} style={{ left: at(point.value) }} />)}
+      </div>
+      <div className="offer-scale-ends" aria-hidden="true"><span>{it ? "Più conveniente" : "Better value"}</span><span>{it ? "Più caro" : "Pricier"}</span></div>
+      <ul className="offer-scale-legend" aria-hidden="true">
+        {points.map((point) => <li key={point.key} className={`is-${point.key}`}><i />{point.label}<b>{offerMoney(point.value, currency, locale)}</b></li>)}
+      </ul>
+    </div>
+  );
+}
+
 function isoInDays(days: number) {
   const date = new Date();
   date.setDate(date.getDate() + days);
@@ -216,23 +245,30 @@ export default function WishlistOffers({
   }
 
   const reasons = opportunity?.reasons.filter((reason) => opportunityReasonText(reason, locale)) || [];
+  const marketPct = opportunity?.reasons.find((reason) => reason.code === "below_market")?.pct ?? null;
+  // The scale compares like with like: a market estimate in another currency is left out.
+  const marketValue = opportunity && (item.ai_market_price_currency || item.currency) === opportunity.currency ? Number(item.ai_market_price) || 0 : 0;
   return (
     <section className={`wishlist-offers${opportunity?.is_opportunity ? " is-opportunity" : ""}`} aria-label={it ? "Offerte" : "Offers"}>
       <div className="wishlist-offers-head">
         <div>
-          <span className="wishlist-offers-eyebrow">{it ? "OFFERTE" : "OFFERS"}</span>
+          <span className="wishlist-offers-eyebrow">{opportunity ? (it ? "Analisi dell'offerta" : "Offer analysis") : (it ? "Offerte" : "Offers")}</span>
           <h3>
-            {opportunity?.is_opportunity ? (it ? "È un'occasione" : "It's an opportunity") : (it ? "Prezzi segnalati" : "Reported prices")}
+            {opportunity?.is_opportunity ? <span className="offer-seal" aria-hidden="true">★</span> : null}
+            {opportunity?.is_opportunity ? (it ? "È un'occasione" : "It's an opportunity") : opportunity ? (it ? "Da valutare" : "Worth a closer look") : (it ? "Prezzi segnalati" : "Reported prices")}
           </h3>
+          {opportunity?.merchant_name ? <span className="wishlist-offers-merchant">{opportunity.merchant_name}</span> : null}
         </div>
         {opportunity ? (
           <div className="wishlist-offers-best">
             <small>{it ? "Miglior prezzo" : "Best price"}</small>
             <strong>{offerMoney(opportunity.price, opportunity.currency, locale)}</strong>
-            {opportunity.merchant_name ? <span>{opportunity.merchant_name}</span> : null}
+            {marketPct ? <span className="offer-saving">−{marketPct}% {it ? "sul mercato" : "vs market"}</span> : null}
           </div>
         ) : null}
       </div>
+
+      {opportunity ? <PriceScale price={Number(opportunity.price)} market={marketValue} target={Number(item.target_price) || 0} currency={opportunity.currency} locale={locale} /> : null}
 
       {reasons.length ? (
         <ul className="wishlist-offers-reasons">
@@ -278,7 +314,7 @@ export default function WishlistOffers({
           ))}
         </ul>
       ) : identified ? (
-        <p className="wishlist-offers-empty">{it ? "Nessuna offerta in corso per questo vino. Se lo vedi in vendita, segnalalo: aiuti anche gli altri appassionati." : "No current offers for this wine. If you see it for sale, report it: it helps other enthusiasts too."}</p>
+        <p className="wishlist-offers-empty">{it ? "Vinaris non conosce offerte in corso per questo vino. Se lo vedi in vendita, segnalalo: aiuti anche gli altri appassionati." : "Vinaris knows of no current offers for this wine. If you see it for sale, report it: it helps other enthusiasts too."}</p>
       ) : (
         <p className="wishlist-offers-empty">{it ? "Aggiungi produttore e annata per vedere e segnalare le offerte su questo vino." : "Add the producer and vintage to see and report offers on this wine."}</p>
       )}
