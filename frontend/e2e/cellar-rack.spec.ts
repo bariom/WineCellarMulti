@@ -134,3 +134,29 @@ for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }
     await section.locator(".wine-storage-rack").screenshot({ path: testInfo.outputPath("highlight.png"), animations: "disabled" });
   });
 }
+
+test("moves a bottle to an empty slot by tapping it in the wine's rack", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const placed = { ...looseAllocation, id: "a-1-1-false", quantity: 1, slot_row: 1, slot_column: 1, slot_front: false };
+  await mockApi(page);
+  await mockStorage(page, [placed]);
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Cantina/ }).first().click();
+  await page.locator('[data-wine-row-id="wine-e2e-1"] article').click();
+  await page.locator(".wine-detail:visible summary", { hasText: "Giacenza e acquisti" }).first().click();
+  const rack = page.locator(".wine-storage-section:visible .wine-storage-rack").first();
+  const bottle = rack.getByRole("button", { name: "Fila 1 · posto 1 · Barolo 2019 · questo vino" });
+  await bottle.click();
+  await expect(bottle).toHaveAttribute("aria-pressed", "true");
+  await expect(rack.getByText("Tocca uno slot vuoto per spostarla.")).toBeVisible();
+  await expect(rack.locator(".cellar-rack-slot.is-target").first()).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await rack.screenshot({ path: testInfo.outputPath("picked.png"), animations: "disabled" });
+  // Tapping it again puts it back down.
+  await bottle.click();
+  await expect(bottle).toHaveAttribute("aria-pressed", "false");
+  await bottle.click();
+  await rack.getByRole("button", { name: "Fila 4 · posto 3 · libero" }).click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(window.sessionStorage.getItem("rack-relocation") || "{}"))).toMatchObject({ wine_id: "wine-e2e-1", source_allocation_id: "a-1-1-false", quantity: 1, location_id: "loc-1", slot_row: 4, slot_column: 3, slot_front: false });
+  await expect(rack.getByText("Tocca uno slot vuoto per spostarla.")).toHaveCount(0);
+});

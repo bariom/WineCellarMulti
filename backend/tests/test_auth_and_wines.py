@@ -223,6 +223,27 @@ def test_rack_slots_hold_one_bottle_each_including_front_row():
         (2, 2, True),
     }
     assert client.get("/api/v1/storage/locations").json()[0]["bottle_count"] == 3
+
+    # A placed bottle moves straight to another free slot; its old slot is freed.
+    back = next(s for s in slots if not s["slot_front"])
+    moved = client.post(
+        "/api/v1/storage/relocations",
+        json={
+            "wine_id": wine["id"],
+            "source_allocation_id": back["allocation_id"],
+            "quantity": 1,
+            "location_id": fridge_id,
+            "slot_row": 5,
+            "slot_column": 1,
+        },
+    )
+    assert moved.status_code == 200, moved.text
+    slots = client.get(f"/api/v1/storage/locations/{fridge_id}/slots").json()
+    assert {(s["slot_row"], s["slot_column"], s["slot_front"]) for s in slots} == {
+        (5, 1, False),
+        (2, 2, True),
+    }
+    assert client.get("/api/v1/storage/locations").json()[0]["bottle_count"] == 3
     shrink = client.patch(
         f"/api/v1/storage/locations/{fridge_id}", json={"rack_rows": 1, "rack_columns": 6}
     )

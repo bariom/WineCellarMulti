@@ -193,8 +193,8 @@ export function WineStorageSection({ wine, canWrite, locale, onChanged, focusReq
       }) : <li className="empty-state">{it ? "Nessuna bottiglia in giacenza." : "No bottles in stock."}</li>}
     </ul>
     {rackLocations.filter((location) => slottedLocationIds.includes(location.id) && location.rack_rows).map((location) => <div className="wine-storage-rack" key={location.id}>
-      <p className="consume-help">{it ? "Dove si trova nel rack" : "Where it sits in the rack"}</p>
-      <CellarRack location={location} locale={locale} highlightWineId={wine.id} refreshKey={allocations.map((item) => item.id).join(",")} />
+      <p className="consume-help">{it ? "Dove si trova nel rack" : "Where it sits in the rack"}{canWrite ? (it ? " · tocca una bottiglia e poi uno slot vuoto per spostarla." : " · tap a bottle, then an empty slot, to move it.") : ""}</p>
+      <CellarRack location={location} locale={locale} highlightWineId={wine.id} refreshKey={allocations.map((item) => item.id).join(",")} onMoved={canWrite ? async () => { await load(); await onChanged(); } : undefined} />
     </div>)}
   </details>;
 }
