@@ -28689,7 +28689,7 @@ body,
 .cellar-rack {
   --rack-wood: #6e4423; --rack-wood-light: #a8743f; --rack-brass: #c9a45c;
   position: relative; display: grid; gap: .45rem; padding: .7rem .7rem .6rem 1.7rem;
-  border-radius: 16px; max-width: 100%; overflow: hidden;
+  border-radius: 16px; max-width: 100%; overflow: clip;
   /* Cabinet: wood frame with grain, a brass inlay, a deep interior lit warm from the top. */
   border: 7px solid transparent;
   background:
@@ -28702,6 +28702,17 @@ body,
 .cellar-rack-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; margin: -.1rem 0 .15rem -1rem; color: var(--rack-brass); }
 .cellar-rack-head strong { font-family: var(--font-display, Georgia, serif); font-size: .95rem; font-weight: 500; letter-spacing: .04em; color: #f1dcae; }
 .cellar-rack-head small { font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; color: rgba(241, 220, 174, .7); white-space: nowrap; }
+.cellar-rack-head { min-height: 2.1rem; }
+/* Sticky under the app bar, so a bottle tapped low in a tall rack still shows its name. */
+.cellar-rack-head.is-inspecting {
+  position: sticky; z-index: 6; align-items: center; top: calc(env(safe-area-inset-top, 0px) + 90px);
+  margin-left: -1.4rem; margin-right: -.4rem; padding: .2rem .4rem; border-radius: 10px;
+  background: linear-gradient(180deg, #2a1a12, #1d130e); box-shadow: 0 6px 14px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(201, 164, 92, .35);
+}
+@media (min-width: 1100px) { .cellar-rack-head.is-inspecting { top: 84px; } }
+.cellar-rack-head-title { display: grid; min-width: 0; }
+.cellar-rack-head-title strong, .cellar-rack-head-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cellar-rack-head-title span { font-size: .7rem; color: rgba(241, 220, 174, .72); }
 .cellar-rack-row { position: relative; padding: .2rem 0 .45rem; }
 /* Shelf: a wooden slat with a lit front edge. */
 .cellar-rack-row::after {
@@ -28722,6 +28733,13 @@ body,
     radial-gradient(circle at 50% 50%, var(--foil-hi) 0 18%, var(--foil) 32% 44%, rgba(0, 0, 0, .55) 46%, var(--glass) 50% 72%, rgba(0, 0, 0, .8) 76%);
   box-shadow: 0 4px 7px rgba(0, 0, 0, .65), inset 0 0 0 1px rgba(255, 255, 255, .06);
   cursor: default; transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+/* Vintage stamped on the capsule: scales with the bottle, readable on any foil. */
+.cellar-rack-slot { container-type: inline-size; }
+.cellar-rack-vintage {
+  position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; pointer-events: none;
+  font-size: clamp(.5rem, 30cqi, .7rem); font-weight: 700; letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums;
+  color: #fff8e6; text-shadow: 0 0 2px rgba(0, 0, 0, .95), 0 1px 2px rgba(0, 0, 0, .9);
 }
 /* Sparkling: the muselet wire over the foil. */
 .cellar-rack-slot.is-sparkling::after { content: ""; position: absolute; inset: 24%; border-radius: 50%; background: conic-gradient(from 45deg, transparent 0 22%, rgba(60, 60, 60, .7) 22% 28%, transparent 28% 47%, rgba(60, 60, 60, .7) 47% 53%, transparent 53% 72%, rgba(60, 60, 60, .7) 72% 78%, transparent 78% 97%, rgba(60, 60, 60, .7) 97%); }

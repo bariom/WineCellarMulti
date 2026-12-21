@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { memberships, mockApi, session, wine } from "./fixtures/app";
 
 const fridge = { id: "loc-1", name: "Weinecke", description: "", is_default: true, sort_order: 0, bottle_count: 9, rack_rows: 6, rack_columns: 6, rack_front_slots: 2, bins: [] };
@@ -26,6 +26,12 @@ async function mockStorage(page: Page, allocations: unknown[] = [looseAllocation
   }, { fridge, slots, allocations });
 }
 
+// The rack head is not hidden under the sticky app bar: its centre hits the head itself.
+async function expectHeadVisible(head: Locator) {
+  const visible = await head.evaluate((element) => { const box = element.getBoundingClientRect(); const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); return box.top >= 0 && box.bottom <= window.innerHeight && Boolean(hit && element.contains(hit)); });
+  expect(visible).toBe(true);
+}
+
 async function expectNoHorizontalOverflow(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
@@ -44,8 +50,20 @@ for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }
     await expect(rack).toBeVisible();
     await expect(rack.locator(".cellar-rack-slot")).toHaveCount(6 * 6 + 6 * 2);
     await expect(rack.locator(".cellar-rack-slot.is-red")).toHaveCount(3);
+    await expect(rack.locator(".cellar-rack-vintage")).toHaveCount(slots.length);
+    await expect(rack.locator(".cellar-rack-vintage").first()).toHaveText("'19");
+    const vintageFits = await rack.locator(".cellar-rack-vintage").evaluateAll((marks) => marks.every((mark) => mark.scrollWidth <= mark.parentElement!.clientWidth));
+    expect(vintageFits).toBe(true);
+    const head = rack.locator(".cellar-rack-head");
+    await expect(head).toContainText("Weinecke");
     await rack.getByRole("button", { name: "Fila 6 · davanti 1 · Barolo 2019" }).click();
-    await expect(page.locator(".cellar-rack-caption")).toContainText("Barolo 2019");
+    await expect(head).toContainText("Barolo 2019");
+    await expect(head).toContainText("Rinaldi");
+    await expect(head).toContainText("Fila 6 · davanti 1");
+    await expectHeadVisible(head);
+    await rack.screenshot({ path: testInfo.outputPath("rack-inspected.png") });
+    await rack.getByRole("button", { name: "Fila 6 · davanti 1 · Barolo 2019" }).click();
+    await expect(head).toContainText("Weinecke");
     await expectNoHorizontalOverflow(page);
     await rack.screenshot({ path: testInfo.outputPath("rack.png") });
     await page.getByRole("button", { name: "Modifica rack" }).click();
@@ -150,6 +168,12 @@ test("moves a bottle to an empty slot by tapping it in the wine's rack", async (
   await expect(bottle).toHaveAttribute("aria-pressed", "true");
   await expect(rack.getByText("Tocca uno slot vuoto per spostarla.")).toBeVisible();
   await expect(rack.locator(".cellar-rack-slot.is-target").first()).toBeVisible();
+  // A bottle low in the rack shows its name in the head, which stays below the app bar.
+  await rack.getByRole("button", { name: "Fila 6 · davanti 1 · Barolo 2019 · questo vino" }).click();
+  await expect(rack.locator(".cellar-rack-head")).toContainText("Fila 6 · davanti 1");
+  await expectHeadVisible(rack.locator(".cellar-rack-head"));
+  await rack.screenshot({ path: testInfo.outputPath("picked-low.png"), animations: "disabled" });
+  await bottle.click();
   await expectNoHorizontalOverflow(page);
   await rack.screenshot({ path: testInfo.outputPath("picked.png"), animations: "disabled" });
   // Tapping it again puts it back down.

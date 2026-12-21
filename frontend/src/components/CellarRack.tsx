@@ -14,6 +14,12 @@ export function slotLabel(slot: RackSlotKey, locale: Locale) {
     : `${it ? "Fila" : "Row"} ${slot.row} · ${it ? "posto" : "slot"} ${slot.column}`;
 }
 
+/** "2016" → "'16"; vintages without a four-digit year (NV, empty) get no mark. */
+export function shortVintage(vintage: string | null | undefined) {
+  const match = /^\s*\d{2}(\d{2})\s*$/.exec(vintage || "");
+  return match ? `'${match[1]}` : "";
+}
+
 /** Draws a location's rack; with onSelect, free slots can be picked, otherwise placed bottles can be inspected. */
 export function CellarRack({ location, locale, onSelect, selected, refreshKey, onEmptySlot, highlightWineId, onMoved }: {
   location: CellarLocation; locale: Locale; refreshKey?: unknown;
@@ -71,24 +77,28 @@ export function CellarRack({ location, locale, onSelect, selected, refreshKey, o
       disabled={!interactive}
       onClick={() => {
         if (onSelect) onSelect(key);
-        else if (bottle) { setMoveError(""); setInspected(picked?.allocation_id === bottle.allocation_id ? null : bottle); }
+        else if (bottle) { setMoveError(""); setInspected(inspected?.allocation_id === bottle.allocation_id ? null : bottle); }
         else if (picked) void moveTo(picked, key);
         else { setInspected(null); onEmptySlot?.(key); }
       }}
-    />;
+    >{bottle && shortVintage(bottle.vintage) ? <span className="cellar-rack-vintage" aria-hidden="true">{shortVintage(bottle.vintage)}</span> : null}</button>;
   };
   return <div className="cellar-rack-wrap">
     <div className={`cellar-rack${highlightWineId ? " has-highlight" : ""}${picked ? " is-picking" : ""}`} style={{ "--rack-columns": columns } as CSSProperties}>
-      <div className="cellar-rack-head"><strong>{location.name}</strong><small>{slots.length} / {rows * (columns + front)} {it ? "posti" : "slots"}</small></div>
+      {/* The tapped bottle's name replaces the title, so it stays next to the rack on a phone. */}
+      <div className={`cellar-rack-head${inspected ? " is-inspecting" : ""}`} aria-live="polite">
+        {inspected ? <>
+          <span className="cellar-rack-head-title"><strong>{[inspected.wine_name, inspected.vintage].filter(Boolean).join(" ")}</strong>{inspected.producer ? <span>{inspected.producer}</span> : null}</span>
+          <small>{slotLabel({ row: inspected.slot_row, column: inspected.slot_column, front: inspected.slot_front }, locale)}</small>
+        </> : <><strong>{location.name}</strong><small>{slots.length} / {rows * (columns + front)} {it ? "posti" : "slots"}</small></>}
+      </div>
       {Array.from({ length: rows }, (_, index) => index + 1).map((row) => <div className={`cellar-rack-row${front ? " has-front" : ""}`} key={row}>
         <span className="cellar-rack-row-number" aria-hidden="true">{row}</span>
         <div className="cellar-rack-back">{Array.from({ length: columns }, (_, index) => renderSlot(row, index + 1, false))}</div>
         {front ? <div className="cellar-rack-front">{Array.from({ length: front }, (_, index) => renderSlot(row, index + 1, true))}</div> : null}
       </div>)}
     </div>
-    {inspected ? <p className="cellar-rack-caption" role="status"><strong>{[inspected.wine_name, inspected.vintage].filter(Boolean).join(" ")}</strong>{inspected.producer ? ` · ${inspected.producer}` : ""} · {slotLabel({ row: inspected.slot_row, column: inspected.slot_column, front: inspected.slot_front }, locale)}
-      {picked ? <>{" "}<span className="cellar-rack-move-hint">{moving ? (it ? "Sposto…" : "Moving…") : (it ? "Tocca uno slot vuoto per spostarla." : "Tap an empty slot to move it.")}</span>{" "}<button type="button" className="secondary compact" disabled={moving} onClick={() => setInspected(null)}>{it ? "Annulla" : "Cancel"}</button></> : null}
-    </p> : null}
+    {picked ? <p className="cellar-rack-caption"><span className="cellar-rack-move-hint">{moving ? (it ? "Sposto…" : "Moving…") : (it ? "Tocca uno slot vuoto per spostarla." : "Tap an empty slot to move it.")}</span>{" "}<button type="button" className="secondary compact" disabled={moving} onClick={() => setInspected(null)}>{it ? "Annulla" : "Cancel"}</button></p> : null}
     {moveError ? <p className="form-error" role="alert">{moveError}</p> : null}
     {front ? <p className="consume-help">{it ? "Le bottiglie davanti sono più grandi e coprono in parte quelle dietro." : "Front bottles are larger and partly cover the ones behind."}</p> : null}
     <ul className="cellar-rack-legend" aria-label={it ? "Legenda" : "Legend"}>
