@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import { api } from "../services/api";
-import { CellarRack, RackLayoutForm, slotLabel } from "./CellarRack";
+import { CellarRack, RackFiller, RackLayoutForm, slotLabel } from "./CellarRack";
 import type { RackSlotKey } from "./CellarRack";
 import type { CellarLocation, Locale, StorageAllocation, Wine, WineStrategyAllocation, WineStrategyPurpose } from "../types";
 
@@ -308,7 +308,7 @@ export function CellarStorageManager({ locale, canWrite, rackEnabled = false }: 
     <div className="storage-location-list">{locations.map((location) => <details key={location.id} open><summary><strong>{location.name}</strong><span>{location.bottle_count} {locale === "it" ? "bott." : "btl."}{location.is_default ? ` · ${locale === "it" ? "predefinita" : "default"}` : ""}</span></summary>
       <div className="storage-admin-actions">{canWrite ? <>{!location.is_default ? <button type="button" className="secondary compact" onClick={() => void makeDefault(location.id)}>{locale === "it" ? "Predefinita" : "Make default"}</button> : null}{rackEnabled || location.rack_rows ? <button type="button" className="secondary compact" aria-expanded={rackEditId === location.id} onClick={() => setRackEditId(rackEditId === location.id ? null : location.id)}>{location.rack_rows ? (locale === "it" ? "Modifica rack" : "Edit rack") : (locale === "it" ? "Disegna rack" : "Draw rack")}</button> : null}<button type="button" className="secondary compact" onClick={() => void rename("locations", location.id, location.name)}>{locale === "it" ? "Rinomina" : "Rename"}</button><button type="button" className="danger compact" disabled={location.bottle_count > 0} onClick={() => void remove("locations", location.id)}>{locale === "it" ? "Elimina" : "Delete"}</button></> : null}</div>
       {rackEditId === location.id ? <RackLayoutForm location={location} locale={locale} onCancel={() => setRackEditId(null)} onSave={(layout) => saveRack(location.id, layout)} /> : null}
-      {rackEnabled && location.rack_rows ? <CellarRack location={location} locale={locale} refreshKey={location.bottle_count} /> : null}
+      {rackEnabled && location.rack_rows ? <RackFiller location={location} locale={locale} canWrite={canWrite} onChanged={load} /> : null}
       {location.bins.map((bin) => <div className="tag-admin-row" key={bin.id}><span>{bin.name}</span><small>{bin.bottle_count} {locale === "it" ? "bott." : "btl."}</small>{canWrite ? <><button type="button" className="secondary compact" onClick={() => void rename("bins", bin.id, bin.name)}>{locale === "it" ? "Rinomina" : "Rename"}</button><button type="button" className="danger compact" disabled={bin.bottle_count > 0} onClick={() => void remove("bins", bin.id)}>{locale === "it" ? "Elimina" : "Delete"}</button></> : null}</div>)}
       {canWrite ? <div className="inline-row-form"><input value={binNames[location.id] || ""} maxLength={80} onChange={(event) => setBinNames((current) => ({ ...current, [location.id]: event.target.value }))} placeholder={locale === "it" ? "Es. Ripiano 03" : "E.g. Shelf 03"} /><button type="button" disabled={loading || !(binNames[location.id] || "").trim()} onClick={() => void createBin(location.id)}>{locale === "it" ? "Aggiungi posizione" : "Add bin"}</button></div> : null}</details>)}
       {!locations.length ? <p className="empty-state">{locale === "it" ? "Crea la prima location per iniziare a collocare le bottiglie." : "Create your first location to start placing bottles."}</p> : null}</div>

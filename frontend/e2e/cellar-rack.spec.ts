@@ -86,3 +86,27 @@ test("free tier sees no rack and no slot picker", async ({ page }) => {
   await expect(page.locator(".cellar-rack")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Disegna rack" })).toHaveCount(0);
 });
+
+for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }]) {
+  test(`fills an empty slot by picking a wine at ${viewport.width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize(viewport);
+    const stocked = { ...wine, storage_allocations: [{ id: "alloc-loose", wine_id: wine.id, location_id: null, location_name: "", bin_id: null, bin_name: "", quantity: 2 }] };
+    await mockApi(page, [], false, memberships, [stocked]);
+    await mockStorage(page);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Apri menu account", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Impostazioni" }).click();
+    await page.getByRole("tab", { name: "Collocazione", exact: true }).click();
+    await page.locator(".cellar-rack").getByRole("button", { name: "Fila 3 · posto 2 · libero" }).click();
+    const filler = page.getByRole("region", { name: "Scegli il vino per lo slot" });
+    await expect(filler).toContainText("Fila 3 · posto 2: quale vino?");
+    await filler.getByRole("searchbox", { name: "Cerca vino" }).fill(wine.name.slice(0, 4));
+    const choice = filler.getByRole("button", { name: new RegExp(wine.name) });
+    await expect(choice).toContainText("da collocare");
+    await expectNoHorizontalOverflow(page);
+    await page.locator(".storage-location-list").screenshot({ path: testInfo.outputPath("filler.png") });
+    await choice.click();
+    await expect.poll(() => page.evaluate(() => JSON.parse(window.sessionStorage.getItem("rack-relocation") || "{}"))).toMatchObject({ wine_id: wine.id, source_allocation_id: "alloc-loose", slot_row: 3, slot_column: 2, slot_front: false, quantity: 1, location_id: "loc-1" });
+    await expect(filler).toHaveCount(0);
+  });
+}

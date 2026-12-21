@@ -28733,3 +28733,10 @@ body,
 .cellar-rack-form label { display: grid; gap: .25rem; }
 .cellar-rack-form > p, .cellar-rack-form > .form-actions { grid-column: 1 / -1; }
 .storage-move-slot { min-width: 0; }
+.cellar-rack-filler { display: grid; gap: .55rem; padding: .75rem; border: 1px solid var(--accent); border-radius: var(--radius-card); min-width: 0; }
+.cellar-rack-filler input { width: 100%; min-width: 0; }
+.cellar-rack-filler-list { display: grid; gap: .4rem; max-height: 18rem; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.cellar-rack-filler-list button { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: .6rem; text-align: left; min-width: 0; }
+.cellar-rack-filler-list button > span { display: grid; min-width: 0; }
+.cellar-rack-filler-list button strong, .cellar-rack-filler-list button small { overflow-wrap: anywhere; }
+.cellar-rack-filler-list button > small { flex: 0 1 auto; text-align: right; opacity: .75; }
