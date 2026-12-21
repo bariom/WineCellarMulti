@@ -36,6 +36,8 @@ from app.db.session import get_db
 from app.models import (
     AiAuditLog,
     AppAiPricing,
+    CellarBin,
+    CellarLocation,
     CoOwnershipAgreement,
     DemoWineSelection,
     Household,
@@ -52,6 +54,7 @@ from app.models import (
     WineNewsSource,
     WinePhotoLibraryEntry,
     WineRecognitionLog,
+    WineStorageAllocation,
     WineTastingEntry,
     WineValueHistory,
     WishlistItem,
@@ -1236,6 +1239,11 @@ def publish_demo_cellar(
     household = ensure_demo_principals(db)
     old_demo_wines = list(db.scalars(select(Wine).where(Wine.household_id == household.id)))
     db.execute(delete(DemoWineSelection))
+    # Locations and racks are rebuilt from the source cellar on every publish, like the wines.
+    db.execute(delete(WineStorageAllocation).where(WineStorageAllocation.household_id == household.id))
+    demo_location_ids = select(CellarLocation.id).where(CellarLocation.household_id == household.id)
+    db.execute(delete(CellarBin).where(CellarBin.location_id.in_(demo_location_ids)))
+    db.execute(delete(CellarLocation).where(CellarLocation.household_id == household.id))
     for wine in old_demo_wines:
         for size in PHOTO_SIZES:
             wine_photo_path(wine, size).unlink(missing_ok=True)
@@ -1250,6 +1258,7 @@ def publish_demo_cellar(
     if demo_user is None:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Unable to prepare demo cellar")
 
+    demo_wine_ids: dict[UUID, UUID] = {}
     for source_id in requested_ids:
         source = source_by_id[source_id]
         demo_wine = Wine(
@@ -1308,6 +1317,7 @@ def publish_demo_cellar(
         db.flush()
         copy_wine_photo(source, demo_wine)
         db.add(DemoWineSelection(source_wine_id=source.id, demo_wine_id=demo_wine.id))
+        demo_wine_ids[source.id] = demo_wine.id
         histories = db.scalars(
             select(WineValueHistory).where(WineValueHistory.wine_id == source.id).order_by(WineValueHistory.recorded_at)
         )
@@ -1319,8 +1329,62 @@ def publish_demo_cellar(
                 source="demo",
                 recorded_at=history.recorded_at,
             ))
+    copy_demo_storage(db, context.household.id, household.id, demo_wine_ids)
     db.commit()
     return {"published_count": len(requested_ids), "selected_wine_ids": [str(value) for value in requested_ids]}
+
+
+def copy_demo_storage(db: Session, source_household_id: UUID, demo_household_id: UUID, demo_wine_ids: dict[UUID, UUID]) -> None:
+    """Recreate where the published wines sit, racks and slots included; only the published wines appear."""
+
+    allocations = list(db.scalars(
+        select(WineStorageAllocation).where(
+            WineStorageAllocation.household_id == source_household_id,
+            WineStorageAllocation.wine_id.in_(demo_wine_ids),
+        )
+    ))
+    location_ids = {allocation.location_id for allocation in allocations if allocation.location_id}
+    bin_ids = {allocation.bin_id for allocation in allocations if allocation.bin_id}
+    locations: dict[UUID, UUID] = {}
+    for source in db.scalars(select(CellarLocation).where(CellarLocation.id.in_(location_ids), CellarLocation.household_id == source_household_id)):
+        copy = CellarLocation(
+            household_id=demo_household_id,
+            name=source.name,
+            normalized_name=source.normalized_name,
+            description="",
+            is_default=source.is_default,
+            sort_order=source.sort_order,
+            rack_rows=source.rack_rows,
+            rack_columns=source.rack_columns,
+            rack_front_slots=source.rack_front_slots,
+        )
+        db.add(copy)
+        db.flush()
+        locations[source.id] = copy.id
+    bins: dict[UUID, UUID] = {}
+    for source in db.scalars(select(CellarBin).where(CellarBin.id.in_(bin_ids), CellarBin.location_id.in_(locations))):
+        copy = CellarBin(
+            location_id=locations[source.location_id],
+            name=source.name,
+            normalized_name=source.normalized_name,
+            description="",
+            sort_order=source.sort_order,
+        )
+        db.add(copy)
+        db.flush()
+        bins[source.id] = copy.id
+    for allocation in allocations:
+        db.add(WineStorageAllocation(
+            household_id=demo_household_id,
+            wine_id=demo_wine_ids[allocation.wine_id],
+            location_id=locations.get(allocation.location_id) if allocation.location_id else None,
+            bin_id=bins.get(allocation.bin_id) if allocation.bin_id else None,
+            quantity=allocation.quantity,
+            slot_row=allocation.slot_row,
+            slot_column=allocation.slot_column,
+            slot_front=allocation.slot_front,
+        ))
+    db.flush()
 
 
 @router.get("/photos/{wine_id}/{size}", response_class=FileResponse)

@@ -2300,6 +2300,64 @@ def test_wine_product_photo_upload_serves_two_private_sizes_and_deletes(tmp_path
         settings.wine_photo_storage_dir = previous_storage_dir
 
 
+def test_demo_publish_copies_the_published_wines_rack(tmp_path):
+    admin = TestClient(app)
+    assert register(admin).status_code == 201
+    fridge_id = admin.post(
+        "/api/v1/storage/locations",
+        json={"name": "Weinecke", "rack_rows": 4, "rack_columns": 6, "rack_front_slots": 2},
+    ).json()["id"]
+
+    def add_wine(name, column):
+        wine = admin.post(
+            "/api/v1/wines",
+            json={
+                "name": name,
+                "type": "Red",
+                "quantity": 2,
+                "status": "Delivered",
+                "storage_allocations": [{"location_id": fridge_id, "quantity": 2}],
+            },
+        ).json()
+        source = wine["storage_allocations"][0]["id"]
+        placed = admin.post(
+            "/api/v1/storage/relocations",
+            json={"wine_id": wine["id"], "source_allocation_id": source, "quantity": 1, "location_id": fridge_id, "slot_row": 2, "slot_column": column, "slot_front": True},
+        )
+        assert placed.status_code == 200, placed.text
+        return uuid.UUID(wine["id"])
+
+    shown, private = add_wine("Barolo", 2), add_wine("Secret", 1)
+    previous_storage_dir = settings.wine_photo_storage_dir
+    settings.wine_photo_storage_dir = str(tmp_path)
+    try:
+        with TestingSessionLocal() as db:
+            for wine_id in (shown, private):
+                wine = db.get(Wine, wine_id)
+                assert wine is not None
+                wine.photo_version = "demo-photo"
+                for size in wines_route.PHOTO_SIZES:
+                    path = wines_route.wine_photo_path(wine, size)
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(b"demo png")
+            db.commit()
+        for _ in range(2):  # republishing rebuilds the demo's locations instead of duplicating them
+            published = admin.put("/api/v1/admin/operations/demo-cellar", json={"wine_ids": [str(shown)]})
+            assert published.status_code == 200, published.text
+
+        visitor = TestClient(app)
+        assert visitor.post("/api/v1/auth/demo", params={"locale": "it"}).status_code == 200
+        locations = visitor.get("/api/v1/storage/locations").json()
+        assert [(item["name"], item["rack_rows"], item["rack_columns"], item["rack_front_slots"]) for item in locations] == [("Weinecke", 4, 6, 2)]
+        slots = visitor.get(f"/api/v1/storage/locations/{locations[0]['id']}/slots")
+        assert slots.status_code == 200
+        assert [(item["wine_name"], item["slot_row"], item["slot_column"], item["slot_front"]) for item in slots.json()] == [("Barolo", 2, 2, True)]
+        demo_wine = visitor.get("/api/v1/wines").json()[0]
+        assert sorted(item["quantity"] for item in demo_wine["storage_allocations"]) == [1, 1]
+    finally:
+        settings.wine_photo_storage_dir = previous_storage_dir
+
+
 def test_admin_publishes_sanitized_read_only_demo_cellar(tmp_path):
     admin = TestClient(app)
     assert register(admin).status_code == 201
