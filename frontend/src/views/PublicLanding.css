@@ -507,3 +507,24 @@
   .marketing-trust aside { padding: 20px 0 0; border-left: 0; border-top: 1px solid var(--mk-line); }
   .marketing-conversion .marketing-footer { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Plan comparison: every difference between Degustazione and Riserva. */
+.marketing-compare { border: 1px solid var(--mk-line); border-radius: var(--radius-card); background: #fffaf0; overflow: hidden; }
+.marketing-compare table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .88rem; line-height: 1.45; }
+.marketing-compare caption { padding: 20px 22px 12px; color: var(--mk-ink); font: 400 1.45rem/1.2 var(--font-display); text-align: left; }
+.marketing-compare th, .marketing-compare td { padding: 12px 16px; border-top: 1px solid var(--mk-line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.marketing-compare thead th { color: var(--mk-muted); font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.marketing-compare thead th:last-child { color: var(--mk-wine); }
+.marketing-compare .marketing-compare-feature { width: 44%; }
+.marketing-compare tbody th { color: var(--mk-ink); font-size: inherit; font-weight: 650; letter-spacing: normal; text-transform: none; }
+.marketing-compare td { color: var(--mk-muted); }
+.marketing-compare td.is-reserve { color: var(--mk-ink); background: rgba(173, 131, 57, .08); font-weight: 600; }
+.marketing-compare-yes { color: var(--mk-green); font-size: 1.05rem; font-weight: 800; }
+.marketing-compare-no { color: var(--mk-muted); opacity: .6; }
+@media (max-width: 560px) {
+  .marketing-compare table { font-size: .8rem; }
+  .marketing-compare caption { padding: 16px 14px 10px; font-size: 1.2rem; }
+  .marketing-compare th, .marketing-compare td { padding: 10px 8px; }
+  .marketing-compare .marketing-compare-feature { width: 40%; }
+  .marketing-compare thead th { font-size: .6rem; letter-spacing: .03em; overflow-wrap: normal; }
+}

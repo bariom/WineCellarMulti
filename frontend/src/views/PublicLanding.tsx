@@ -81,6 +81,10 @@ export default function PublicLanding({
         body: tier.body.replace(labelLimitPattern, String(freeTierLabelLimit)),
         altPrice: tier.altPrice.replace(labelLimitPattern, String(freeTierLabelLimit)),
       })),
+      compare: {
+        ...copy.closing.compare,
+        rows: copy.closing.compare.rows.map(([label, free, reserve]) => [label, typeof free === "string" ? free.replace(labelLimitPattern, String(freeTierLabelLimit)) : free, reserve] as typeof copy.closing.compare.rows[number]),
+      },
     },
   };
   const faqs = copy.conversion.faq.map((item) => ({ ...item, answer: item.answer.replace(labelLimitPattern, String(freeTierLabelLimit)) }));
@@ -207,6 +211,16 @@ export default function PublicLanding({
               <small className="marketing-plan-alt">{tier.altPrice}</small>
               <p>{tier.body}</p><small>{tier.note}</small>
             </article>)}
+          </div>
+          <div className="marketing-compare">
+            <table>
+              <caption>{dynamicCopy.closing.compare.title}</caption>
+              <thead><tr>{dynamicCopy.closing.compare.columns.map((column, index) => <th key={column} scope="col" className={index === 0 ? "marketing-compare-feature" : undefined}>{column}</th>)}</tr></thead>
+              <tbody>{dynamicCopy.closing.compare.rows.map(([label, ...cells]) => <tr key={label}>
+                <th scope="row">{label}</th>
+                {cells.map((cell, index) => <td key={index} className={index === 1 ? "is-reserve" : undefined}>{typeof cell === "string" ? cell : <span className={cell ? "marketing-compare-yes" : "marketing-compare-no"} role="img" aria-label={cell ? dynamicCopy.closing.compare.included : dynamicCopy.closing.compare.excluded}>{cell ? "✓" : "—"}</span>}</td>)}
+              </tr>)}</tbody>
+            </table>
           </div>
           <p className="marketing-plan-note">{copy.closing.aiNote} <a href={pricingHref}>{copy.conversion.pricingLink} →</a></p>
           <ul className="marketing-plan-safety">

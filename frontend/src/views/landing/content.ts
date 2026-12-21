@@ -117,6 +117,8 @@ export type LandingCopy = {
     demo: string;
     tiers: Array<{ label: string; name: string; price: string; period: string; altPrice: string; badge: string; body: string; note: string }>;
     aiNote: string;
+    /** Every difference between the plans; true/false render as included / not included. */
+    compare: { title: string; columns: [string, string, string]; included: string; excluded: string; rows: Array<[string, string | boolean, string | boolean]> };
   };
   footer: { statement: string; guides: string; blog: string; pricing: string; features: string; about: string; contact: string; privacy: string; cookies: string; terms: string; login: string };
   meta: { title: string; description: string };
@@ -339,6 +341,27 @@ export const landingCopy: Record<Locale, LandingCopy> = {
         { label: "Per collezionisti", name: "Riserva", price: "CHF 6", period: "/ mese", altPrice: "oppure CHF 60 / anno: risparmi il 17%", badge: "Consigliato", body: "Gestisci oltre 15 etichette attive e accedi alle funzioni Premium, inclusi i ricordi fotografici.", note: "Consulta le opzioni AI disponibili per il tuo account." },
       ],
       aiNote: "AI Pack è disponibile quando vuoi, anche con Degustazione.",
+      compare: {
+        title: "Tutte le differenze tra Degustazione e Riserva",
+        columns: ["Funzione", "Degustazione", "Riserva"],
+        included: "Incluso",
+        excluded: "Non incluso",
+        rows: [
+          ["Prezzo", "Gratis", "CHF 6 / mese o CHF 60 / anno"],
+          ["Etichette attive", "Fino a 15", "Senza limiti"],
+          ["Cantine", "Una", "Più cantine, anche condivise"],
+          ["Inventario, posizioni e finestre di beva", true, true],
+          ["Valore, wishlist, consegne e degustazioni", true, true],
+          ["Rack visivo del frigo, slot per slot", false, true],
+          ["Ricordi fotografici", false, true],
+          ["Assistente AI di cantina", false, true],
+          ["Scaffale AI in enoteca", false, true],
+          ["Ricerca vini con AI", "Con un AI Pack", "Inclusa"],
+          ["Import di fatture e scontrini", "Con un AI Pack", "Incluso"],
+          ["Chiave OpenAI personale", false, true],
+          ["AI Pack", "Disponibile", "Disponibile, a tariffa ridotta"],
+        ],
+      },
     },
     footer: { statement: "La cantina digitale per collezionisti di vino.", guides: "Guide", blog: "Blog", pricing: "Prezzi", features: "Funzioni", about: "Chi siamo", contact: "Contatti", privacy: "Privacy", cookies: "Cookie", terms: "Condizioni d’uso", login: "Accesso" },
     meta: { title: "Vinaris | Cantina digitale e sommelier AI per collezionisti", description: "Gestisci bottiglie, finestre di beva, valore, consegne, wishlist e memoria degustativa in una cantina privata e intelligente." },
@@ -559,6 +582,27 @@ export const landingCopy: Record<Locale, LandingCopy> = {
         { label: "For collectors", name: "Reserve", price: "CHF 6", period: "/ month", altPrice: "or CHF 60 / year: save 17%", badge: "Recommended", body: "Manage more than 15 active labels and access Premium features, including photo memories.", note: "See the AI options available for your account." },
       ],
       aiNote: "An AI Pack is available whenever you need it, including with Tasting.",
+      compare: {
+        title: "Every difference between Tasting and Reserve",
+        columns: ["Feature", "Tasting", "Reserve"],
+        included: "Included",
+        excluded: "Not included",
+        rows: [
+          ["Price", "Free", "CHF 6 / month or CHF 60 / year"],
+          ["Active labels", "Up to 15", "Unlimited"],
+          ["Cellars", "One", "Several, shared ones too"],
+          ["Inventory, locations and drinking windows", true, true],
+          ["Value, wishlist, deliveries and tastings", true, true],
+          ["Visual fridge rack, slot by slot", false, true],
+          ["Photo memories", false, true],
+          ["AI cellar assistant", false, true],
+          ["AI shelf scanner in the wine shop", false, true],
+          ["AI wine search", "With an AI Pack", "Included"],
+          ["Invoice and receipt import", "With an AI Pack", "Included"],
+          ["Personal OpenAI key", false, true],
+          ["AI Pack", "Available", "Available, at a reduced rate"],
+        ],
+      },
     },
     footer: { statement: "The digital wine cellar for collectors.", guides: "Guides", blog: "Blog", pricing: "Pricing", features: "Features", about: "About", contact: "Contact", privacy: "Privacy", cookies: "Cookies", terms: "Terms", login: "Log in" },
     meta: { title: "Vinaris | Digital wine cellar management and AI sommelier", description: "Vinaris is the private digital wine cellar for collectors: track bottles, drinking windows, value and an AI sommelier in your browser." },

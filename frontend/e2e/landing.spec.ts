@@ -176,8 +176,9 @@ for (const locale of ["it", "en"] as const) {
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
       // The landing now presents the essentials, the distinctive features and priced plans
-      // with their FAQ; keep it bounded. The pinned December date adds the Christmas gift band (~430px on phones).
-      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(viewport.width <= 430 ? 16300 : viewport.width <= 900 ? 13700 : 10500);
+      // with their FAQ; keep it bounded. The pinned December date adds the Christmas gift band (~430px on phones),
+      // the plan comparison table ~750px on phones, ~550px on tablets, ~700px on desktop.
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(viewport.width <= 430 ? 17300 : viewport.width <= 900 ? 14300 : 11100);
       if ([390, 1440].includes(viewport.width)) {
         await page.screenshot({ path: testInfo.outputPath(`landing-${locale}-${viewport.width}.png`) });
         await page.screenshot({ path: testInfo.outputPath(`full-landing-${locale}-${viewport.width}.png`), fullPage: true });
@@ -289,5 +290,24 @@ for (const [locale, width, height] of [["it", 390, 844], ["en", 1440, 900]] as c
     await hero.locator(".story-phone").click({ position: { x: 120, y: 60 } });
     await expect.poll(() => demoRequests).toBe(3);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  });
+}
+
+for (const locale of ["it", "en"] as const) {
+  test(`${locale}: the plan table lists every difference without overflowing`, async ({ page }, testInfo) => {
+    for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 430, height: 932 }, { width: 1440, height: 900 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto(`/?lang=${locale}`);
+      const table = page.getByRole("table", { name: locale === "it" ? "Tutte le differenze tra Degustazione e Riserva" : "Every difference between Tasting and Reserve" });
+      await table.scrollIntoViewIfNeeded();
+      await expect(table.getByRole("row")).toHaveCount(14);
+      // The free label limit comes from the public config, not the copy.
+      await expect(table.getByRole("row", { name: locale === "it" ? /Etichette attive/ : /Active labels/ })).toContainText(locale === "it" ? "Fino a 23" : "Up to 23");
+      await expect(table.getByRole("img", { name: locale === "it" ? "Non incluso" : "Not included" })).toHaveCount(5);
+      const box = await table.boundingBox();
+      expect(box && box.x >= 0 && box.x + box.width <= viewport.width).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      await table.screenshot({ path: testInfo.outputPath(`compare-${locale}-${viewport.width}.png`) });
+    }
   });
 }
