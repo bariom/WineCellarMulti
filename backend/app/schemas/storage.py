@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
@@ -119,6 +120,8 @@ class StorageRelocationCreate(BaseModel):
     slot_row: int | None = Field(default=None, ge=1, le=30)
     slot_column: int | None = Field(default=None, ge=1, le=30)
     slot_front: bool = False
+    # Several bottles: the first in the slot, the rest in the next free slots of its row or column.
+    slot_direction: Literal["row", "column"] | None = None
     note: str = Field(default="", max_length=1000)
 
     @model_validator(mode="after")
@@ -129,8 +132,10 @@ class StorageRelocationCreate(BaseModel):
             raise ValueError("A slot needs both row and column")
         if self.slot_row is not None and (self.location_id is None or self.bin_id is not None):
             raise ValueError("A slot belongs to a location, not to a bin")
-        if self.slot_row is not None and self.quantity != 1:
-            raise ValueError("A slot holds one bottle")
+        if self.slot_row is not None and self.quantity != 1 and self.slot_direction is None:
+            raise ValueError("A slot holds one bottle: choose a row or column for the others")
+        if self.slot_row is not None and self.quantity > 30:
+            raise ValueError("A row or column holds at most 30 bottles")
         return self
 
 

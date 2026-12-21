@@ -13255,7 +13255,7 @@ export function App() {
               ) : null}
 
               {settingsTab === "storage" ? (
-                <CellarStorageManager locale={locale} canWrite={canWriteWine} rackEnabled={Boolean(session && !session.is_free_tier)} />
+                <CellarStorageManager locale={locale} canWrite={canWriteWine} rackEnabled={Boolean(session && !session.is_free_tier)} onStockChanged={loadWines} />
               ) : null}
 
               {settingsTab === "tags" && canWriteWine ? (

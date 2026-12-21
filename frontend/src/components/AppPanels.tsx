@@ -19,6 +19,7 @@ import { api } from "../services/api";
 import { tasteTraitLabel } from "../domain/tasteStrength";
 import type { WineStockLot } from "../types";
 import { WineLocationPicker, WineStorageSection, WineStrategySection } from "./StoragePanels";
+import { slotLabel } from "./CellarRack";
 import LocalizedDateInput from "./LocalizedDateInput";
 import WishlistOffers from "./WishlistOffers";
 import { TastingMemoryPhoto, TastingMemoryPhotoInput } from "./TastingMemoryPhoto";
@@ -1360,7 +1361,7 @@ export function WineDetail({
   const commercialStatus = commercialStatuses.find((item) => item.value === wine.commercial_status) || commercialStatuses[0];
   const storageOptions = wine.storage_allocations || [];
   const storageOptionLabel = (allocation: (typeof storageOptions)[number]) => allocation.location_id
-    ? `${allocation.location_name}${allocation.bin_name ? ` · ${allocation.bin_name}` : ""} (${allocation.quantity})`
+    ? `${allocation.location_name}${allocation.bin_name ? ` · ${allocation.bin_name}` : ""}${allocation.slot_row && allocation.slot_column ? ` · ${slotLabel({ row: allocation.slot_row, column: allocation.slot_column, front: Boolean(allocation.slot_front) }, locale)}` : ""} (${allocation.quantity})`
     : `${locale === "it" ? "Da collocare" : "Unassigned"} (${allocation.quantity})`;
 
   useEffect(() => {

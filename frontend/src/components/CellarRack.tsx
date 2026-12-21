@@ -3,7 +3,13 @@ import type { CSSProperties } from "react";
 
 import { api } from "../services/api";
 import type { CellarLocation, Locale, RackSlot, StorageAllocation, Wine } from "../types";
+import { otherExitLabel } from "../domain/stockExits";
+import type { OtherExitType } from "../domain/stockExits";
 import { wineTone } from "./panelSupport";
+
+// Exits offered from the rack; a co-owner withdrawal needs the full form in the wine detail.
+const RACK_EXIT_TYPES: OtherExitType[] = ["complimentary", "breakage", "defective", "returned", "adjustment_out"];
+const DOUBLE_TAP_MS = 400;
 
 export type RackSlotKey = { row: number; column: number; front: boolean };
 
@@ -20,16 +26,30 @@ export function shortVintage(vintage: string | null | undefined) {
   return match ? `'${match[1]}` : "";
 }
 
+export type RackDirection = "row" | "column";
+
+/** Mirrors the API: the start slot, then the next free slots along its row or down its column. */
+export function planSlots(location: CellarLocation, slots: RackSlot[], start: RackSlotKey, count: number, direction: RackDirection): RackSlotKey[] {
+  const end = direction === "row" ? (start.front ? location.rack_front_slots || 0 : location.rack_columns || 0) : location.rack_rows || 0;
+  const from = direction === "row" ? start.column : start.row;
+  const line = Array.from({ length: Math.max(end - from + 1, 0) }, (_, index) => direction === "row"
+    ? { row: start.row, column: from + index, front: start.front }
+    : { row: from + index, column: start.column, front: start.front });
+  return line.filter((key) => !slots.some((item) => item.slot_row === key.row && item.slot_column === key.column && item.slot_front === key.front)).slice(0, count);
+}
+
 /** Draws a location's rack; with onSelect, free slots can be picked, otherwise placed bottles can be inspected. */
-export function CellarRack({ location, locale, onSelect, selected, refreshKey, onEmptySlot, highlightWineId, onMoved }: {
+export function CellarRack({ location, locale, onSelect, selected, refreshKey, onEmptySlot, highlightWineId, onMoved, fill }: {
   location: CellarLocation; locale: Locale; refreshKey?: unknown;
   onSelect?: (slot: RackSlotKey) => void; selected?: RackSlotKey | null;
   /** Inspect mode only: an empty slot becomes tappable, to fill it. */
   onEmptySlot?: (slot: RackSlotKey) => void;
   /** Lights this wine's bottles and dims the others. */
   highlightWineId?: string;
-  /** Inspect mode only: tap a bottle, then an empty slot, to move it there. Called after the move. */
+  /** Inspect mode only: tap a bottle, then an empty slot, to move it; double-tap it to take it out. Called after either. */
   onMoved?: () => Promise<void> | void;
+  /** Pick mode: several bottles from the selected slot, along its row or down its column; reports how many fit. */
+  fill?: { count: number; direction: RackDirection; onPlan: (fits: number) => void };
 }) {
   const it = locale === "it";
   const rows = location.rack_rows || 0;
@@ -40,11 +60,40 @@ export function CellarRack({ location, locale, onSelect, selected, refreshKey, o
   const [moving, setMoving] = useState(false);
   const [moveError, setMoveError] = useState("");
   const [version, setVersion] = useState(0);
+  const [exitFor, setExitFor] = useState<RackSlot | null>(null);
+  const [exitStep, setExitStep] = useState<"menu" | "other">("menu");
+  const [done, setDone] = useState("");
+  const lastTap = useRef<{ id: string; at: number } | null>(null);
   useEffect(() => {
     void api<RackSlot[]>(`/api/v1/storage/locations/${location.id}/slots`).then(setSlots).catch(() => setSlots([]));
   }, [location.id, refreshKey, version]);
   // With onMoved, the inspected bottle is also the one picked up to move.
-  const picked = onMoved && !onSelect ? inspected : null;
+  const picked = onMoved && !onSelect && !exitFor ? inspected : null;
+  function openExit(bottle: RackSlot) { setInspected(bottle); setExitFor(bottle); setExitStep("menu"); setMoveError(""); setDone(""); }
+  function closeExit() { setExitFor(null); setInspected(null); }
+  async function takeOut(kind: "drunk" | "unslot" | OtherExitType) {
+    if (!exitFor) return;
+    const bottle = exitFor;
+    const name = [bottle.wine_name, bottle.vintage].filter(Boolean).join(" ");
+    const today = new Date().toISOString().slice(0, 10);
+    setMoving(true); setMoveError("");
+    try {
+      if (kind === "drunk") {
+        await api(`/api/v1/wines/${bottle.wine_id}/consume`, { method: "POST", body: JSON.stringify({ quantity: 1, consumed_at: today, storage_allocation_id: bottle.allocation_id }) });
+        setDone(it ? `${name} registrata come bevuta: voto e note si aggiungono dal Diario.` : `${name} recorded as drunk: add the rating and notes from the Diary.`);
+      } else if (kind === "unslot") {
+        await api("/api/v1/storage/relocations", { method: "POST", body: JSON.stringify({ wine_id: bottle.wine_id, source_allocation_id: bottle.allocation_id, quantity: 1, location_id: location.id }) });
+        setDone(it ? `${name} tolta dal rack: resta in ${location.name}, senza slot.` : `${name} taken out of the rack: it stays in ${location.name}, without a slot.`);
+      } else {
+        await api("/api/v1/inventory/movements", { method: "POST", body: JSON.stringify({ wine_id: bottle.wine_id, movement_type: kind, quantity: 1, occurred_on: today, storage_allocation_id: bottle.allocation_id }) });
+        setDone(it ? `${name} registrata come «${otherExitLabel(kind, locale).toLowerCase()}».` : `${name} recorded as “${otherExitLabel(kind, locale).toLowerCase()}”.`);
+      }
+      closeExit(); setVersion((current) => current + 1);
+      await onMoved?.();
+    } catch (nextError) {
+      setMoveError(nextError instanceof Error ? nextError.message : (it ? "Non è stato possibile togliere la bottiglia." : "The bottle could not be taken out."));
+    } finally { setMoving(false); }
+  }
   async function moveTo(bottle: RackSlot, slot: RackSlotKey) {
     setMoving(true); setMoveError("");
     try {
@@ -55,12 +104,15 @@ export function CellarRack({ location, locale, onSelect, selected, refreshKey, o
       setMoveError(nextError instanceof Error ? nextError.message : (it ? "Spostamento non riuscito" : "Unable to move the bottle"));
     } finally { setMoving(false); }
   }
+  const plan = selected && fill && fill.count > 1 ? planSlots(location, slots, selected, fill.count, fill.direction) : selected ? [selected] : [];
+  const planKey = plan.map((key) => `${key.row}-${key.column}-${key.front}`).join(",");
+  useEffect(() => { fill?.onPlan(plan.length); }, [planKey]);
   if (!rows || !columns) return null;
   const at = (row: number, column: number, isFront: boolean) => slots.find((item) => item.slot_row === row && item.slot_column === column && item.slot_front === isFront);
   const renderSlot = (row: number, column: number, isFront: boolean) => {
     const bottle = at(row, column, isFront);
     const key = { row, column, front: isFront };
-    const isSelected = Boolean(selected && selected.row === row && selected.column === column && selected.front === isFront)
+    const isSelected = plan.some((item) => item.row === row && item.column === column && item.front === isFront)
       || Boolean(picked && bottle && picked.allocation_id === bottle.allocation_id);
     const isHighlighted = Boolean(highlightWineId && bottle?.wine_id === highlightWineId);
     const label = `${slotLabel(key, locale)}${bottle ? ` · ${[bottle.wine_name, bottle.vintage].filter(Boolean).join(" ")}` : ` · ${it ? "libero" : "free"}`}${isHighlighted ? ` · ${it ? "questo vino" : "this wine"}` : ""}`;
@@ -77,7 +129,14 @@ export function CellarRack({ location, locale, onSelect, selected, refreshKey, o
       disabled={!interactive}
       onClick={() => {
         if (onSelect) onSelect(key);
-        else if (bottle) { setMoveError(""); setInspected(inspected?.allocation_id === bottle.allocation_id ? null : bottle); }
+        else if (bottle) {
+          const now = Date.now();
+          const second = Boolean(onMoved && lastTap.current?.id === bottle.allocation_id && now - lastTap.current.at < DOUBLE_TAP_MS);
+          lastTap.current = second ? null : { id: bottle.allocation_id, at: now };
+          if (second) { openExit(bottle); return; }
+          setMoveError(""); setDone(""); setExitFor(null);
+          setInspected(inspected?.allocation_id === bottle.allocation_id ? null : bottle);
+        }
         else if (picked) void moveTo(picked, key);
         else { setInspected(null); onEmptySlot?.(key); }
       }}
@@ -86,10 +145,18 @@ export function CellarRack({ location, locale, onSelect, selected, refreshKey, o
   return <div className="cellar-rack-wrap">
     <div className={`cellar-rack${highlightWineId ? " has-highlight" : ""}${picked ? " is-picking" : ""}`} style={{ "--rack-columns": columns } as CSSProperties}>
       {/* The tapped bottle's name replaces the title, so it stays next to the rack on a phone. */}
-      <div className={`cellar-rack-head${inspected ? " is-inspecting" : ""}`} aria-live="polite">
+      <div className={`cellar-rack-head${inspected ? " is-inspecting" : ""}${exitFor ? " is-exiting" : ""}`} aria-live="polite">
         {inspected ? <>
           <span className="cellar-rack-head-title"><strong>{[inspected.wine_name, inspected.vintage].filter(Boolean).join(" ")}</strong>{inspected.producer ? <span>{inspected.producer}</span> : null}</span>
           <small>{slotLabel({ row: inspected.slot_row, column: inspected.slot_column, front: inspected.slot_front }, locale)}</small>
+          {exitFor ? <div className="cellar-rack-exit" role="group" aria-label={it ? "Cosa è successo a questa bottiglia" : "What happened to this bottle"}>
+            {exitStep === "menu" ? <>
+              <button type="button" disabled={moving} onClick={() => void takeOut("drunk")}>{it ? "Bevuta" : "Drunk"}</button>
+              <button type="button" className="secondary" disabled={moving} onClick={() => setExitStep("other")}>{it ? "Altra uscita" : "Other exit"}</button>
+              <button type="button" className="secondary" disabled={moving} onClick={() => void takeOut("unslot")}>{it ? "Togli solo dal rack" : "Only out of the rack"}</button>
+            </> : RACK_EXIT_TYPES.map((type) => <button key={type} type="button" className="secondary" disabled={moving} onClick={() => void takeOut(type)}>{otherExitLabel(type, locale)}</button>)}
+            <button type="button" className="secondary" disabled={moving} onClick={() => exitStep === "other" ? setExitStep("menu") : closeExit()}>{exitStep === "other" ? (it ? "Indietro" : "Back") : (it ? "Annulla" : "Cancel")}</button>
+          </div> : null}
         </> : <><strong>{location.name}</strong><small>{slots.length} / {rows * (columns + front)} {it ? "posti" : "slots"}</small></>}
       </div>
       {Array.from({ length: rows }, (_, index) => index + 1).map((row) => <div className={`cellar-rack-row${front ? " has-front" : ""}`} key={row}>
@@ -98,7 +165,8 @@ export function CellarRack({ location, locale, onSelect, selected, refreshKey, o
         {front ? <div className="cellar-rack-front">{Array.from({ length: front }, (_, index) => renderSlot(row, index + 1, true))}</div> : null}
       </div>)}
     </div>
-    {picked ? <p className="cellar-rack-caption"><span className="cellar-rack-move-hint">{moving ? (it ? "Sposto…" : "Moving…") : (it ? "Tocca uno slot vuoto per spostarla." : "Tap an empty slot to move it.")}</span>{" "}<button type="button" className="secondary compact" disabled={moving} onClick={() => setInspected(null)}>{it ? "Annulla" : "Cancel"}</button></p> : null}
+    {picked ? <p className="cellar-rack-caption"><span className="cellar-rack-move-hint">{moving ? (it ? "Sposto…" : "Moving…") : (it ? "Tocca uno slot vuoto per spostarla." : "Tap an empty slot to move it.")}</span>{" "}<button type="button" className="secondary compact" disabled={moving} onClick={() => openExit(picked)}>{it ? "Togli…" : "Take out…"}</button>{" "}<button type="button" className="secondary compact" disabled={moving} onClick={() => setInspected(null)}>{it ? "Annulla" : "Cancel"}</button></p> : null}
+    {done ? <p className="cellar-rack-caption" role="status">{done}</p> : null}
     {moveError ? <p className="form-error" role="alert">{moveError}</p> : null}
     {front ? <p className="consume-help">{it ? "Le bottiglie davanti sono più grandi e coprono in parte quelle dietro." : "Front bottles are larger and partly cover the ones behind."}</p> : null}
     <ul className="cellar-rack-legend" aria-label={it ? "Legenda" : "Legend"}>
@@ -175,7 +243,7 @@ export function RackFiller({ location, locale, canWrite, onChanged }: {
   const fromLabel = (source: StorageAllocation) => !source.location_id ? (it ? "da collocare" : "unassigned") : source.location_id === location.id ? (it ? "già qui, senza slot" : "already here, no slot") : `${it ? "da" : "from"} ${[source.location_name, source.bin_name].filter(Boolean).join(" · ")}`;
   return <>
     <CellarRack location={location} locale={locale} refreshKey={`${location.bottle_count}-${version}`} selected={slot} onEmptySlot={canWrite ? open : undefined} onMoved={canWrite ? onChanged : undefined} />
-    {canWrite && !slot ? <p className="consume-help">{it ? "Tocca uno slot vuoto per metterci una bottiglia, o una bottiglia per spostarla." : "Tap an empty slot to put a bottle in it, or a bottle to move it."}</p> : null}
+    {canWrite && !slot ? <p className="consume-help">{it ? "Tocca uno slot vuoto per metterci una bottiglia, o una bottiglia per spostarla; toccala due volte per toglierla." : "Tap an empty slot to put a bottle in it, or a bottle to move it; double-tap it to take it out."}</p> : null}
     {slot ? <section ref={fillerRef} className="cellar-rack-filler" aria-label={it ? "Scegli il vino per lo slot" : "Choose the wine for the slot"}>
       <strong>{slotLabel(slot, locale)}: {it ? "quale vino?" : "which wine?"}</strong>
       <input type="search" value={query} placeholder={it ? "Cerca per nome, produttore o annata" : "Search by name, producer or vintage"} aria-label={it ? "Cerca vino" : "Search wine"} onChange={(event) => setQuery(event.target.value)} />

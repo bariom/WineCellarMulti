@@ -65,6 +65,37 @@ def validate_slot(db: Session, location: CellarLocation | None, slot: Slot) -> N
         raise HTTPException(status_code=409, detail="This slot is already taken")
 
 
+def planned_slots(
+    db: Session, location: CellarLocation | None, start: Slot, quantity: int, direction: str
+) -> list[Slot]:
+    """The start slot, then the next free slots along its row or down its column."""
+    validate_slot(db, location, start)
+    assert location is not None and location.rack_rows
+    row, column, front = start
+    taken = {
+        (item.slot_row, item.slot_column)
+        for item in db.scalars(
+            select(WineStorageAllocation).where(
+                WineStorageAllocation.location_id == location.id,
+                WineStorageAllocation.slot_row.is_not(None),
+                WineStorageAllocation.slot_front == front,
+            )
+        )
+    }
+    if direction == "row":
+        width = location.rack_front_slots if front else (location.rack_columns or 0)
+        line = [(row, next_column) for next_column in range(column, width + 1)]
+    else:
+        line = [(next_row, column) for next_row in range(row, location.rack_rows + 1)]
+    free = [(r, c, front) for r, c in line if (r, c) not in taken][:quantity]
+    if len(free) < quantity:
+        where = "row" if direction == "row" else "column"
+        raise HTTPException(
+            status_code=409, detail=f"Only {len(free)} free slots from here along this {where}"
+        )
+    return free
+
+
 def _matching_allocation(
     db: Session,
     wine_id: uuid.UUID,
@@ -243,8 +274,9 @@ def relocate_storage(
     user_id: uuid.UUID | None,
     note: str = "",
     slot: Slot | None = None,
+    slot_direction: str | None = None,
 ) -> None:
-    validate_storage_destination(db, wine.household_id, location_id, bin_id)
+    location, _ = validate_storage_destination(db, wine.household_id, location_id, bin_id)
     source = db.scalar(
         select(WineStorageAllocation)
         .where(
@@ -265,8 +297,17 @@ def relocate_storage(
     if quantity > source.quantity:
         raise HTTPException(status_code=409, detail="Not enough bottles in the source position")
     from_location_id, from_bin_id = source.location_id, source.bin_id
+    slots = (
+        planned_slots(db, location, slot, quantity, slot_direction or "row")
+        if slot is not None and quantity > 1
+        else None
+    )
     remove_from_storage(db, wine, quantity, allocation_id=source.id)
-    add_to_storage(db, wine, quantity, location_id=location_id, bin_id=bin_id, slot=slot)
+    if slots:
+        for next_slot in slots:
+            add_to_storage(db, wine, 1, location_id=location_id, slot=next_slot)
+    else:
+        add_to_storage(db, wine, quantity, location_id=location_id, bin_id=bin_id, slot=slot)
     db.add(
         WineStorageMovement(
             household_id=wine.household_id,

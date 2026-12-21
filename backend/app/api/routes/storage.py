@@ -429,6 +429,7 @@ def relocate(
         slot=(payload.slot_row, payload.slot_column, payload.slot_front)
         if payload.slot_row is not None and payload.slot_column is not None
         else None,
+        slot_direction=payload.slot_direction,
     )
     db.commit()
     return allocation_responses_by_wine(db, [wine.id]).get(wine.id, [])

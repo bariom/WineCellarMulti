@@ -21,6 +21,14 @@ async function mockStorage(page: Page, allocations: unknown[] = [looseAllocation
         window.sessionStorage.setItem("rack-relocation", String(init?.body || ""));
         return json([]);
       }
+      if (url.pathname === "/api/v1/inventory/movements" && init?.method === "POST") {
+        window.sessionStorage.setItem("rack-exit", String(init?.body || ""));
+        return json([]);
+      }
+      if (/^\/api\/v1\/wines\/[^/]+\/consume$/.test(url.pathname)) {
+        window.sessionStorage.setItem("rack-consume", `${url.pathname} ${String(init?.body || "")}`);
+        return json({});
+      }
       return previous(input, init);
     };
   }, { fridge, slots, allocations });
@@ -87,11 +95,97 @@ test("picks a free slot when moving a bottle", async ({ page }, testInfo) => {
   await expect(picker).toBeVisible();
   await expect(picker.getByRole("button", { name: "Fila 6 · davanti 1 · Barolo 2019" })).toBeDisabled();
   await picker.getByRole("button", { name: "Fila 3 · posto 2 · libero" }).click();
-  await expect(section.locator(".storage-move-count")).toHaveCount(0);
+  await expect(section.locator(".storage-move-direction")).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
   await section.screenshot({ path: testInfo.outputPath("move.png") });
   await section.getByRole("button", { name: /Sposta 1 bottiglia in Weinecke · Fila 3 · posto 2/ }).click();
   await expect.poll(() => page.evaluate(() => JSON.parse(window.sessionStorage.getItem("rack-relocation") || "{}"))).toMatchObject({ slot_row: 3, slot_column: 2, slot_front: false, quantity: 1, location_id: "loc-1" });
+});
+
+test("places several bottles from a slot along the row or down the column", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page);
+  await mockStorage(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Cantina/ }).first().click();
+  await page.locator('[data-wine-row-id="wine-e2e-1"] article').click();
+  await page.locator(".wine-detail:visible summary", { hasText: "Giacenza e acquisti" }).first().click();
+  const section = page.locator(".wine-storage-section:visible").first();
+  await section.getByRole("button", { name: "Sposta" }).click();
+  await section.getByRole("button", { name: "Una in più" }).click();
+  await section.getByRole("button", { name: "Una in più" }).click();
+  await section.getByPlaceholder("Cerca o scrivi una location").fill("Weinecke");
+  const picker = section.locator(".storage-move-slot");
+  // Row 5 from slot 1: across the row there is room for 3.
+  await picker.getByRole("button", { name: "Fila 5 · posto 1 · libero" }).click();
+  await expect(picker.getByRole("radio", { name: "In orizzontale" })).toBeChecked();
+  await expect(picker.locator(".cellar-rack-slot.is-selected")).toHaveCount(3);
+  // Down column 1 only rows 5 and 6 are left: refused, nothing is sent.
+  await picker.getByRole("radio", { name: "In verticale" }).check();
+  await expect(picker.locator(".cellar-rack-slot.is-selected")).toHaveCount(2);
+  await expect(picker.getByRole("alert")).toContainText("ci sono solo 2 posti liberi nella colonna");
+  const submit = section.getByRole("button", { name: /^Sposta 3 bottiglie/ });
+  await expect(submit).toBeDisabled();
+  await expectNoHorizontalOverflow(page);
+  await section.screenshot({ path: testInfo.outputPath("short.png") });
+  // Column 3 from row 1 skips nothing and fits.
+  await picker.getByRole("button", { name: "Fila 1 · posto 3 · libero" }).click();
+  await expect(picker.getByRole("alert")).toHaveCount(0);
+  await expect(picker.locator(".cellar-rack-slot.is-selected")).toHaveCount(3);
+  await section.screenshot({ path: testInfo.outputPath("column.png") });
+  await expect(submit).toHaveText(/Sposta 3 bottiglie in Weinecke · da Fila 1 · posto 3/);
+  await submit.click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(window.sessionStorage.getItem("rack-relocation") || "{}"))).toMatchObject({ quantity: 3, slot_row: 1, slot_column: 3, slot_front: false, slot_direction: "column" });
+});
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test("double-tapping a bottle takes it out of the rack as drunk, another exit or just unslotted", async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockApi(page);
+    await mockStorage(page);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Apri menu account", exact: true }).tap();
+    await page.getByRole("menuitem", { name: "Impostazioni" }).tap();
+    await page.getByRole("tab", { name: "Collocazione", exact: true }).tap();
+    const rack = page.locator(".cellar-rack");
+    const head = rack.locator(".cellar-rack-head");
+    const stored = (key: string) => page.evaluate((name) => window.sessionStorage.getItem(name) || "", key);
+    const doubleTap = async (name: string) => { const bottle = rack.getByRole("button", { name }); await bottle.tap(); await bottle.tap(); };
+
+    await doubleTap("Fila 2 · posto 1 · Barolo 2019");
+    const menu = head.getByRole("group", { name: "Cosa è successo a questa bottiglia" });
+    await expect(menu).toBeVisible();
+    await expect(head).toContainText("Fila 2 · posto 1");
+    await expectHeadVisible(head);
+    await expectNoHorizontalOverflow(page);
+    await rack.screenshot({ path: testInfo.outputPath("exit-menu.png") });
+    await menu.getByRole("button", { name: "Altra uscita" }).tap();
+    await rack.screenshot({ path: testInfo.outputPath("exit-other.png") });
+    await expect(menu.getByRole("button", { name: "Ritirata dal comproprietario" })).toHaveCount(0);
+    await menu.getByRole("button", { name: "Rotta" }).tap();
+    await expect.poll(async () => JSON.parse(await stored("rack-exit") || "{}")).toMatchObject({ wine_id: "wine-other", movement_type: "breakage", quantity: 1, storage_allocation_id: "a-2-1-false" });
+    await expect(page.getByRole("status").filter({ hasText: "registrata come «rotta»" })).toBeVisible();
+    await expect(menu).toHaveCount(0);
+
+    await doubleTap("Fila 1 · posto 1 · Barolo 2019");
+    await head.getByRole("button", { name: "Togli solo dal rack" }).tap();
+    const unslotted = JSON.parse(await stored("rack-relocation"));
+    expect(unslotted).toMatchObject({ wine_id: "wine-e2e-1", source_allocation_id: "a-1-1-false", quantity: 1, location_id: "loc-1" });
+    expect(unslotted.slot_row).toBeUndefined();
+    await expect(page.getByRole("status").filter({ hasText: "resta in Weinecke, senza slot" })).toBeVisible();
+
+    // A single tap offers the same menu, for those who do not know the gesture.
+    await rack.getByRole("button", { name: "Fila 1 · posto 2 · Barolo 2019" }).tap();
+    await page.waitForTimeout(450);
+    await expect(menu).toHaveCount(0);
+    await page.getByRole("button", { name: "Togli…" }).tap();
+    await head.getByRole("button", { name: "Bevuta" }).tap();
+    await expect.poll(() => stored("rack-consume")).toContain("/api/v1/wines/wine-e2e-1/consume");
+    expect(JSON.parse((await stored("rack-consume")).split(" ").slice(1).join(" "))).toMatchObject({ quantity: 1, storage_allocation_id: "a-1-2-false" });
+    await expect(page.getByRole("status").filter({ hasText: "registrata come bevuta" })).toBeVisible();
+  });
 });
 
 test("free tier sees no rack and no slot picker", async ({ page }) => {
@@ -179,6 +273,8 @@ test("moves a bottle to an empty slot by tapping it in the wine's rack", async (
   // Tapping it again puts it back down.
   await bottle.click();
   await expect(bottle).toHaveAttribute("aria-pressed", "false");
+  // Two quick taps open the take-out menu: pick it up again after a pause.
+  await page.waitForTimeout(450);
   await bottle.click();
   await rack.getByRole("button", { name: "Fila 4 · posto 3 · libero" }).click();
   await expect.poll(() => page.evaluate(() => JSON.parse(window.sessionStorage.getItem("rack-relocation") || "{}"))).toMatchObject({ wine_id: "wine-e2e-1", source_allocation_id: "a-1-1-false", quantity: 1, location_id: "loc-1", slot_row: 4, slot_column: 3, slot_front: false });

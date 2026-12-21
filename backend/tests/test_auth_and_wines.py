@@ -256,6 +256,65 @@ def test_rack_slots_hold_one_bottle_each_including_front_row():
     assert len(client.get(f"/api/v1/storage/locations/{fridge_id}/slots").json()) == 1
 
 
+def test_several_bottles_fill_free_slots_along_a_row_or_down_a_column():
+    client = TestClient(app)
+    assert register(client).status_code == 201
+    fridge_id = client.post(
+        "/api/v1/storage/locations",
+        json={"name": "Weinecke", "rack_rows": 3, "rack_columns": 4, "rack_front_slots": 2},
+    ).json()["id"]
+    wine = client.post(
+        "/api/v1/wines",
+        json={
+            "name": "Barolo",
+            "type": "Red",
+            "quantity": 12,
+            "status": "Delivered",
+            "storage_allocations": [{"location_id": fridge_id, "quantity": 12}],
+        },
+    ).json()
+    source_id = wine["storage_allocations"][0]["id"]
+
+    def place(row, column, quantity, direction=None, front=False):
+        return client.post(
+            "/api/v1/storage/relocations",
+            json={
+                "wine_id": wine["id"],
+                "source_allocation_id": source_id,
+                "quantity": quantity,
+                "location_id": fridge_id,
+                "slot_row": row,
+                "slot_column": column,
+                "slot_front": front,
+                "slot_direction": direction,
+            },
+        )
+
+    def taken():
+        slots = client.get(f"/api/v1/storage/locations/{fridge_id}/slots").json()
+        return sorted((item["slot_row"], item["slot_column"], item["slot_front"]) for item in slots)
+
+    assert place(1, 2, 1).status_code == 200
+    assert place(1, 1, 2).status_code == 422  # several bottles need a direction
+    # Row 1 from column 1: skips the taken (1, 2).
+    assert place(1, 1, 3, "row").status_code == 200
+    assert taken() == [(1, 1, False), (1, 2, False), (1, 3, False), (1, 4, False)]
+    # Not enough room: nothing is placed.
+    refused = place(2, 4, 3, "column")
+    assert refused.status_code == 409
+    assert "Only 2 free slots" in refused.json()["detail"]
+    assert len(taken()) == 4
+    assert place(2, 4, 2, "column").status_code == 200
+    assert place(1, 1, 2, "row", front=True).status_code == 200
+    assert taken() == [
+        (1, 1, False), (1, 1, True), (1, 2, False), (1, 2, True), (1, 3, False), (1, 4, False),
+        (2, 4, False), (3, 4, False),
+    ]
+    remaining = client.get(f"/api/v1/storage/allocations?wine_id={wine['id']}").json()
+    assert sum(item["quantity"] for item in remaining) == 12
+    assert next(item for item in remaining if item["id"] == source_id)["quantity"] == 4
+
+
 def test_the_visual_rack_needs_a_subscription():
     admin_client = TestClient(app)
     assert register(admin_client).status_code == 201
