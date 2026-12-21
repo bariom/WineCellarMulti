@@ -541,3 +541,53 @@ def test_the_target_check_tells_whether_the_cellar_is_empty(storage):
     fill_cellar(client)
     assert client.get("/api/v1/backup/target").json() == {"target_empty": False}
     assert TestClient(app).get("/api/v1/backup/target").status_code == 401
+
+
+def test_a_restore_grows_a_kept_rack_so_placed_bottles_stay_visible(storage):
+    client = TestClient(app)
+    assert register(client).status_code == 201
+    fridge = client.post(
+        "/api/v1/storage/locations",
+        json={"name": "Frigo", "rack_rows": 4, "rack_columns": 6, "rack_front_slots": 2},
+    ).json()
+    wine = client.post(
+        "/api/v1/wines",
+        json={
+            "name": "Barolo",
+            "quantity": 1,
+            "status": "Delivered",
+            "storage_allocations": [{"location_id": fridge["id"], "quantity": 1}],
+        },
+    ).json()
+    placed = client.post(
+        "/api/v1/storage/relocations",
+        json={
+            "wine_id": wine["id"],
+            "source_allocation_id": wine["storage_allocations"][0]["id"],
+            "quantity": 1,
+            "location_id": fridge["id"],
+            "slot_row": 4,
+            "slot_column": 2,
+            "slot_front": True,
+        },
+    )
+    assert placed.status_code == 200, placed.text
+    backup = client.get(EXPORT)
+
+    empty_cellar(client)
+    # The location survives the emptied cellar; its rack is removed before restoring.
+    removed = client.patch(
+        f"/api/v1/storage/locations/{fridge['id']}", json={"rack_rows": None, "rack_columns": None}
+    )
+    assert removed.status_code == 200, removed.text
+    restored = upload(client, RESTORE, backup.content)
+    assert restored.status_code == 200, restored.text
+
+    (location,) = client.get("/api/v1/storage/locations").json()
+    assert (location["rack_rows"], location["rack_columns"], location["rack_front_slots"]) == (
+        4,
+        6,
+        2,
+    )
+    slots = client.get(f"/api/v1/storage/locations/{location['id']}/slots").json()
+    assert [(s["slot_row"], s["slot_column"], s["slot_front"]) for s in slots] == [(4, 2, True)]

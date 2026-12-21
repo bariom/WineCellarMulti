@@ -174,6 +174,118 @@ def test_cellar_locations_bins_and_relocations_follow_stock():
     }
 
 
+def test_rack_slots_hold_one_bottle_each_including_front_row():
+    client = TestClient(app)
+    assert register(client).status_code == 201
+    fridge = client.post(
+        "/api/v1/storage/locations",
+        json={"name": "Weinecke", "rack_rows": 6, "rack_columns": 6, "rack_front_slots": 2},
+    )
+    assert fridge.status_code == 201, fridge.text
+    fridge_id = fridge.json()["id"]
+    assert fridge.json()["rack_front_slots"] == 2
+    wine = client.post(
+        "/api/v1/wines",
+        json={
+            "name": "Barolo",
+            "type": "Red",
+            "quantity": 3,
+            "status": "Delivered",
+            "storage_allocations": [{"location_id": fridge_id, "quantity": 3}],
+        },
+    ).json()
+    source_id = wine["storage_allocations"][0]["id"]
+
+    def place(row, column, front=False, quantity=1):
+        return client.post(
+            "/api/v1/storage/relocations",
+            json={
+                "wine_id": wine["id"],
+                "source_allocation_id": source_id,
+                "quantity": quantity,
+                "location_id": fridge_id,
+                "slot_row": row,
+                "slot_column": column,
+                "slot_front": front,
+            },
+        )
+
+    assert place(2, 3).status_code == 200
+    assert place(2, 3).status_code == 409  # taken
+    assert place(2, 3, front=True).status_code == 422  # only 2 front slots
+    assert place(2, 2, front=True).status_code == 200  # in front of the back row
+    assert place(7, 1).status_code == 422  # outside the rack
+    assert place(1, 1, quantity=2).status_code == 422  # a slot holds one bottle
+
+    slots = client.get(f"/api/v1/storage/locations/{fridge_id}/slots").json()
+    assert {(s["slot_row"], s["slot_column"], s["slot_front"]) for s in slots} == {
+        (2, 3, False),
+        (2, 2, True),
+    }
+    assert client.get("/api/v1/storage/locations").json()[0]["bottle_count"] == 3
+    shrink = client.patch(
+        f"/api/v1/storage/locations/{fridge_id}", json={"rack_rows": 1, "rack_columns": 6}
+    )
+    assert shrink.status_code == 409
+
+    # Drinking takes the unplaced bottle first; the next one frees a slot.
+    assert client.post(f"/api/v1/wines/{wine['id']}/consume", json={}).status_code == 200
+    assert len(client.get(f"/api/v1/storage/locations/{fridge_id}/slots").json()) == 2
+    assert client.post(f"/api/v1/wines/{wine['id']}/consume", json={}).status_code == 200
+    assert len(client.get(f"/api/v1/storage/locations/{fridge_id}/slots").json()) == 1
+
+
+def test_the_visual_rack_needs_a_subscription():
+    admin_client = TestClient(app)
+    assert register(admin_client).status_code == 201
+    client = TestClient(app)
+    assert register(client, email="free@example.com", password="strong-password-2").status_code == 201
+    pending = next(
+        user
+        for user in admin_client.get("/api/v1/auth/pending-users").json()
+        if user["email"] == "free@example.com"
+    )
+    assert admin_client.post(f"/api/v1/auth/pending-users/{pending['id']}/approve").status_code == 200
+    login = client.post(
+        "/api/v1/auth/login", json={"email": "free@example.com", "password": "strong-password-2"}
+    )
+    assert login.json()["is_free_tier"] is True
+
+    rack = {"rack_rows": 4, "rack_columns": 6}
+    assert client.post("/api/v1/storage/locations", json={"name": "Frigo", **rack}).status_code == 403
+    fridge = client.post("/api/v1/storage/locations", json={"name": "Frigo"})
+    assert fridge.status_code == 201  # plain locations and bins stay free
+    fridge_id = fridge.json()["id"]
+    assert client.patch(f"/api/v1/storage/locations/{fridge_id}", json=rack).status_code == 403
+    assert client.get(f"/api/v1/storage/locations/{fridge_id}/slots").status_code == 403
+    wine = client.post(
+        "/api/v1/wines",
+        json={
+            "name": "Barolo",
+            "quantity": 1,
+            "status": "Delivered",
+            "storage_allocations": [{"location_id": fridge_id, "quantity": 1}],
+        },
+    ).json()
+    placed = client.post(
+        "/api/v1/storage/relocations",
+        json={
+            "wine_id": wine["id"],
+            "source_allocation_id": wine["storage_allocations"][0]["id"],
+            "quantity": 1,
+            "location_id": fridge_id,
+            "slot_row": 1,
+            "slot_column": 1,
+        },
+    )
+    assert placed.status_code == 403
+    # A lapsed subscriber can still remove the rack drawing.
+    removed = client.patch(
+        f"/api/v1/storage/locations/{fridge_id}", json={"rack_rows": None, "rack_columns": None}
+    )
+    assert removed.status_code == 200
+
+
 def test_legacy_score_warnings_are_returned_without_rewriting_database():
     client = TestClient(app)
     assert register(client).status_code == 201

@@ -12,6 +12,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    false,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -35,6 +36,10 @@ class CellarLocation(Base):
     description: Mapped[str] = mapped_column(String(300), default="")
     is_default: Mapped[bool] = mapped_column(default=False)
     sort_order: Mapped[int] = mapped_column(default=0)
+    # Optional rack drawing: rows x columns of slots, plus bottles that fit in front of each row.
+    rack_rows: Mapped[int | None] = mapped_column(nullable=True)
+    rack_columns: Mapped[int | None] = mapped_column(nullable=True)
+    rack_front_slots: Mapped[int] = mapped_column(default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
 
@@ -59,6 +64,11 @@ class WineStorageAllocation(Base):
     __tablename__ = "wine_storage_allocations"
     __table_args__ = (
         CheckConstraint("quantity > 0", name="ck_wine_storage_allocation_quantity_positive"),
+        CheckConstraint("slot_row IS NULL OR quantity = 1", name="ck_wsa_slot_single_bottle"),
+        # NULL slot_row (no slot) never collides, so only placed bottles are unique.
+        UniqueConstraint(
+            "location_id", "slot_row", "slot_column", "slot_front", name="uq_wsa_location_slot"
+        ),
         Index("ix_wine_storage_allocations_household_wine", "household_id", "wine_id"),
         Index("ix_wine_storage_allocations_location_bin", "location_id", "bin_id"),
     )
@@ -77,6 +87,9 @@ class WineStorageAllocation(Base):
         Uuid(as_uuid=True), ForeignKey("cellar_bins.id", ondelete="RESTRICT"), nullable=True
     )
     quantity: Mapped[int] = mapped_column()
+    slot_row: Mapped[int | None] = mapped_column(nullable=True)
+    slot_column: Mapped[int | None] = mapped_column(nullable=True)
+    slot_front: Mapped[bool] = mapped_column(default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=datetime.utcnow, onupdate=datetime.utcnow

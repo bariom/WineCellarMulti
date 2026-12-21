@@ -1947,7 +1947,7 @@ export function WineDetail({
 
       <details className="detail-section wine-detail-group wine-detail-group--stock" data-wine-detail-section="05" tabIndex={-1}>
         <summary className="wine-detail-structured-summary"><div><span>05</span><strong>{locale === "it" ? "Giacenza e acquisti" : "Stock and purchases"}</strong></div><small>{locale === "it" ? "Posizione, lotti e costi" : "Location, lots and costs"}</small></summary>
-        <WineStorageSection wine={wine} canWrite={canWrite} locale={locale} onChanged={onLotsChanged} focusRequestId={focusStorageRequestId} />
+        <WineStorageSection wine={wine} canWrite={canWrite} locale={locale} onChanged={onLotsChanged} focusRequestId={focusStorageRequestId} rackEnabled={Boolean(session && !session.is_free_tier)} />
         <Suspense fallback={<LoadingState label={t("loadingData")} compact />}><WineLotsSection wine={wine} canWrite={canWrite} saving={saving} locale={locale} onChanged={onLotsChanged} /></Suspense>
         <Suspense fallback={<LoadingState label={t("loadingData")} compact />}><PurchaseDocuments wineId={wine.id} locale={locale} canWrite={canWrite} /></Suspense>
       </details>

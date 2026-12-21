@@ -870,8 +870,9 @@ export type WineStockLot = {
 };
 
 export type CellarBin = { id: string; location_id: string; name: string; description: string; sort_order: number; bottle_count: number };
-export type CellarLocation = { id: string; name: string; description: string; is_default: boolean; sort_order: number; bottle_count: number; bins: CellarBin[] };
-export type StorageAllocation = { id: string; wine_id: string; location_id: string | null; location_name: string; bin_id: string | null; bin_name: string; quantity: number };
+export type CellarLocation = { id: string; name: string; description: string; is_default: boolean; sort_order: number; bottle_count: number; rack_rows?: number | null; rack_columns?: number | null; rack_front_slots?: number; bins: CellarBin[] };
+export type StorageAllocation = { id: string; wine_id: string; location_id: string | null; location_name: string; bin_id: string | null; bin_name: string; quantity: number; slot_row?: number | null; slot_column?: number | null; slot_front?: boolean };
+export type RackSlot = { allocation_id: string; wine_id: string; wine_name: string; producer: string; vintage: string; wine_type: string; slot_row: number; slot_column: number; slot_front: boolean };
 export type WineStrategyAllocation = { id: string; wine_id: string; stock_lot_id: string | null; purpose: WineStrategyPurpose; quantity: number; horizon_year: number | null; note: string };
 
 export type Member = {

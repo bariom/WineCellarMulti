@@ -14,9 +14,11 @@ from app.schemas.storage import (
     CellarLocationCreate,
     CellarLocationResponse,
     CellarLocationUpdate,
+    RackSlotResponse,
     StorageAllocationResponse,
     StorageRelocationCreate,
 )
+from app.services.free_tier import is_free_tier
 from app.services.storage import (
     allocation_responses_by_wine,
     clean_storage_name,
@@ -25,6 +27,14 @@ from app.services.storage import (
 )
 
 router = APIRouter(prefix="/storage")
+
+
+def _require_rack_plan(context: CurrentContext) -> None:
+    """The visual rack is a subscriber feature; removing a rack stays allowed for everyone."""
+    if is_free_tier(context):
+        raise HTTPException(
+            status_code=403, detail="The visual rack is available with an active subscription"
+        )
 
 
 def _location(db: Session, context: CurrentContext, location_id: UUID) -> CellarLocation:
@@ -88,6 +98,9 @@ def _location_responses(db: Session, context: CurrentContext) -> list[CellarLoca
             is_default=location.is_default,
             sort_order=location.sort_order,
             bottle_count=int(location_counts.get(location.id) or 0),
+            rack_rows=location.rack_rows,
+            rack_columns=location.rack_columns,
+            rack_front_slots=location.rack_front_slots or 0,
             bins=[
                 CellarBinResponse(
                     id=item.id,
@@ -118,6 +131,8 @@ def create_location(
     db: Session = Depends(get_db),
     context: CurrentContext = Depends(require_write_context),
 ) -> CellarLocationResponse:
+    if payload.rack_rows is not None:
+        _require_rack_plan(context)
     name = clean_storage_name(payload.name)
     duplicate = db.scalar(
         select(CellarLocation.id).where(
@@ -139,6 +154,9 @@ def create_location(
         description=payload.description.strip(),
         is_default=payload.is_default,
         sort_order=payload.sort_order,
+        rack_rows=payload.rack_rows,
+        rack_columns=payload.rack_columns,
+        rack_front_slots=payload.rack_front_slots if payload.rack_rows else 0,
     )
     db.add(location)
     db.commit()
@@ -154,6 +172,8 @@ def update_location(
 ) -> CellarLocationResponse:
     location = _location(db, context, location_id)
     data = payload.model_dump(exclude_unset=True)
+    if data.get("rack_rows") is not None or data.get("rack_front_slots"):
+        _require_rack_plan(context)
     if "name" in data:
         name = clean_storage_name(data.pop("name"))
         normalized = normalized_storage_name(name)
@@ -177,8 +197,68 @@ def update_location(
             item.is_default = False
     for field, value in data.items():
         setattr(location, field, value.strip() if isinstance(value, str) else value)
+    if not location.rack_rows:
+        location.rack_front_slots = 0
+    _ensure_slots_fit(db, location)
     db.commit()
     return next(item for item in _location_responses(db, context) if item.id == location.id)
+
+
+def _ensure_slots_fit(db: Session, location: CellarLocation) -> None:
+    """Refuse a smaller rack (or none) while bottles sit in the slots it would drop."""
+    placed = db.execute(
+        select(
+            WineStorageAllocation.slot_row,
+            WineStorageAllocation.slot_column,
+            WineStorageAllocation.slot_front,
+        ).where(
+            WineStorageAllocation.location_id == location.id,
+            WineStorageAllocation.slot_row.is_not(None),
+        )
+    ).all()
+    rows, columns, front = (
+        location.rack_rows or 0,
+        location.rack_columns or 0,
+        location.rack_front_slots or 0,
+    )
+    for row, column, is_front in placed:
+        if row > rows or column > (front if is_front else columns):
+            raise HTTPException(
+                status_code=409, detail="Move the bottles out of the slots you are removing first"
+            )
+
+
+@router.get("/locations/{location_id}/slots", response_model=list[RackSlotResponse])
+def list_rack_slots(
+    location_id: UUID,
+    db: Session = Depends(get_db),
+    context: CurrentContext = Depends(get_current_context),
+) -> list[RackSlotResponse]:
+    _require_rack_plan(context)
+    location = _location(db, context, location_id)
+    rows = db.execute(
+        select(WineStorageAllocation, Wine)
+        .join(Wine, Wine.id == WineStorageAllocation.wine_id)
+        .where(
+            WineStorageAllocation.household_id == context.household.id,
+            WineStorageAllocation.location_id == location.id,
+            WineStorageAllocation.slot_row.is_not(None),
+        )
+    ).all()
+    return [
+        RackSlotResponse(
+            allocation_id=allocation.id,
+            wine_id=wine.id,
+            wine_name=wine.name,
+            producer=wine.producer or "",
+            vintage=wine.vintage or "",
+            wine_type=wine.type or "",
+            slot_row=allocation.slot_row or 0,
+            slot_column=allocation.slot_column or 0,
+            slot_front=bool(allocation.slot_front),
+        )
+        for allocation, wine in rows
+    ]
 
 
 @router.delete("/locations/{location_id}", status_code=204)
@@ -335,6 +415,8 @@ def relocate(
     )
     if wine is None:
         raise HTTPException(status_code=404, detail="Wine not found")
+    if payload.slot_row is not None:
+        _require_rack_plan(context)
     relocate_storage(
         db,
         wine,
@@ -344,6 +426,9 @@ def relocate(
         bin_id=payload.bin_id,
         user_id=context.user.id,
         note=payload.note,
+        slot=(payload.slot_row, payload.slot_column, payload.slot_front)
+        if payload.slot_row is not None and payload.slot_column is not None
+        else None,
     )
     db.commit()
     return allocation_responses_by_wine(db, [wine.id]).get(wine.id, [])

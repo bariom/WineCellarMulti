@@ -593,6 +593,12 @@ class _Restore:
                 updates[column.name] = values[column.name]
         if spec.name == "ai_audit_log" and values.get("entity_id") != existing.get("entity_id"):
             updates["entity_id"] = values["entity_id"]
+        if spec.name == "cellar_locations" and values.get("rack_rows"):
+            # A kept location may have lost or shrunk its rack: grow it so restored slots fit.
+            for column in ("rack_rows", "rack_columns", "rack_front_slots"):
+                wanted = max(int(existing.get(column) or 0), int(values.get(column) or 0))
+                if wanted != (existing.get(column) or 0):
+                    updates[column] = wanted
         if not updates:
             return
         pk = [column for column in table.primary_key.columns]

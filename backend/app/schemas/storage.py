@@ -30,6 +30,15 @@ class CellarLocationCreate(BaseModel):
     description: str = Field(default="", max_length=300)
     is_default: bool = False
     sort_order: int = Field(default=0, ge=0, le=10000)
+    rack_rows: int | None = Field(default=None, ge=1, le=30)
+    rack_columns: int | None = Field(default=None, ge=1, le=30)
+    rack_front_slots: int = Field(default=0, ge=0, le=30)
+
+    @model_validator(mode="after")
+    def rack_needs_both_sides(self) -> "CellarLocationCreate":
+        if (self.rack_rows is None) != (self.rack_columns is None):
+            raise ValueError("A rack needs both rows and columns")
+        return self
 
 
 class CellarLocationUpdate(BaseModel):
@@ -37,6 +46,18 @@ class CellarLocationUpdate(BaseModel):
     description: str | None = Field(default=None, max_length=300)
     is_default: bool | None = None
     sort_order: int | None = Field(default=None, ge=0, le=10000)
+    # Send rows and columns together; both null removes the rack drawing.
+    rack_rows: int | None = Field(default=None, ge=1, le=30)
+    rack_columns: int | None = Field(default=None, ge=1, le=30)
+    rack_front_slots: int | None = Field(default=None, ge=0, le=30)
+
+    @model_validator(mode="after")
+    def rack_needs_both_sides(self) -> "CellarLocationUpdate":
+        if ("rack_rows" in self.model_fields_set) != ("rack_columns" in self.model_fields_set) or (
+            self.rack_rows is None
+        ) != (self.rack_columns is None):
+            raise ValueError("A rack needs both rows and columns")
+        return self
 
 
 class CellarLocationResponse(BaseModel):
@@ -46,7 +67,22 @@ class CellarLocationResponse(BaseModel):
     is_default: bool = False
     sort_order: int = 0
     bottle_count: int = 0
+    rack_rows: int | None = None
+    rack_columns: int | None = None
+    rack_front_slots: int = 0
     bins: list[CellarBinResponse] = Field(default_factory=list)
+
+
+class RackSlotResponse(BaseModel):
+    allocation_id: UUID
+    wine_id: UUID
+    wine_name: str
+    producer: str = ""
+    vintage: str = ""
+    wine_type: str = ""
+    slot_row: int
+    slot_column: int
+    slot_front: bool = False
 
 
 class StorageAllocationInput(BaseModel):
@@ -69,6 +105,9 @@ class StorageAllocationResponse(BaseModel):
     bin_id: UUID | None = None
     bin_name: str = ""
     quantity: int
+    slot_row: int | None = None
+    slot_column: int | None = None
+    slot_front: bool = False
 
 
 class StorageRelocationCreate(BaseModel):
@@ -77,12 +116,21 @@ class StorageRelocationCreate(BaseModel):
     quantity: int = Field(ge=1, le=10000)
     location_id: UUID | None = None
     bin_id: UUID | None = None
+    slot_row: int | None = Field(default=None, ge=1, le=30)
+    slot_column: int | None = Field(default=None, ge=1, le=30)
+    slot_front: bool = False
     note: str = Field(default="", max_length=1000)
 
     @model_validator(mode="after")
     def bin_requires_location(self) -> "StorageRelocationCreate":
         if self.bin_id is not None and self.location_id is None:
             raise ValueError("A bin requires a location")
+        if (self.slot_row is None) != (self.slot_column is None):
+            raise ValueError("A slot needs both row and column")
+        if self.slot_row is not None and (self.location_id is None or self.bin_id is not None):
+            raise ValueError("A slot belongs to a location, not to a bin")
+        if self.slot_row is not None and self.quantity != 1:
+            raise ValueError("A slot holds one bottle")
         return self
 
 

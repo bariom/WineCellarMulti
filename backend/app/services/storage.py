@@ -36,6 +36,35 @@ def validate_storage_destination(
     return location, cellar_bin
 
 
+# (row, column, front) inside a location's rack; None means "anywhere in the location".
+Slot = tuple[int, int, bool]
+
+
+def allocation_slot(allocation: WineStorageAllocation) -> Slot | None:
+    if allocation.slot_row is None or allocation.slot_column is None:
+        return None
+    return (allocation.slot_row, allocation.slot_column, bool(allocation.slot_front))
+
+
+def validate_slot(db: Session, location: CellarLocation | None, slot: Slot) -> None:
+    row, column, front = slot
+    if location is None or not location.rack_rows or not location.rack_columns:
+        raise HTTPException(status_code=422, detail="This location has no rack layout")
+    width = location.rack_front_slots if front else location.rack_columns
+    if not (1 <= row <= location.rack_rows and 1 <= column <= width):
+        raise HTTPException(status_code=422, detail="This slot is outside the rack")
+    taken = db.scalar(
+        select(WineStorageAllocation.id).where(
+            WineStorageAllocation.location_id == location.id,
+            WineStorageAllocation.slot_row == row,
+            WineStorageAllocation.slot_column == column,
+            WineStorageAllocation.slot_front == front,
+        )
+    )
+    if taken is not None:
+        raise HTTPException(status_code=409, detail="This slot is already taken")
+
+
 def _matching_allocation(
     db: Session,
     wine_id: uuid.UUID,
@@ -52,6 +81,7 @@ def _matching_allocation(
             WineStorageAllocation.bin_id.is_(None)
             if bin_id is None
             else WineStorageAllocation.bin_id == bin_id,
+            WineStorageAllocation.slot_row.is_(None),
         )
         .with_for_update()
     )
@@ -64,10 +94,27 @@ def add_to_storage(
     *,
     location_id: uuid.UUID | None = None,
     bin_id: uuid.UUID | None = None,
+    slot: Slot | None = None,
 ) -> WineStorageAllocation:
     if quantity <= 0:
         raise ValueError("Storage quantity must be positive")
-    validate_storage_destination(db, wine.household_id, location_id, bin_id)
+    location, _ = validate_storage_destination(db, wine.household_id, location_id, bin_id)
+    if slot is not None:
+        if quantity != 1 or bin_id is not None:
+            raise HTTPException(status_code=422, detail="A slot holds one bottle")
+        validate_slot(db, location, slot)
+        allocation = WineStorageAllocation(
+            household_id=wine.household_id,
+            wine_id=wine.id,
+            location_id=location_id,
+            quantity=1,
+            slot_row=slot[0],
+            slot_column=slot[1],
+            slot_front=slot[2],
+        )
+        db.add(allocation)
+        db.flush()
+        return allocation
     allocation = _matching_allocation(db, wine.id, location_id, bin_id)
     if allocation is None:
         allocation = WineStorageAllocation(
@@ -99,7 +146,12 @@ def remove_from_storage(
             WineStorageAllocation.wine_id == wine.id,
             WineStorageAllocation.household_id == wine.household_id,
         )
-        .order_by(WineStorageAllocation.location_id.is_not(None), WineStorageAllocation.created_at)
+        # Unplaced bottles go first, bottles sitting in a rack slot last.
+        .order_by(
+            WineStorageAllocation.location_id.is_not(None),
+            WineStorageAllocation.slot_row.is_not(None),
+            WineStorageAllocation.created_at,
+        )
         .with_for_update()
     )
     if allocation_id is not None:
@@ -153,7 +205,13 @@ def allocation_responses_by_wine(
         .outerjoin(CellarBin, CellarBin.id == WineStorageAllocation.bin_id)
         .where(WineStorageAllocation.wine_id.in_(wine_ids))
         .order_by(
-            CellarLocation.sort_order, CellarLocation.name, CellarBin.sort_order, CellarBin.name
+            CellarLocation.sort_order,
+            CellarLocation.name,
+            CellarBin.sort_order,
+            CellarBin.name,
+            WineStorageAllocation.slot_row,
+            WineStorageAllocation.slot_front,
+            WineStorageAllocation.slot_column,
         )
     ).all()
     for allocation, location_name, bin_name in rows:
@@ -166,6 +224,9 @@ def allocation_responses_by_wine(
                 bin_id=allocation.bin_id,
                 bin_name=bin_name or "",
                 quantity=allocation.quantity,
+                slot_row=allocation.slot_row,
+                slot_column=allocation.slot_column,
+                slot_front=bool(allocation.slot_front),
             )
         )
     return result
@@ -181,6 +242,7 @@ def relocate_storage(
     bin_id: uuid.UUID | None,
     user_id: uuid.UUID | None,
     note: str = "",
+    slot: Slot | None = None,
 ) -> None:
     validate_storage_destination(db, wine.household_id, location_id, bin_id)
     source = db.scalar(
@@ -194,13 +256,17 @@ def relocate_storage(
     )
     if source is None:
         raise HTTPException(status_code=404, detail="Storage allocation not found")
-    if source.location_id == location_id and source.bin_id == bin_id:
+    if (
+        source.location_id == location_id
+        and source.bin_id == bin_id
+        and allocation_slot(source) == slot
+    ):
         raise HTTPException(status_code=409, detail="Choose a different storage position")
     if quantity > source.quantity:
         raise HTTPException(status_code=409, detail="Not enough bottles in the source position")
     from_location_id, from_bin_id = source.location_id, source.bin_id
     remove_from_storage(db, wine, quantity, allocation_id=source.id)
-    add_to_storage(db, wine, quantity, location_id=location_id, bin_id=bin_id)
+    add_to_storage(db, wine, quantity, location_id=location_id, bin_id=bin_id, slot=slot)
     db.add(
         WineStorageMovement(
             household_id=wine.household_id,

@@ -3,6 +3,8 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import { api } from "../services/api";
+import { CellarRack, RackLayoutForm, slotLabel } from "./CellarRack";
+import type { RackSlotKey } from "./CellarRack";
 import type { CellarLocation, Locale, StorageAllocation, Wine, WineStrategyAllocation, WineStrategyPurpose } from "../types";
 
 const STRATEGY_PURPOSES: WineStrategyPurpose[] = ["drink", "maturation", "investment", "special_occasion", "undecided"];
@@ -19,15 +21,17 @@ function strategyPurposeLabel(purpose: WineStrategyPurpose, locale: Locale) {
 
 function positionLabel(allocation: StorageAllocation, locale: Locale) {
   if (!allocation.location_id) return locale === "it" ? "Da collocare" : "Unassigned";
-  return allocation.bin_name ? `${allocation.location_name} · ${allocation.bin_name}` : allocation.location_name;
+  const place = allocation.bin_name ? `${allocation.location_name} · ${allocation.bin_name}` : allocation.location_name;
+  return allocation.slot_row && allocation.slot_column ? `${place} · ${slotLabel({ row: allocation.slot_row, column: allocation.slot_column, front: Boolean(allocation.slot_front) }, locale)}` : place;
 }
 
-export function WineLocationPicker({ locale, locationId, binId, disabled, onChange, formId, autoSelectDefault = true, onSelectionLabel }: {
+export function WineLocationPicker({ locale, locationId, binId, disabled, onChange, formId, autoSelectDefault = true, onSelectionLabel, onLocation }: {
   locale: Locale; locationId: string; binId: string; disabled?: boolean; formId?: string;
   onChange: (locationId: string, binId: string) => void;
   /** Off when choosing a destination, where the default may be the current place. */
   autoSelectDefault?: boolean;
   onSelectionLabel?: (label: string) => void;
+  onLocation?: (location: CellarLocation | undefined) => void;
 }) {
   const [locations, setLocations] = useState<CellarLocation[]>([]);
   const [locationText, setLocationText] = useState("");
@@ -51,6 +55,7 @@ export function WineLocationPicker({ locale, locationId, binId, disabled, onChan
   const bin = bins.find((item) => item.id === binId);
   useEffect(() => { setBinText(bin?.name || ""); }, [bin?.name]);
   useEffect(() => { onSelectionLabel?.([location?.name, bin?.name].filter(Boolean).join(" · ")); }, [location?.name, bin?.name]);
+  useEffect(() => { onLocation?.(location); }, [location]);
   const matchingLocation = locations.find((item) => normaliseName(item.name) === normaliseName(locationText));
   const matchingBin = bins.find((item) => normaliseName(item.name) === normaliseName(binText));
   const canCreateLocation = Boolean(locationText.trim() && !matchingLocation && !disabled);
@@ -89,8 +94,10 @@ export function WineLocationPicker({ locale, locationId, binId, disabled, onChan
   </div>;
 }
 
-export function WineStorageSection({ wine, canWrite, locale, onChanged, focusRequestId = null }: {
+export function WineStorageSection({ wine, canWrite, locale, onChanged, focusRequestId = null, rackEnabled = false }: {
   wine: Wine; canWrite: boolean; locale: Locale; onChanged: () => Promise<void> | void; focusRequestId?: number | null;
+  /** Visual rack is a subscriber feature. */
+  rackEnabled?: boolean;
 }) {
   const [allocations, setAllocations] = useState<StorageAllocation[]>(wine.storage_allocations || []);
   const [sourceId, setSourceId] = useState("");
@@ -99,6 +106,8 @@ export function WineStorageSection({ wine, canWrite, locale, onChanged, focusReq
   const [quantity, setQuantity] = useState("1");
   const [movingId, setMovingId] = useState<string | null>(null);
   const [destinationLabel, setDestinationLabel] = useState("");
+  const [destination, setDestination] = useState<CellarLocation | undefined>();
+  const [slot, setSlot] = useState<RackSlotKey | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const sectionRef = useRef<HTMLDetailsElement>(null);
@@ -117,18 +126,21 @@ export function WineStorageSection({ wine, canWrite, locale, onChanged, focusReq
   async function relocate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!sourceId || loading || !hasDestination || sameAsSource) return; setLoading(true); setError("");
     try {
-      const next = await api<StorageAllocation[]>("/api/v1/storage/relocations", { method: "POST", body: JSON.stringify({ wine_id: wine.id, source_allocation_id: sourceId, quantity: moveCount, location_id: locationId || null, bin_id: binId || null }) });
-      setAllocations(next); setMovingId(null); setQuantity("1"); setLocationId(""); setBinId(""); await onChanged();
+      const next = await api<StorageAllocation[]>("/api/v1/storage/relocations", { method: "POST", body: JSON.stringify({ wine_id: wine.id, source_allocation_id: sourceId, quantity: moveCount, location_id: locationId || null, bin_id: binId || null, slot_row: slot?.row ?? null, slot_column: slot?.column ?? null, slot_front: Boolean(slot?.front) }) });
+      setAllocations(next); setMovingId(null); setQuantity("1"); setLocationId(""); setBinId(""); setSlot(null); await onChanged();
     } catch (nextError) { setError(nextError instanceof Error ? nextError.message : (it ? "Spostamento non riuscito" : "Unable to move bottles")); } finally { setLoading(false); }
   }
   const it = locale === "it";
   const maxCount = selectedSource?.quantity || 1;
-  const moveCount = Math.min(Math.max(Number(quantity) || 1, 1), maxCount);
+  // A rack slot holds exactly one bottle.
+  const moveCount = slot ? 1 : Math.min(Math.max(Number(quantity) || 1, 1), maxCount);
+  const sourceSlot = selectedSource?.slot_row && selectedSource.slot_column ? `${selectedSource.slot_row}-${selectedSource.slot_column}-${Boolean(selectedSource.slot_front)}` : "";
+  const targetSlot = slot ? `${slot.row}-${slot.column}-${slot.front}` : "";
   const hasDestination = Boolean(locationId);
-  const sameAsSource = Boolean(selectedSource && selectedSource.location_id === (locationId || null) && (selectedSource.bin_id || null) === (binId || null));
+  const sameAsSource = Boolean(selectedSource && selectedSource.location_id === (locationId || null) && (selectedSource.bin_id || null) === (binId || null) && sourceSlot === targetSlot);
   const bottleWord = (count: number) => it ? (count === 1 ? "bottiglia" : "bottiglie") : (count === 1 ? "bottle" : "bottles");
   function startMove(allocation: StorageAllocation) {
-    setSourceId(allocation.id); setMovingId(allocation.id); setQuantity("1"); setLocationId(""); setBinId(""); setError("");
+    setSourceId(allocation.id); setMovingId(allocation.id); setQuantity("1"); setLocationId(""); setBinId(""); setSlot(null); setError("");
   }
   const total = allocations.reduce((sum, item) => sum + item.quantity, 0);
   return <details className="detail-section wine-storage-section" open ref={sectionRef}>
@@ -144,7 +156,7 @@ export function WineStorageSection({ wine, canWrite, locale, onChanged, focusReq
             {canWrite && !moving ? <button type="button" className="secondary compact" onClick={() => startMove(allocation)}>{it ? "Sposta" : "Move"}</button> : null}
           </div>
           {moving ? <form className="storage-relocation-form" onSubmit={relocate}>
-            <div className="storage-move-count">
+            {!slot ? <div className="storage-move-count">
               <span>{it ? "Quante bottiglie" : "How many bottles"}</span>
               <div className="storage-stepper" role="group" aria-label={it ? "Bottiglie da spostare" : "Bottles to move"}>
                 <button type="button" className="secondary" aria-label={it ? "Una in meno" : "One fewer"} disabled={moveCount <= 1} onClick={() => setQuantity(String(moveCount - 1))}>−</button>
@@ -152,16 +164,20 @@ export function WineStorageSection({ wine, canWrite, locale, onChanged, focusReq
                 <button type="button" className="secondary" aria-label={it ? "Una in più" : "One more"} disabled={moveCount >= maxCount} onClick={() => setQuantity(String(moveCount + 1))}>+</button>
               </div>
               <small>{it ? `di ${maxCount}` : `of ${maxCount}`}</small>
-            </div>
+            </div> : null}
             <fieldset className="storage-move-destination">
               <legend>{it ? "Verso" : "To"}</legend>
-              <WineLocationPicker locale={locale} locationId={locationId} binId={binId} autoSelectDefault={false} onSelectionLabel={setDestinationLabel} onChange={(nextLocationId, nextBinId) => { setLocationId(nextLocationId); setBinId(nextBinId); }} />
+              <WineLocationPicker locale={locale} locationId={locationId} binId={binId} autoSelectDefault={false} onSelectionLabel={setDestinationLabel} onLocation={setDestination} onChange={(nextLocationId, nextBinId) => { setLocationId(nextLocationId); setBinId(nextBinId); setSlot(null); }} />
             </fieldset>
+            {rackEnabled && destination?.rack_rows && !binId ? <fieldset className="storage-move-slot">
+              <legend>{it ? "Scegli lo slot (facoltativo)" : "Pick a slot (optional)"}</legend>
+              <CellarRack location={destination} locale={locale} selected={slot} onSelect={(next) => setSlot((current) => current && current.row === next.row && current.column === next.column && current.front === next.front ? null : next)} />
+            </fieldset> : null}
             {sameAsSource ? <p className="consume-help">{it ? "Scegli una posizione diversa da quella attuale." : "Choose a different place from the current one."}</p> : null}
             <div className="form-actions">
               <button type="button" className="secondary" disabled={loading} onClick={() => setMovingId(null)}>{it ? "Annulla" : "Cancel"}</button>
               <button type="submit" disabled={loading || !hasDestination || sameAsSource}>
-                {loading ? (it ? "Sposto…" : "Moving…") : `${it ? "Sposta" : "Move"} ${moveCount} ${bottleWord(moveCount)}${hasDestination && destinationLabel && !sameAsSource ? ` ${it ? "in" : "to"} ${destinationLabel}` : ""}`}
+                {loading ? (it ? "Sposto…" : "Moving…") : `${it ? "Sposta" : "Move"} ${moveCount} ${bottleWord(moveCount)}${hasDestination && destinationLabel && !sameAsSource ? ` ${it ? "in" : "to"} ${destinationLabel}${slot ? ` · ${slotLabel(slot, locale)}` : ""}` : ""}`}
               </button>
             </div>
           </form> : null}
@@ -266,10 +282,11 @@ export function WineStrategySection({ wine, locale, canWrite, onChanged, onAlloc
   </details>;
 }
 
-export function CellarStorageManager({ locale, canWrite }: { locale: Locale; canWrite: boolean }) {
+export function CellarStorageManager({ locale, canWrite, rackEnabled = false }: { locale: Locale; canWrite: boolean; rackEnabled?: boolean }) {
   const [locations, setLocations] = useState<CellarLocation[]>([]);
   const [locationName, setLocationName] = useState("");
   const [binNames, setBinNames] = useState<Record<string, string>>({});
+  const [rackEditId, setRackEditId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const total = useMemo(() => locations.reduce((sum, item) => sum + item.bottle_count, 0), [locations]);
@@ -280,14 +297,18 @@ export function CellarStorageManager({ locale, canWrite }: { locale: Locale; can
   async function createBin(locationId: string) { const name = (binNames[locationId] || "").trim(); if (!name) return; setLoading(true); setError(""); try { await api(`/api/v1/storage/locations/${locationId}/bins`, { method: "POST", body: JSON.stringify({ name }) }); setBinNames((current) => ({ ...current, [locationId]: "" })); await load(); } catch (nextError) { reportError(nextError); } finally { setLoading(false); } }
   async function rename(kind: "locations" | "bins", id: string, currentName: string) { const name = (await promptDialog(locale === "it" ? "Nuovo nome" : "New name", currentName))?.trim(); if (!name || name === currentName) return; try { setError(""); await api(`/api/v1/storage/${kind}/${id}`, { method: "PATCH", body: JSON.stringify({ name }) }); await load(); } catch (nextError) { reportError(nextError); } }
   async function remove(kind: "locations" | "bins", id: string) { if (!await confirmDialog(locale === "it" ? "Eliminare questa posizione vuota?" : "Delete this empty position?")) return; try { setError(""); await api(`/api/v1/storage/${kind}/${id}`, { method: "DELETE" }); await load(); } catch (nextError) { reportError(nextError); } }
+  async function saveRack(id: string, layout: { rack_rows: number | null; rack_columns: number | null; rack_front_slots: number }) { try { setError(""); await api(`/api/v1/storage/locations/${id}`, { method: "PATCH", body: JSON.stringify(layout) }); setRackEditId(null); await load(); } catch (nextError) { reportError(nextError); } }
   async function makeDefault(id: string) { try { setError(""); await api(`/api/v1/storage/locations/${id}`, { method: "PATCH", body: JSON.stringify({ is_default: true }) }); await load(); } catch (nextError) { reportError(nextError); } }
   return <section className="settings-card settings-card-wide storage-manager">
     <div className="settings-card-heading"><div><span>{locale === "it" ? "Organizzazione" : "Organisation"}</span><h3>{locale === "it" ? "Location e posizioni" : "Location & Bin"}</h3></div><strong>{total} {locale === "it" ? "bottiglie collocate" : "bottles placed"}</strong></div>
     <p className="settings-card-intro">{locale === "it" ? "La location è il luogo fisico; la posizione identifica ripiano, fila, colonna o cassa al suo interno." : "A location is the physical place; a bin identifies a shelf, row, column or case inside it."}</p>
+    {!rackEnabled ? <p className="consume-help">{locale === "it" ? "Con l'abbonamento puoi disegnare il tuo frigo o rack e scegliere lo slot di ogni bottiglia." : "With a subscription you can draw your fridge or rack and pick each bottle's slot."}</p> : null}
     {error ? <p className="form-error" role="alert">{error}</p> : null}
     {canWrite ? <form className="inline-row-form" onSubmit={createLocation}><input value={locationName} maxLength={80} onChange={(event) => setLocationName(event.target.value)} placeholder={locale === "it" ? "Es. Frigo vini" : "E.g. Wine fridge"} /><button type="submit" disabled={loading || !locationName.trim()}>{locale === "it" ? "Crea location" : "Create location"}</button></form> : null}
     <div className="storage-location-list">{locations.map((location) => <details key={location.id} open><summary><strong>{location.name}</strong><span>{location.bottle_count} {locale === "it" ? "bott." : "btl."}{location.is_default ? ` · ${locale === "it" ? "predefinita" : "default"}` : ""}</span></summary>
-      <div className="storage-admin-actions">{canWrite ? <>{!location.is_default ? <button type="button" className="secondary compact" onClick={() => void makeDefault(location.id)}>{locale === "it" ? "Predefinita" : "Make default"}</button> : null}<button type="button" className="secondary compact" onClick={() => void rename("locations", location.id, location.name)}>{locale === "it" ? "Rinomina" : "Rename"}</button><button type="button" className="danger compact" disabled={location.bottle_count > 0} onClick={() => void remove("locations", location.id)}>{locale === "it" ? "Elimina" : "Delete"}</button></> : null}</div>
+      <div className="storage-admin-actions">{canWrite ? <>{!location.is_default ? <button type="button" className="secondary compact" onClick={() => void makeDefault(location.id)}>{locale === "it" ? "Predefinita" : "Make default"}</button> : null}{rackEnabled || location.rack_rows ? <button type="button" className="secondary compact" aria-expanded={rackEditId === location.id} onClick={() => setRackEditId(rackEditId === location.id ? null : location.id)}>{location.rack_rows ? (locale === "it" ? "Modifica rack" : "Edit rack") : (locale === "it" ? "Disegna rack" : "Draw rack")}</button> : null}<button type="button" className="secondary compact" onClick={() => void rename("locations", location.id, location.name)}>{locale === "it" ? "Rinomina" : "Rename"}</button><button type="button" className="danger compact" disabled={location.bottle_count > 0} onClick={() => void remove("locations", location.id)}>{locale === "it" ? "Elimina" : "Delete"}</button></> : null}</div>
+      {rackEditId === location.id ? <RackLayoutForm location={location} locale={locale} onCancel={() => setRackEditId(null)} onSave={(layout) => saveRack(location.id, layout)} /> : null}
+      {rackEnabled && location.rack_rows ? <CellarRack location={location} locale={locale} refreshKey={location.bottle_count} /> : null}
       {location.bins.map((bin) => <div className="tag-admin-row" key={bin.id}><span>{bin.name}</span><small>{bin.bottle_count} {locale === "it" ? "bott." : "btl."}</small>{canWrite ? <><button type="button" className="secondary compact" onClick={() => void rename("bins", bin.id, bin.name)}>{locale === "it" ? "Rinomina" : "Rename"}</button><button type="button" className="danger compact" disabled={bin.bottle_count > 0} onClick={() => void remove("bins", bin.id)}>{locale === "it" ? "Elimina" : "Delete"}</button></> : null}</div>)}
       {canWrite ? <div className="inline-row-form"><input value={binNames[location.id] || ""} maxLength={80} onChange={(event) => setBinNames((current) => ({ ...current, [location.id]: event.target.value }))} placeholder={locale === "it" ? "Es. Ripiano 03" : "E.g. Shelf 03"} /><button type="button" disabled={loading || !(binNames[location.id] || "").trim()} onClick={() => void createBin(location.id)}>{locale === "it" ? "Aggiungi posizione" : "Add bin"}</button></div> : null}</details>)}
       {!locations.length ? <p className="empty-state">{locale === "it" ? "Crea la prima location per iniziare a collocare le bottiglie." : "Create your first location to start placing bottles."}</p> : null}</div>
