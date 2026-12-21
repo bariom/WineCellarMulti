@@ -26,7 +26,7 @@ for (const item of pages) {
     await expect(page.locator(".plan.is-recommended")).toHaveCount(1);
     await expect(reserve.locator(".price-anchor")).toContainText("Barolo");
     await expect(page.locator(".safety")).toContainText("Stripe");
-    await expect(page.locator(".compare table tbody tr")).toHaveCount(8);
+    await expect(page.locator(".compare table tbody tr")).toHaveCount(13);
     const structured = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
     expect(structured["@graph"][0].offers.map((offer: { price: string }) => offer.price)).toEqual(["0", "6", "60"]);
     await expect(page.getByRole("link", { name: item.locale === "it" ? "Crea il tuo account gratis" : "Create your free account" }).first()).toHaveAttribute("href", `/?signup=1&lang=${item.locale}`);
