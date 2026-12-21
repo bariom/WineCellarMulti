@@ -3,25 +3,27 @@ import type { Page } from "@playwright/test";
 import { memberships, mockApi, session, wine } from "./fixtures/app";
 
 const fridge = { id: "loc-1", name: "Weinecke", description: "", is_default: true, sort_order: 0, bottle_count: 9, rack_rows: 6, rack_columns: 6, rack_front_slots: 2, bins: [] };
-const slot = (row: number, column: number, front: boolean, wine_type: string) => ({ allocation_id: `a-${row}-${column}-${front}`, wine_id: "wine-e2e-1", wine_name: "Barolo", producer: "Rinaldi", vintage: "2019", wine_type, slot_row: row, slot_column: column, slot_front: front });
-const slots = [slot(1, 1, false, "Red"), slot(1, 2, false, "Red"), slot(2, 1, false, "White"), slot(6, 4, false, "Sparkling"), slot(6, 1, true, "Rosé"), slot(6, 2, true, "Red")];
+const slot = (row: number, column: number, front: boolean, wine_type: string, wine_id = "wine-e2e-1") => ({ allocation_id: `a-${row}-${column}-${front}`, wine_id, wine_name: "Barolo", producer: "Rinaldi", vintage: "2019", wine_type, slot_row: row, slot_column: column, slot_front: front });
+const slots = [slot(1, 1, false, "Red"), slot(1, 2, false, "Red"), slot(2, 1, false, "White", "wine-other"), slot(6, 4, false, "Sparkling", "wine-other"), slot(6, 1, true, "Rosé"), slot(6, 2, true, "Red")];
 
-async function mockStorage(page: Page) {
-  await page.addInitScript(({ fridge, slots }) => {
+const looseAllocation = { id: "alloc-1", wine_id: "wine-e2e-1", location_id: "loc-1", location_name: "Weinecke", bin_id: null, bin_name: "", quantity: 3 };
+
+async function mockStorage(page: Page, allocations: unknown[] = [looseAllocation]) {
+  await page.addInitScript(({ fridge, slots, allocations }) => {
     const previous = window.fetch.bind(window);
     window.fetch = async (input, init) => {
       const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, window.location.origin);
       const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
       if (url.pathname === "/api/v1/storage/locations") return json([fridge]);
       if (url.pathname === "/api/v1/storage/locations/loc-1/slots") return json(slots);
-      if (url.pathname === "/api/v1/storage/allocations") return json([{ id: "alloc-1", wine_id: "wine-e2e-1", location_id: "loc-1", location_name: "Weinecke", bin_id: null, bin_name: "", quantity: 3 }]);
+      if (url.pathname === "/api/v1/storage/allocations") return json(allocations);
       if (url.pathname === "/api/v1/storage/relocations") {
         window.sessionStorage.setItem("rack-relocation", String(init?.body || ""));
         return json([]);
       }
       return previous(input, init);
     };
-  }, { fridge, slots });
+  }, { fridge, slots, allocations });
 }
 
 async function expectNoHorizontalOverflow(page: Page) {
@@ -108,5 +110,27 @@ for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }
     await choice.click();
     await expect.poll(() => page.evaluate(() => JSON.parse(window.sessionStorage.getItem("rack-relocation") || "{}"))).toMatchObject({ wine_id: wine.id, source_allocation_id: "alloc-loose", slot_row: 3, slot_column: 2, slot_front: false, quantity: 1, location_id: "loc-1" });
     await expect(filler).toHaveCount(0);
+  });
+}
+
+for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 430, height: 932 }]) {
+  test(`wine detail lights the wine's bottles in the rack at ${viewport.width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize(viewport);
+    const placed = (row: number, column: number, front: boolean) => ({ ...looseAllocation, id: `a-${row}-${column}-${front}`, quantity: 1, slot_row: row, slot_column: column, slot_front: front });
+    await mockApi(page);
+    await mockStorage(page, [placed(1, 1, false), placed(1, 2, false), placed(6, 1, true), placed(6, 2, true)]);
+    await page.goto("/");
+    await page.getByRole("button", { name: /^Cantina/ }).first().click();
+    await page.locator('[data-wine-row-id="wine-e2e-1"] article').click();
+    await page.locator(".wine-detail:visible summary", { hasText: "Giacenza e acquisti" }).first().click();
+    const section = page.locator(".wine-storage-section:visible").first();
+    await expect(section.getByText("Weinecke · Fila 6 · davanti 1")).toBeVisible();
+    const rack = section.locator(".cellar-rack.has-highlight");
+    await expect(rack).toBeVisible();
+    await expect(rack.locator(".cellar-rack-slot.is-highlighted")).toHaveCount(4);
+    await expect(rack.getByRole("button", { name: "Fila 2 · posto 1 · Barolo 2019" })).not.toHaveClass(/is-highlighted/);
+    await expectNoHorizontalOverflow(page);
+    await rack.scrollIntoViewIfNeeded();
+    await section.locator(".wine-storage-rack").screenshot({ path: testInfo.outputPath("highlight.png"), animations: "disabled" });
   });
 }

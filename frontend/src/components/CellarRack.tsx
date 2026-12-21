@@ -15,11 +15,13 @@ export function slotLabel(slot: RackSlotKey, locale: Locale) {
 }
 
 /** Draws a location's rack; with onSelect, free slots can be picked, otherwise placed bottles can be inspected. */
-export function CellarRack({ location, locale, onSelect, selected, refreshKey, onEmptySlot }: {
+export function CellarRack({ location, locale, onSelect, selected, refreshKey, onEmptySlot, highlightWineId }: {
   location: CellarLocation; locale: Locale; refreshKey?: unknown;
   onSelect?: (slot: RackSlotKey) => void; selected?: RackSlotKey | null;
   /** Inspect mode only: an empty slot becomes tappable, to fill it. */
   onEmptySlot?: (slot: RackSlotKey) => void;
+  /** Lights this wine's bottles and dims the others. */
+  highlightWineId?: string;
 }) {
   const it = locale === "it";
   const rows = location.rack_rows || 0;
@@ -36,13 +38,14 @@ export function CellarRack({ location, locale, onSelect, selected, refreshKey, o
     const bottle = at(row, column, isFront);
     const key = { row, column, front: isFront };
     const isSelected = Boolean(selected && selected.row === row && selected.column === column && selected.front === isFront);
-    const label = `${slotLabel(key, locale)}${bottle ? ` · ${[bottle.wine_name, bottle.vintage].filter(Boolean).join(" ")}` : ` · ${it ? "libero" : "free"}`}`;
+    const isHighlighted = Boolean(highlightWineId && bottle?.wine_id === highlightWineId);
+    const label = `${slotLabel(key, locale)}${bottle ? ` · ${[bottle.wine_name, bottle.vintage].filter(Boolean).join(" ")}` : ` · ${it ? "libero" : "free"}`}${isHighlighted ? ` · ${it ? "questo vino" : "this wine"}` : ""}`;
     const style = isFront ? { left: `${((column - 0.5) / front) * 100}%` } as CSSProperties : undefined;
     const interactive = onSelect ? !bottle : Boolean(bottle || onEmptySlot);
     return <button
       key={`${row}-${column}-${isFront ? "f" : "b"}`}
       type="button"
-      className={`cellar-rack-slot${isFront ? " is-front" : ""}${bottle ? ` is-${wineTone(bottle.wine_type)}` : " is-empty"}${isSelected ? " is-selected" : ""}`}
+      className={`cellar-rack-slot${isFront ? " is-front" : ""}${bottle ? ` is-${wineTone(bottle.wine_type)}` : " is-empty"}${isSelected ? " is-selected" : ""}${isHighlighted ? " is-highlighted" : ""}`}
       style={style}
       aria-label={label}
       title={label}
@@ -56,7 +59,8 @@ export function CellarRack({ location, locale, onSelect, selected, refreshKey, o
     />;
   };
   return <div className="cellar-rack-wrap">
-    <div className="cellar-rack" style={{ "--rack-columns": columns } as CSSProperties}>
+    <div className={`cellar-rack${highlightWineId ? " has-highlight" : ""}`} style={{ "--rack-columns": columns } as CSSProperties}>
+      <div className="cellar-rack-head"><strong>{location.name}</strong><small>{slots.length} / {rows * (columns + front)} {it ? "posti" : "slots"}</small></div>
       {Array.from({ length: rows }, (_, index) => index + 1).map((row) => <div className={`cellar-rack-row${front ? " has-front" : ""}`} key={row}>
         <span className="cellar-rack-row-number" aria-hidden="true">{row}</span>
         <div className="cellar-rack-back">{Array.from({ length: columns }, (_, index) => renderSlot(row, index + 1, false))}</div>

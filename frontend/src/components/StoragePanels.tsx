@@ -108,6 +108,14 @@ export function WineStorageSection({ wine, canWrite, locale, onChanged, focusReq
   const [destinationLabel, setDestinationLabel] = useState("");
   const [destination, setDestination] = useState<CellarLocation | undefined>();
   const [slot, setSlot] = useState<RackSlotKey | null>(null);
+  const [rackLocations, setRackLocations] = useState<CellarLocation[]>([]);
+  // Locations where this wine has bottles in a slot: drawn below, with those bottles lit.
+  const slottedLocationIds = rackEnabled ? [...new Set(allocations.filter((item) => item.slot_row && item.location_id).map((item) => item.location_id as string))] : [];
+  const slottedKey = slottedLocationIds.join(",");
+  useEffect(() => {
+    if (!slottedKey) return;
+    void api<CellarLocation[]>("/api/v1/storage/locations").then(setRackLocations).catch(() => setRackLocations([]));
+  }, [slottedKey]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const sectionRef = useRef<HTMLDetailsElement>(null);
@@ -184,6 +192,10 @@ export function WineStorageSection({ wine, canWrite, locale, onChanged, focusReq
         </li>;
       }) : <li className="empty-state">{it ? "Nessuna bottiglia in giacenza." : "No bottles in stock."}</li>}
     </ul>
+    {rackLocations.filter((location) => slottedLocationIds.includes(location.id) && location.rack_rows).map((location) => <div className="wine-storage-rack" key={location.id}>
+      <p className="consume-help">{it ? "Dove si trova nel rack" : "Where it sits in the rack"}</p>
+      <CellarRack location={location} locale={locale} highlightWineId={wine.id} refreshKey={allocations.map((item) => item.id).join(",")} />
+    </div>)}
   </details>;
 }
 
