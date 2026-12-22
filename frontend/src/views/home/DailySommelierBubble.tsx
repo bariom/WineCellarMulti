@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { AppIcon } from "../../components/AppIcon";
 import { wineTone } from "../../components/panelSupport";
+import { WinePlace } from "../../components/StoragePanels";
 import { translate, type TranslationKey } from "../../i18n";
 import type { Locale, Wine } from "../../types";
 
@@ -15,6 +16,8 @@ type DailySommelierBubbleProps = {
   dailyRecommendationReason: (wine: Wine) => string;
   sommelierWindowLabel: (wine: Wine) => string;
   openWineFromDashboard: (wine: Wine) => void;
+  /** Open the wine on its storage, with the rack and the bottle lit. */
+  onShowWinePlace?: (wine: Wine) => void;
   canGenerateAi: boolean;
   openDishPairingForWine: (wine?: Wine) => void;
 };
@@ -31,6 +34,7 @@ export default function DailySommelierBubble({
   dailyRecommendationReason,
   sommelierWindowLabel,
   openWineFromDashboard,
+  onShowWinePlace,
   canGenerateAi,
   openDishPairingForWine,
 }: DailySommelierBubbleProps) {
@@ -124,9 +128,9 @@ export default function DailySommelierBubble({
                 <p style={{ margin: 0, color: "var(--text-muted)", lineHeight: 1.45 }}>{t("dailySommelierIntro")}</p>
                 <div style={{ display: "grid", gap: 6 }}>
                   {dailySommelierWines.map((wine) => (
+                    <div key={wine.id} style={{ display: "grid", minWidth: 0 }}>
                     <button
                       type="button"
-                      key={wine.id}
                       style={{
                         display: "grid",
                         gridTemplateColumns: "auto minmax(0, 1fr) auto",
@@ -150,6 +154,8 @@ export default function DailySommelierBubble({
                       </span>
                       <b style={{ whiteSpace: "nowrap" }}>{sommelierWindowLabel(wine)}</b>
                     </button>
+                    <WinePlace allocations={wine.storage_allocations} locale={locale} onShow={onShowWinePlace ? () => onShowWinePlace(wine) : undefined} />
+                    </div>
                   ))}
                 </div>
               </>

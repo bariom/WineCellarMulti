@@ -41,7 +41,7 @@ import { rawObject, rawArray, rawString, tastingEnjoymentValue, offlineWine, off
 import { prepareCreationOptions, prepareRequestOptions, credentialToJson } from "./services/passkeys";
 import { wineToDraft, draftPayload, wishlistToDraft, wishlistPayload } from "./domain/drafts";
 import { tokenFromUrl, stripeCheckoutResultFromUrl, emailVerificationResultFromUrl, emailVerificationTokenFromUrl, passwordResetTokenFromUrl, coOwnershipTokenFromUrl, STRIPE_CHECKOUT_PLAN_KEY, STRIPE_CHECKOUT_BALANCE_KEY, PENDING_GIFT_KEY, inviteLink } from "./utils/location";
-import { CellarStorageManager, WineLocationPicker, WineStrategySection } from "./components/StoragePanels";
+import { CellarStorageManager, WineLocationPicker, WinePlace, WineStrategySection } from "./components/StoragePanels";
 import type { HelpRole } from "./help/types";
 import { HelpContext } from "./help/HelpContext";
 import type { PreparedBottlePhoto } from "./components/BottlePhotoCapture";
@@ -9712,9 +9712,9 @@ export function App() {
               <p style={{ margin: 0, color: "var(--text-muted)", lineHeight: 1.45 }}>{cellarSommelierContext}</p>
               <div style={{ display: "grid", gap: 7 }}>
                 {cellarSommelierWines.map((wine) => (
+                  <div key={wine.id} style={{ display: "grid", minWidth: 0 }}>
                   <button
                     type="button"
-                    key={wine.id}
                     onClick={() => openWineFromDashboard(wine)}
                     style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "center", gap: 8, width: "100%", padding: "9px 10px", border: "1px solid var(--border)", borderRadius: 11, color: "var(--text)", textAlign: "left", background: "var(--surface-muted)", boxShadow: "none" }}
                   >
@@ -9725,6 +9725,8 @@ export function App() {
                     </span>
                     <b style={{ whiteSpace: "nowrap" }}>{sommelierWindowLabel(wine)}</b>
                   </button>
+                  <WinePlace allocations={wine.storage_allocations} locale={locale} onShow={() => showWinePlace(wine)} />
+                  </div>
                 ))}
               </div>
               {canGenerateAi ? (
@@ -10601,6 +10603,7 @@ export function App() {
                     dailyRecommendationReason={dailyRecommendationReason}
                     sommelierWindowLabel={sommelierWindowLabel}
                     openWineFromDashboard={openWineFromDashboard}
+                    onShowWinePlace={showWinePlace}
                     canGenerateAi={canGenerateAi}
                     openDishPairingForWine={openDishPairingForWine}
                   />

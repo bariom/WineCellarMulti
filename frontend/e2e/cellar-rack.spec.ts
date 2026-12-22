@@ -345,3 +345,23 @@ test("the Sommelier says where a recommended wine is and shows it lit in the rac
   await expect(rack.getByRole("button", { name: /^Fila 1 · posto 2/ })).toHaveClass(/is-highlighted/);
   await page.screenshot({ path: testInfo.outputPath("shown.png") });
 });
+
+test("the daily suggestion says where the wine is and shows it in the rack", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const placed = { ...looseAllocation, id: "a-1-2-false", quantity: 1, slot_row: 1, slot_column: 2, slot_front: false };
+  await mockApi(page, [], true, memberships, [{ ...wine, storage_allocations: [placed] }]);
+  await mockStorage(page, [placed]);
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Cantina/ }).first().click();
+  await page.getByRole("button", { name: "Consiglio disponibile" }).first().click();
+  const sommelier = page.getByRole("complementary", { name: "Sommelier della cantina" });
+  const place = sommelier.locator(".wine-place").first();
+  await expect(place).toContainText("Weinecke · Fila 1 · posto 2");
+  await expectNoHorizontalOverflow(page);
+  await sommelier.screenshot({ path: testInfo.outputPath("daily-place.png") });
+  await place.getByRole("button", { name: "Mostrami dove si trova" }).click();
+  const rack = page.locator(".wine-storage-section:visible .cellar-rack.has-highlight").first();
+  await expect(rack).toBeInViewport({ ratio: 0.6 });
+  await expect(rack.getByRole("button", { name: /^Fila 1 · posto 2/ })).toHaveClass(/is-highlighted/);
+  await page.screenshot({ path: testInfo.outputPath("daily-shown.png") });
+});
