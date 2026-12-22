@@ -305,7 +305,8 @@ test("moves a bottle to an empty slot by tapping it in the wine's rack", async (
   await bottle.click();
   await expectNoHorizontalOverflow(page);
   await rack.screenshot({ path: testInfo.outputPath("picked.png"), animations: "disabled" });
-  // Tapping it again puts it back down.
+  // Tapping it again, after the double-tap window, puts it back down.
+  await page.waitForTimeout(450);
   await bottle.click();
   await expect(bottle).toHaveAttribute("aria-pressed", "false");
   // Two quick taps open the take-out menu: pick it up again after a pause.
