@@ -4,7 +4,8 @@ import { ButtonBusyContent, EmptyState } from "../components/AppUi";
 import { AiActivity } from "../components/AiActivity";
 import { WineListChat } from "../components/WineListChat";
 import { reasoningEffortTranslationKey } from "../i18n";
-import type { RestaurantWineListQuestionPayload, RestaurantWineListQuestionResult, RestaurantWineListScanResult } from "../types";
+import { WinePlace } from "../components/StoragePanels";
+import type { RestaurantWineListQuestionPayload, RestaurantWineListQuestionResult, RestaurantWineListScanResult, StorageAllocation } from "../types";
 import "./RestaurantWineListRefined.css";
 
 type WineLike = {
@@ -14,6 +15,7 @@ type WineLike = {
   current_value: string | null;
   price: string;
   photo_thumbnail_url: string;
+  storage_allocations?: StorageAllocation[];
 };
 
 type PairingResult = {
@@ -75,6 +77,8 @@ type PairingViewProps = {
   formatAiBudget: (value: string | number) => string;
   onGeneratePairing: (event: FormEvent<HTMLFormElement>, context?: [string | null, string, string]) => void;
   onOpenWine: (wine: any) => void;
+  /** Open the wine on its storage, with the rack and the bottle lit. */
+  onShowWinePlace?: (wine: any) => void;
   onScanRestaurantWineList: (formData: FormData) => Promise<RestaurantWineListScanResult>;
   onAskRestaurantWineList: (payload: RestaurantWineListQuestionPayload) => Promise<RestaurantWineListQuestionResult>;
   onSavePairingPreferences: () => void;
@@ -117,6 +121,7 @@ export default function PairingView({
   locale,
   onGeneratePairing,
   onOpenWine,
+  onShowWinePlace,
   onScanRestaurantWineList,
   onAskRestaurantWineList,
   onSavePairingPreferences,
@@ -557,7 +562,8 @@ export default function PairingView({
                       const wine = wines.find((item) => item.id === match.wine_id);
                       const photoUrl = wine?.photo_thumbnail_url;
                       return (
-                      <button type="button" className="pairing-match" key={match.wine_id} style={photoUrl ? { gridTemplateColumns: "58px minmax(0, 1fr)", columnGap: "10px", alignItems: "center" } : undefined} onClick={() => {
+                      <div className="pairing-match-item" key={match.wine_id}>
+                      <button type="button" className="pairing-match" style={photoUrl ? { gridTemplateColumns: "58px minmax(0, 1fr)", columnGap: "10px", alignItems: "center" } : undefined} onClick={() => {
                         const wine = wines.find((item) => item.id === match.wine_id);
                         if (wine) onOpenWine(wine);
                       }}>
@@ -582,6 +588,8 @@ export default function PairingView({
                           {match.serving_note ? <span>{match.serving_note}</span> : null}
                         </div>
                       </button>
+                      <WinePlace allocations={wine?.storage_allocations} locale={locale} onShow={wine && onShowWinePlace ? () => onShowWinePlace(wine) : undefined} />
+                      </div>
                       );
                     })}
                   </div>

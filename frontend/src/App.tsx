@@ -6577,7 +6577,8 @@ export function App() {
   }, [selectedWineId, isWineCollectionView, wines, groupedFilteredWines]);
 
   useEffect(() => {
-    if (!selectedWineId || !isWineCollectionView) return;
+    // Opened on its storage: the storage section scrolls itself into view.
+    if (!selectedWineId || !isWineCollectionView || wineStorageFocus?.wineId === selectedWineId) return;
     const frame = window.requestAnimationFrame(() => {
       const detail = [...document.querySelectorAll<HTMLElement>(`[data-wine-detail-id="${selectedWineId}"]`)]
         .find((candidate) => candidate.getClientRects().length > 0);
@@ -8569,6 +8570,12 @@ export function App() {
 
   function openWineFromDashboard(wine: Wine) {
     openWineInView(wine, "cellar");
+  }
+
+  // From a Sommelier answer: the wine detail, scrolled to its storage with the rack and the bottle lit.
+  function showWinePlace(wine: Wine) {
+    openWineInView(wine, "cellar");
+    setWineStorageFocus((current) => ({ wineId: wine.id, requestId: (current?.requestId || 0) + 1 }));
   }
 
   function openDishPairingForWine(wine?: Wine) {
@@ -11116,6 +11123,11 @@ export function App() {
                 const wine = wines.find((item) => item.id === wineId);
                 if (wine) openWineFromDashboard(wine);
               }}
+              wines={wines}
+              onShowWinePlace={(wineId) => {
+                const wine = wines.find((item) => item.id === wineId);
+                if (wine) showWinePlace(wine);
+              }}
               pairingMaxPrice={pairingMaxPrice}
               onOpenPairing={(dish, result) => {
                 setPairingTargetWineId(null);
@@ -11175,6 +11187,7 @@ export function App() {
                   locale={locale}
                   onGeneratePairing={generatePairing}
                   onOpenWine={openWineFromPairing}
+                  onShowWinePlace={showWinePlace}
                   onScanRestaurantWineList={scanRestaurantWineList}
                   onAskRestaurantWineList={askRestaurantWineList}
                   onSavePairingPreferences={savePairingPreferences}

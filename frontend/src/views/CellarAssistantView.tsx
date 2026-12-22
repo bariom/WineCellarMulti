@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { AppIcon } from "../components/AppIcon";
+import { WinePlace } from "../components/StoragePanels";
 import { api } from "../services/api";
 import type {
   CellarCommandCatalogCandidate,
@@ -9,6 +10,7 @@ import type {
   WineLabelEnrichment,
   WineImageRecognitionResult,
   PairingResult,
+  Wine,
 } from "../types";
 import "./CellarAssistantView.css";
 import "./CellarAssistantVoice.css";
@@ -156,6 +158,10 @@ type CellarAssistantViewProps = {
   startVoice?: number | null;
   /** Open the page of a wine an answer names. */
   onOpenWine?: (wineId: string) => void;
+  /** The cellar's wines, to say where a named wine's bottles are. */
+  wines?: Wine[];
+  /** Open a named wine on its storage, with the rack and the bottle lit. */
+  onShowWinePlace?: (wineId: string) => void;
   /** Where this user's conversation in this cellar is kept for the session. */
   conversationKey?: string;
   /** Labels can be photographed and recognised for this user. */
@@ -176,6 +182,8 @@ export default function CellarAssistantView({
   initialQuestion = null,
   startVoice = null,
   onOpenWine,
+  wines,
+  onShowWinePlace,
   conversationKey,
   canRecognize = false,
   showModel = false,
@@ -1009,10 +1017,13 @@ export default function CellarAssistantView({
               <p><strong>{turn.label}</strong><span>{turn.shown || turn.content}</span></p>
             </div> : <p>{turn.content}</p>}
             {turn.wines?.length && onOpenWine ? <div className="cellar-assistant-wine-links" aria-label={isItalian ? "Vini citati" : "Wines mentioned"}>
-              {turn.wines.map((wine) => <button key={wine.id} type="button" className="secondary compact" onClick={() => onOpenWine(wine.id)}>
-                <AppIcon name="bottle" variant="navigation" />
-                <span><strong>{wine.name}</strong>{wineLinkDetail(wine) ? <small>{wineLinkDetail(wine)}</small> : null}</span>
-              </button>)}
+              {turn.wines.map((wine) => <div key={wine.id} className="cellar-assistant-wine-link">
+                <button type="button" className="secondary compact" onClick={() => onOpenWine(wine.id)}>
+                  <AppIcon name="bottle" variant="navigation" />
+                  <span><strong>{wine.name}</strong>{wineLinkDetail(wine) ? <small>{wineLinkDetail(wine)}</small> : null}</span>
+                </button>
+                <WinePlace allocations={wines?.find((item) => item.id === wine.id)?.storage_allocations} locale={locale} onShow={onShowWinePlace ? () => onShowWinePlace(wine.id) : undefined} />
+              </div>)}
             </div> : null}
             {turn.followUps?.length && index === conversation.length - 1 && !pendingQuestion ? <div className="cellar-assistant-follow-ups" aria-label={isItalian ? "Puoi chiedere anche" : "You could also ask"}>
               <small>{isItalian ? "Puoi chiedere anche" : "You could also ask"}</small>

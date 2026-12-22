@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
-import { memberships, mockApi, session, wine } from "./fixtures/app";
+import { memberships, mockApi, openSommelierFeature, session, wine } from "./fixtures/app";
 
 const fridge = { id: "loc-1", name: "Weinecke", description: "", is_default: true, sort_order: 0, bottle_count: 9, rack_rows: 6, rack_columns: 6, rack_front_slots: 2, bins: [] };
 const slot = (row: number, column: number, front: boolean, wine_type: string, wine_id = "wine-e2e-1") => ({ allocation_id: `a-${row}-${column}-${front}`, wine_id, wine_name: "Barolo", producer: "Rinaldi", vintage: "2019", wine_type, slot_row: row, slot_column: column, slot_front: front });
@@ -70,6 +70,8 @@ for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }
     await expect(head).toContainText("Fila 6 · davanti 1");
     await expectHeadVisible(head);
     await rack.screenshot({ path: testInfo.outputPath("rack-inspected.png") });
+    // Two taps within 400 ms open the take-out menu instead.
+    await page.waitForTimeout(450);
     await rack.getByRole("button", { name: "Fila 6 · davanti 1 · Barolo 2019" }).click();
     await expect(head).toContainText("Weinecke");
     await expectNoHorizontalOverflow(page);
@@ -312,4 +314,33 @@ test("moves a bottle to an empty slot by tapping it in the wine's rack", async (
   await rack.getByRole("button", { name: "Fila 4 · posto 3 · libero" }).click();
   await expect.poll(() => page.evaluate(() => JSON.parse(window.sessionStorage.getItem("rack-relocation") || "{}"))).toMatchObject({ wine_id: "wine-e2e-1", source_allocation_id: "a-1-1-false", quantity: 1, location_id: "loc-1", slot_row: 4, slot_column: 3, slot_front: false });
   await expect(rack.getByText("Tocca uno slot vuoto per spostarla.")).toHaveCount(0);
+});
+
+test("the Sommelier says where a recommended wine is and shows it lit in the rack", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const placed = { ...looseAllocation, id: "a-1-2-false", quantity: 1, slot_row: 1, slot_column: 2, slot_front: false };
+  await mockApi(page, [], true, memberships, [{ ...wine, storage_allocations: [placed] }], { ...session, cellar_ai_assistant_available: true });
+  await mockStorage(page, [placed]);
+  await page.addInitScript(({ id, name, producer }) => {
+    const previous = window.fetch;
+    window.fetch = async (input, init) => {
+      const path = new URL(String(input instanceof Request ? input.url : input), location.href).pathname;
+      if (path === "/api/v1/ai/cellar-assistant/ask") return Response.json({ answer: `Per la cena di questa sera ti consiglio il ${name}.`, wines: [{ id, name, producer, vintage: "2019" }], tools_used: [], model: "test-model", reasoning_effort: "low", estimated_cost_usd: "0.01" });
+      if (path === "/api/v1/ai/cellar-commands") return Response.json({ command_id: "c", status: "unsupported", intent: "unsupported", message: "", candidates: [], catalog_candidates: [], wishlist_lists: [], matched_wine: null, tasting: null, purchase_draft: null, strategy_purpose: null, strategy_quantity: null, strategy_bulk: false, collection_bulk: false, model: "test-model", estimated_cost_usd: "0" });
+      return previous(input, init);
+    };
+  }, { id: wine.id, name: wine.name, producer: wine.producer });
+  await page.goto("/");
+  await openSommelierFeature(page, /^Chiedi alla tua cantina/);
+  await page.getByLabel("Chiedi o racconta", { exact: true }).fill("Cosa apro stasera?");
+  await page.getByLabel("Chiedi o racconta", { exact: true }).press("Enter");
+  const link = page.locator(".cellar-assistant-wine-link").first();
+  await expect(link.locator(".wine-place")).toContainText("Weinecke · Fila 1 · posto 2");
+  await expectNoHorizontalOverflow(page);
+  await link.screenshot({ path: testInfo.outputPath("assistant-place.png") });
+  await link.getByRole("button", { name: "Mostrami dove si trova" }).click();
+  const rack = page.locator(".wine-storage-section:visible .cellar-rack.has-highlight").first();
+  await expect(rack).toBeInViewport({ ratio: 0.6 });
+  await expect(rack.getByRole("button", { name: /^Fila 1 · posto 2/ })).toHaveClass(/is-highlighted/);
+  await page.screenshot({ path: testInfo.outputPath("shown.png") });
 });

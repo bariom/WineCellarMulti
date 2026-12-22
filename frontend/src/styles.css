@@ -28804,3 +28804,8 @@ body,
 .cellar-rack-filler-list button > span { display: grid; min-width: 0; }
 .cellar-rack-filler-list button strong, .cellar-rack-filler-list button small { overflow-wrap: anywhere; }
 .cellar-rack-filler-list button > small { flex: 0 1 auto; text-align: right; opacity: .75; }
+/* Where a wine the Sommelier recommends is kept. */
+.wine-place { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; margin-top: 6px; color: var(--text-soft); font-size: var(--text-sm); }
+.wine-place > span { min-width: 0; overflow-wrap: anywhere; }
+.wine-place > button { min-height: 36px; border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.cellar-assistant-wine-link { display: grid; min-width: 0; max-width: 100%; }

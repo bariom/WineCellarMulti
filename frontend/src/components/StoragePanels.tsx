@@ -25,6 +25,18 @@ function positionLabel(allocation: StorageAllocation, locale: Locale) {
   return allocation.slot_row && allocation.slot_column ? `${place} · ${slotLabel({ row: allocation.slot_row, column: allocation.slot_column, front: Boolean(allocation.slot_front) }, locale)}` : place;
 }
 
+/** Where a recommended wine's bottles are, with a button that opens its storage (and rack) in the wine detail. */
+export function WinePlace({ allocations, locale, onShow }: { allocations?: StorageAllocation[]; locale: Locale; onShow?: () => void }) {
+  const placed = (allocations || []).filter((item) => item.location_id && item.quantity > 0);
+  if (!placed.length) return null;
+  const it = locale === "it";
+  const shown = placed.slice(0, 2).map((item) => positionLabel(item, locale));
+  return <div className="wine-place">
+    <span><span aria-hidden="true">📍 </span>{shown.join(" · ")}{placed.length > 2 ? (it ? ` e altre ${placed.length - 2}` : ` and ${placed.length - 2} more`) : ""}</span>
+    {onShow ? <button type="button" className="secondary compact" onClick={onShow}>{it ? "Mostrami dove si trova" : "Show me where it is"}</button> : null}
+  </div>;
+}
+
 export function WineLocationPicker({ locale, locationId, binId, disabled, onChange, formId, autoSelectDefault = true, onSelectionLabel, onLocation }: {
   locale: Locale; locationId: string; binId: string; disabled?: boolean; formId?: string;
   onChange: (locationId: string, binId: string) => void;
@@ -121,6 +133,7 @@ export function WineStorageSection({ wine, canWrite, locale, onChanged, focusReq
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const sectionRef = useRef<HTMLDetailsElement>(null);
+  const rackFocusPending = useRef(false);
   const selectedSource = allocations.find((item) => item.id === sourceId);
   async function load() {
     const nextAllocations = await api<StorageAllocation[]>(`/api/v1/storage/allocations?wine_id=${wine.id}`);
@@ -130,9 +143,25 @@ export function WineStorageSection({ wine, canWrite, locale, onChanged, focusReq
   useEffect(() => { void load().catch(() => setAllocations(wine.storage_allocations || [])); }, [wine.id, wine.quantity]);
   useEffect(() => {
     if (focusRequestId === null) return;
-    const frame = window.requestAnimationFrame(() => sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    // The section sits in the closed "Stock and purchases" group: open it first.
+    const group = sectionRef.current?.parentElement?.closest("details");
+    if (group) group.open = true;
+    rackFocusPending.current = true;
+    const frame = window.requestAnimationFrame(() => {
+      const rack = sectionRef.current?.querySelector(".wine-storage-rack");
+      if (rack) rackFocusPending.current = false;
+      (rack || sectionRef.current)?.scrollIntoView({ behavior: "smooth", block: rack ? "center" : "start" });
+    });
     return () => window.cancelAnimationFrame(frame);
   }, [focusRequestId]);
+  // The rack is drawn once the locations arrive: then it is what the user asked to see.
+  useEffect(() => {
+    if (!rackFocusPending.current) return;
+    const rack = sectionRef.current?.querySelector(".wine-storage-rack");
+    if (!rack) return;
+    rackFocusPending.current = false;
+    rack.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [rackLocations]);
   async function relocate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!sourceId || loading || !hasDestination || sameAsSource) return; setLoading(true); setError("");
     try {
