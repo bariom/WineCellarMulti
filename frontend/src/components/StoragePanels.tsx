@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import { api } from "../services/api";
-import { CellarRack, RackFiller, RackLayoutForm, slotLabel } from "./CellarRack";
+import { CellarRack, RackDirectionPicker, RackFiller, RackLayoutForm, slotLabel, slotsShortMessage } from "./CellarRack";
 import type { RackDirection, RackSlotKey } from "./CellarRack";
 import type { CellarLocation, Locale, StorageAllocation, Wine, WineStrategyAllocation, WineStrategyPurpose } from "../types";
 
@@ -182,14 +182,9 @@ export function WineStorageSection({ wine, canWrite, locale, onChanged, focusReq
             </fieldset>
             {rackEnabled && destination?.rack_rows && !binId ? <fieldset className="storage-move-slot">
               <legend>{it ? "Scegli lo slot (facoltativo)" : "Pick a slot (optional)"}</legend>
-              {slot && moveCount > 1 ? <div className="storage-move-direction" role="radiogroup" aria-label={it ? "Dove mettere le altre bottiglie" : "Where the other bottles go"}>
-                <span>{it ? `Le altre ${moveCount - 1}` : `The other ${moveCount - 1}`}</span>
-                {(["row", "column"] as const).map((value) => <label key={value} className={direction === value ? "is-active" : ""}><input type="radio" name="slot-direction" checked={direction === value} onChange={() => setDirection(value)} /><span>{value === "row" ? (it ? "In orizzontale" : "Across the row") : (it ? "In verticale" : "Down the column")}</span></label>)}
-              </div> : null}
+              {slot && moveCount > 1 ? <RackDirectionPicker count={moveCount} direction={direction} locale={locale} onChange={setDirection} /> : null}
               <CellarRack location={destination} locale={locale} selected={slot} fill={{ count: moveCount, direction, onPlan: setSlotsThatFit }} onSelect={(next) => setSlot((current) => current && current.row === next.row && current.column === next.column && current.front === next.front ? null : next)} />
-              {slotsShort ? <p className="form-error" role="alert">{it
-                ? `Da questo slot ${slotsThatFit === 1 ? "c'è solo 1 posto libero" : `ci sono solo ${slotsThatFit} posti liberi`} ${direction === "row" ? "nella fila" : "nella colonna"}: scegli un altro slot, l'altra direzione o meno bottiglie.`
-                : `Only ${slotsThatFit} free ${slotsThatFit === 1 ? "slot" : "slots"} from here ${direction === "row" ? "along the row" : "down the column"}: pick another slot, the other direction or fewer bottles.`}</p> : null}
+              {slotsShort ? <p className="form-error" role="alert">{slotsShortMessage(slotsThatFit, direction, locale)}</p> : null}
             </fieldset> : null}
             {sameAsSource ? <p className="consume-help">{it ? "Scegli una posizione diversa da quella attuale." : "Choose a different place from the current one."}</p> : null}
             <div className="form-actions">

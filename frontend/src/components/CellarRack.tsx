@@ -206,12 +206,30 @@ function placeableSource(wine: Wine, locationId: string): StorageAllocation | un
   return (wine.storage_allocations || []).filter((item) => !item.slot_row && item.quantity > 0).sort((a, b) => rank(a) - rank(b))[0];
 }
 
-/** The rack in settings: tap an empty slot, pick a wine, and one of its bottles moves there. */
+export function slotsShortMessage(fits: number, direction: RackDirection, locale: Locale) {
+  return locale === "it"
+    ? `Da questo slot ${fits === 1 ? "c'è solo 1 posto libero" : `ci sono solo ${fits} posti liberi`} ${direction === "row" ? "nella fila" : "nella colonna"}: scegli un altro slot, l'altra direzione o meno bottiglie.`
+    : `Only ${fits} free ${fits === 1 ? "slot" : "slots"} from here ${direction === "row" ? "along the row" : "down the column"}: pick another slot, the other direction or fewer bottles.`;
+}
+
+/** Pills to choose where the bottles after the first go: along the row or down the column. */
+export function RackDirectionPicker({ count, direction, locale, onChange }: { count: number; direction: RackDirection; locale: Locale; onChange: (next: RackDirection) => void }) {
+  const it = locale === "it";
+  return <div className="storage-move-direction" role="radiogroup" aria-label={it ? "Dove mettere le altre bottiglie" : "Where the other bottles go"}>
+    <span>{it ? `Le altre ${count - 1}` : `The other ${count - 1}`}</span>
+    {(["row", "column"] as const).map((value) => <label key={value} className={direction === value ? "is-active" : ""}><input type="radio" name="slot-direction" checked={direction === value} onChange={() => onChange(value)} /><span>{value === "row" ? (it ? "In orizzontale" : "Across the row") : (it ? "In verticale" : "Down the column")}</span></label>)}
+  </div>;
+}
+
+/** The rack in settings: tap an empty slot, pick a wine, and its bottles fill that slot and the free ones after it. */
 export function RackFiller({ location, locale, canWrite, onChanged }: {
   location: CellarLocation; locale: Locale; canWrite: boolean; onChanged: () => Promise<void> | void;
 }) {
   const it = locale === "it";
   const [slot, setSlot] = useState<RackSlotKey | null>(null);
+  const [count, setCount] = useState(1);
+  const [direction, setDirection] = useState<RackDirection>("row");
+  const [fits, setFits] = useState(1);
   const [wines, setWines] = useState<Wine[] | null>(null);
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
@@ -221,18 +239,21 @@ export function RackFiller({ location, locale, canWrite, onChanged }: {
   // On a phone the picker opens below the rack, out of sight.
   useEffect(() => { if (slot) fillerRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [slot]);
   function open(next: RackSlotKey) {
-    setSlot(next); setError(""); setQuery("");
+    setSlot(next); setError(""); setQuery(""); setCount(1);
     if (!wines) void api<Wine[]>("/api/v1/wines").then(setWines).catch(() => setWines([]));
   }
   const needle = query.trim().toLocaleLowerCase();
-  const candidates = (wines || [])
-    .map((wine) => ({ wine, source: placeableSource(wine, location.id) }))
-    .filter(({ wine, source }) => source && (!needle || `${wine.name} ${wine.producer} ${wine.vintage}`.toLocaleLowerCase().includes(needle)));
+  const placeable = (wines || []).map((wine) => ({ wine, source: placeableSource(wine, location.id) }));
+  // The API places at most 30 bottles in one go.
+  const maxCount = Math.min(30, Math.max(1, ...placeable.map(({ source }) => source?.quantity || 0)));
+  const short = count > 1 && fits < count;
+  const candidates = placeable
+    .filter(({ wine, source }) => source && source.quantity >= count && (!needle || `${wine.name} ${wine.producer} ${wine.vintage}`.toLocaleLowerCase().includes(needle)));
   async function place(wine: Wine, source: StorageAllocation) {
-    if (!slot || saving) return;
+    if (!slot || saving || short) return;
     setSaving(true); setError("");
     try {
-      await api("/api/v1/storage/relocations", { method: "POST", body: JSON.stringify({ wine_id: wine.id, source_allocation_id: source.id, quantity: 1, location_id: location.id, slot_row: slot.row, slot_column: slot.column, slot_front: slot.front }) });
+      await api("/api/v1/storage/relocations", { method: "POST", body: JSON.stringify({ wine_id: wine.id, source_allocation_id: source.id, quantity: count, location_id: location.id, slot_row: slot.row, slot_column: slot.column, slot_front: slot.front, slot_direction: count > 1 ? direction : null }) });
       // Reloaded on the next open: the moved bottle changed the wine's places.
       setSlot(null); setWines(null); setVersion((current) => current + 1);
       await onChanged();
@@ -242,18 +263,28 @@ export function RackFiller({ location, locale, canWrite, onChanged }: {
   }
   const fromLabel = (source: StorageAllocation) => !source.location_id ? (it ? "da collocare" : "unassigned") : source.location_id === location.id ? (it ? "già qui, senza slot" : "already here, no slot") : `${it ? "da" : "from"} ${[source.location_name, source.bin_name].filter(Boolean).join(" · ")}`;
   return <>
-    <CellarRack location={location} locale={locale} refreshKey={`${location.bottle_count}-${version}`} selected={slot} onEmptySlot={canWrite ? open : undefined} onMoved={canWrite ? onChanged : undefined} />
+    <CellarRack location={location} locale={locale} refreshKey={`${location.bottle_count}-${version}`} selected={slot} fill={slot ? { count, direction, onPlan: setFits } : undefined} onEmptySlot={canWrite ? open : undefined} onMoved={canWrite ? onChanged : undefined} />
     {canWrite && !slot ? <p className="consume-help">{it ? "Tocca uno slot vuoto per metterci una bottiglia, o una bottiglia per spostarla; toccala due volte per toglierla." : "Tap an empty slot to put a bottle in it, or a bottle to move it; double-tap it to take it out."}</p> : null}
     {slot ? <section ref={fillerRef} className="cellar-rack-filler" aria-label={it ? "Scegli il vino per lo slot" : "Choose the wine for the slot"}>
       <strong>{slotLabel(slot, locale)}: {it ? "quale vino?" : "which wine?"}</strong>
+      {maxCount > 1 ? <div className="storage-move-count">
+        <span>{it ? "Quante bottiglie" : "How many bottles"}</span>
+        <div className="storage-stepper" role="group" aria-label={it ? "Bottiglie da collocare" : "Bottles to place"}>
+          <button type="button" className="secondary" aria-label={it ? "Una in meno" : "One fewer"} disabled={count <= 1} onClick={() => setCount(count - 1)}>−</button>
+          <input type="number" min="1" max={maxCount} value={count} aria-label={it ? "Bottiglie da collocare" : "Bottles to place"} onChange={(event) => setCount(Math.min(Math.max(Number(event.target.value) || 1, 1), maxCount))} />
+          <button type="button" className="secondary" aria-label={it ? "Una in più" : "One more"} disabled={count >= maxCount} onClick={() => setCount(count + 1)}>+</button>
+        </div>
+      </div> : null}
+      {count > 1 ? <RackDirectionPicker count={count} direction={direction} locale={locale} onChange={setDirection} /> : null}
+      {short ? <p className="form-error" role="alert">{slotsShortMessage(fits, direction, locale)}</p> : null}
       <input type="search" value={query} placeholder={it ? "Cerca per nome, produttore o annata" : "Search by name, producer or vintage"} aria-label={it ? "Cerca vino" : "Search wine"} onChange={(event) => setQuery(event.target.value)} />
       {error ? <p className="form-error" role="alert">{error}</p> : null}
       {wines === null ? <p className="consume-help">{it ? "Carico i vini…" : "Loading wines…"}</p> : candidates.length ? <ul className="cellar-rack-filler-list">
-        {candidates.slice(0, 30).map(({ wine, source }) => <li key={wine.id}><button type="button" className="secondary" disabled={saving} onClick={() => source && void place(wine, source)}>
+        {candidates.slice(0, 30).map(({ wine, source }) => <li key={wine.id}><button type="button" className="secondary" disabled={saving || short} onClick={() => source && void place(wine, source)}>
           <span><strong>{[wine.name, wine.vintage].filter(Boolean).join(" ")}</strong>{wine.producer ? <small>{wine.producer}</small> : null}</span>
-          <small>{source ? fromLabel(source) : ""}</small>
+          <small>{source ? `${fromLabel(source)} · ${source.quantity} ${it ? "bott." : "btl."}` : ""}</small>
         </button></li>)}
-      </ul> : <p className="consume-help">{it ? "Nessuna bottiglia senza slot da collocare." : "No bottles without a slot to place."}</p>}
+      </ul> : <p className="consume-help">{count > 1 ? (it ? `Nessun vino con ${count} bottiglie senza slot.` : `No wine with ${count} bottles without a slot.`) : (it ? "Nessuna bottiglia senza slot da collocare." : "No bottles without a slot to place.")}</p>}
       <div className="form-actions"><button type="button" className="secondary" disabled={saving} onClick={() => setSlot(null)}>{it ? "Annulla" : "Cancel"}</button></div>
     </section> : null}
   </>;

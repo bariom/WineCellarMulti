@@ -223,6 +223,39 @@ for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }
     await expect.poll(() => page.evaluate(() => JSON.parse(window.sessionStorage.getItem("rack-relocation") || "{}"))).toMatchObject({ wine_id: wine.id, source_allocation_id: "alloc-loose", slot_row: 3, slot_column: 2, slot_front: false, quantity: 1, location_id: "loc-1" });
     await expect(filler).toHaveCount(0);
   });
+
+  test(`fills several slots from settings along the row or down the column at ${viewport.width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize(viewport);
+    const stocked = { ...wine, storage_allocations: [{ id: "alloc-loose", wine_id: wine.id, location_id: null, location_name: "", bin_id: null, bin_name: "", quantity: 3 }] };
+    await mockApi(page, [], false, memberships, [stocked]);
+    await mockStorage(page);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Apri menu account", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Impostazioni" }).click();
+    await page.getByRole("tab", { name: "Collocazione", exact: true }).click();
+    const rack = page.locator(".cellar-rack");
+    await rack.getByRole("button", { name: "Fila 5 · posto 1 · libero" }).click();
+    const filler = page.getByRole("region", { name: "Scegli il vino per lo slot" });
+    const choice = filler.getByRole("button", { name: new RegExp(wine.name) });
+    await expect(choice).toContainText("3 bott.");
+    await filler.getByRole("button", { name: "Una in più" }).click();
+    await filler.getByRole("button", { name: "Una in più" }).click();
+    await expect(filler.getByRole("button", { name: "Una in più" })).toBeDisabled();
+    await expect(filler.getByRole("radio", { name: "In orizzontale" })).toBeChecked();
+    await expect(rack.locator(".cellar-rack-slot.is-selected")).toHaveCount(3);
+    // Down column 1 only rows 5 and 6 are left: the wine cannot be picked.
+    await filler.getByRole("radio", { name: "In verticale" }).check();
+    await expect(rack.locator(".cellar-rack-slot.is-selected")).toHaveCount(2);
+    await expect(filler.getByRole("alert")).toContainText("ci sono solo 2 posti liberi nella colonna");
+    await expect(choice).toBeDisabled();
+    await expectNoHorizontalOverflow(page);
+    await page.locator(".storage-location-list").screenshot({ path: testInfo.outputPath("filler-short.png") });
+    await filler.getByRole("radio", { name: "In orizzontale" }).check();
+    await expect(filler.getByRole("alert")).toHaveCount(0);
+    await page.locator(".storage-location-list").screenshot({ path: testInfo.outputPath("filler-row.png") });
+    await choice.click();
+    await expect.poll(() => page.evaluate(() => JSON.parse(window.sessionStorage.getItem("rack-relocation") || "{}"))).toMatchObject({ wine_id: wine.id, source_allocation_id: "alloc-loose", slot_row: 5, slot_column: 1, slot_front: false, quantity: 3, slot_direction: "row", location_id: "loc-1" });
+  });
 }
 
 for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 430, height: 932 }]) {

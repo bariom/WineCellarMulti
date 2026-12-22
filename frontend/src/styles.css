@@ -28794,9 +28794,9 @@ body,
 .storage-move-direction label.is-active { border-color: var(--primary); background: var(--primary); color: var(--primary-contrast); }
 .storage-move-direction input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .storage-move-direction label:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
-.storage-relocation-form .storage-move-direction label > span { font-size: var(--text-sm); font-weight: 750; white-space: nowrap; color: var(--text); }
+:is(.storage-relocation-form, .cellar-rack-filler) .storage-move-direction label > span { font-size: var(--text-sm); font-weight: 750; white-space: nowrap; color: var(--text); letter-spacing: normal; text-transform: none; }
 /* Beats the detail form's muted label text. */
-.storage-relocation-form .storage-move-direction label.is-active > span { color: var(--primary-contrast); }
+:is(.storage-relocation-form, .cellar-rack-filler) .storage-move-direction label.is-active > span { color: var(--primary-contrast); }
 .cellar-rack-filler { display: grid; gap: .55rem; padding: .75rem; border: 1px solid var(--accent); border-radius: var(--radius-card); min-width: 0; }
 .cellar-rack-filler input { width: 100%; min-width: 0; }
 .cellar-rack-filler-list { display: grid; gap: .4rem; max-height: 18rem; overflow-y: auto; margin: 0; padding: 0; list-style: none; }

@@ -420,24 +420,24 @@
   padding: 4px 14px 14px;
 }
 
-.wine-storage-section .storage-move-count {
+:is(.wine-storage-section, .cellar-rack-filler) .storage-move-count {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
 }
 
-.wine-storage-section .storage-move-count > span {
+:is(.wine-storage-section, .cellar-rack-filler) .storage-move-count > span {
   color: var(--text-muted);
   font: 500 var(--text-sm)/1.2 var(--font-ui);
 }
 
-.wine-storage-section .storage-move-count > small {
+:is(.wine-storage-section, .cellar-rack-filler) .storage-move-count > small {
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
 
-.wine-storage-section .storage-stepper {
+:is(.wine-storage-section, .cellar-rack-filler) .storage-stepper {
   display: inline-grid;
   grid-template-columns: 44px 56px 44px;
   overflow: hidden;
@@ -446,7 +446,7 @@
   background: var(--surface);
 }
 
-.wine-storage-section .storage-stepper > button {
+:is(.wine-storage-section, .cellar-rack-filler) .storage-stepper > button {
   min-height: 40px;
   padding: 0;
   border: 0;
@@ -456,12 +456,12 @@
   font-size: 1.15rem;
 }
 
-.wine-storage-section .storage-stepper > button:disabled {
+:is(.wine-storage-section, .cellar-rack-filler) .storage-stepper > button:disabled {
   color: var(--text-muted);
   opacity: 0.45;
 }
 
-.wine-storage-section .storage-stepper > input {
+:is(.wine-storage-section, .cellar-rack-filler) .storage-stepper > input {
   min-height: 40px;
   min-width: 0;
   padding: 0;
@@ -475,8 +475,8 @@
   -moz-appearance: textfield;
 }
 
-.wine-storage-section .storage-stepper > input::-webkit-inner-spin-button,
-.wine-storage-section .storage-stepper > input::-webkit-outer-spin-button {
+:is(.wine-storage-section, .cellar-rack-filler) .storage-stepper > input::-webkit-inner-spin-button,
+:is(.wine-storage-section, .cellar-rack-filler) .storage-stepper > input::-webkit-outer-spin-button {
   margin: 0;
   -webkit-appearance: none;
 }
