@@ -3063,13 +3063,6 @@ export function App() {
     }
   }
 
-  function focusLoginAfterVerification() {
-    setAuthMode("login");
-    window.requestAnimationFrame(() => {
-      document.getElementById("auth-login-email")?.focus();
-    });
-  }
-
   async function loginWithPasskey() {
     if (!window.PublicKeyCredential) {
       setError("Passkey not supported by this browser");
@@ -5857,7 +5850,6 @@ export function App() {
           <span className="auth-status-kicker">{t("onboardingAccessStep")}</span>
           <strong>{t("emailVerificationSuccessTitle")}</strong>
           <span>{t("emailVerificationSuccessHelp")}</span>
-          <button type="button" onClick={focusLoginAfterVerification}>{t("signInNow")}</button>
         </div>
       ) : null}
       {session?.pending_email_verification ? (

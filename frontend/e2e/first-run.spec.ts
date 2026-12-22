@@ -124,3 +124,21 @@ test("outside the demo the cellar assistant shows no demo notice", async ({ page
   await expect(page.getByRole("heading", { name: "Assistente Cantina AI" })).toBeVisible();
   await expect(page.getByText("Non attivo nella demo")).toHaveCount(0);
 });
+
+for (const [width, height] of [[390, 844], [1440, 900]] as const) {
+  test(`after confirming the email the visitor is told to sign in again below, with no dead button (${width})`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height });
+    await page.route("**/api/v1/session", route => route.fulfill({ json: { authenticated: false } }));
+    await page.route("**/api/v1/public-config", route => route.fulfill({ json: { free_tier_label_limit: 15 } }));
+    await page.route("**/api/v1/auth/verify-email", route => route.fulfill({ json: { status: "verified" } }));
+    await page.goto("/?lang=it&email_verify_token=abc");
+    await page.getByRole("button", { name: "Conferma email", exact: true }).click();
+    const notice = page.getByRole("status").filter({ hasText: "Il tuo account è attivo" });
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText("Ora esegui di nuovo l'accesso qui sotto");
+    await expect(notice.getByRole("button")).toHaveCount(0);
+    await expect(page.locator("#auth-login-email").filter({ visible: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`email-verified-${width}.png`) });
+  });
+}

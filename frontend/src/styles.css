@@ -8946,11 +8946,6 @@ button.balance-indicator:focus-visible {
   line-height: 1.5;
 }
 
-.email-verification-success-notice button {
-  justify-self: start;
-  margin-top: 4px;
-}
-
 .registration-email-guide {
   display: grid;
   gap: 5px;
