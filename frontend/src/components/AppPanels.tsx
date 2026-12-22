@@ -18,7 +18,7 @@ import { rawNullableString, rawNumber, rawString } from "../services/offlineBack
 import { api } from "../services/api";
 import { tasteTraitLabel } from "../domain/tasteStrength";
 import type { WineStockLot } from "../types";
-import { WineLocationPicker, WineStorageSection, WineStrategySection } from "./StoragePanels";
+import { WineLocationPicker, WinePlace, WineStorageSection, WineStrategySection } from "./StoragePanels";
 import { slotLabel } from "./CellarRack";
 import LocalizedDateInput from "./LocalizedDateInput";
 import WishlistOffers from "./WishlistOffers";
@@ -1266,6 +1266,14 @@ export function WineDetail({
     });
   }
 
+  // Asks the storage section to open on the rack: from outside (a Sommelier answer, a list chip) or from the place line.
+  // Local, so moving to another wine in the same detail does not reopen it.
+  const [storageFocus, setStorageFocus] = useState<number | null>(null);
+  useEffect(() => { setStorageFocus(null); }, [wine.id]);
+  useEffect(() => { if (focusStorageRequestId !== null) setStorageFocus((current) => (current || 0) + 1); }, [focusStorageRequestId]);
+  const rackEnabled = Boolean(session && !session.is_free_tier);
+  const inRack = rackEnabled && (wine.storage_allocations || []).some((item) => item.slot_row && item.quantity > 0);
+
   const drinkStart = wine.drink_from || Number(wine.vintage) || new Date().getFullYear();
   const drinkEnd = wine.drink_to || drinkStart;
   const peakStart = wine.drink_peak_from || drinkStart;
@@ -1601,6 +1609,7 @@ export function WineDetail({
             <span>{t("quantity")}</span>
             <strong>{wineQuantityLabel(wine, session, t("bottles").toLowerCase(), locale, restaurantMode)}</strong>
           </div>
+          {!restaurantMode ? <div className="detail-hero-place"><WinePlace allocations={wine.storage_allocations} locale={locale} showLabel={locale === "it" ? "Mostra nel rack" : "Show in the rack"} onShow={inRack ? () => setStorageFocus((current) => (current || 0) + 1) : undefined} /></div> : null}
       </div>
 
       {restaurantMode ? <section className="restaurant-wine-sales-history" aria-busy={salesHistoryLoading}>
@@ -1948,7 +1957,7 @@ export function WineDetail({
 
       <details className="detail-section wine-detail-group wine-detail-group--stock" data-wine-detail-section="05" tabIndex={-1}>
         <summary className="wine-detail-structured-summary"><div><span>05</span><strong>{locale === "it" ? "Giacenza e acquisti" : "Stock and purchases"}</strong></div><small>{locale === "it" ? "Posizione, lotti e costi" : "Location, lots and costs"}</small></summary>
-        <WineStorageSection wine={wine} canWrite={canWrite} locale={locale} onChanged={onLotsChanged} focusRequestId={focusStorageRequestId} rackEnabled={Boolean(session && !session.is_free_tier)} />
+        <WineStorageSection wine={wine} canWrite={canWrite} locale={locale} onChanged={onLotsChanged} focusRequestId={storageFocus} rackEnabled={rackEnabled} />
         <Suspense fallback={<LoadingState label={t("loadingData")} compact />}><WineLotsSection wine={wine} canWrite={canWrite} saving={saving} locale={locale} onChanged={onLotsChanged} /></Suspense>
         <Suspense fallback={<LoadingState label={t("loadingData")} compact />}><PurchaseDocuments wineId={wine.id} locale={locale} canWrite={canWrite} /></Suspense>
       </details>

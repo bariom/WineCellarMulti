@@ -26,14 +26,14 @@ function positionLabel(allocation: StorageAllocation, locale: Locale) {
 }
 
 /** Where a recommended wine's bottles are, with a button that opens its storage (and rack) in the wine detail. */
-export function WinePlace({ allocations, locale, onShow }: { allocations?: StorageAllocation[]; locale: Locale; onShow?: () => void }) {
+export function WinePlace({ allocations, locale, onShow, showLabel }: { allocations?: StorageAllocation[]; locale: Locale; onShow?: () => void; showLabel?: string }) {
   const placed = (allocations || []).filter((item) => item.location_id && item.quantity > 0);
   if (!placed.length) return null;
   const it = locale === "it";
   const shown = placed.slice(0, 2).map((item) => positionLabel(item, locale));
   return <div className="wine-place">
     <span><span aria-hidden="true">📍 </span>{shown.join(" · ")}{placed.length > 2 ? (it ? ` e altre ${placed.length - 2}` : ` and ${placed.length - 2} more`) : ""}</span>
-    {onShow ? <button type="button" className="secondary compact" onClick={onShow}>{it ? "Mostrami dove si trova" : "Show me where it is"}</button> : null}
+    {onShow ? <button type="button" className="secondary compact" onClick={onShow}>{showLabel || (it ? "Mostrami dove si trova" : "Show me where it is")}</button> : null}
   </div>;
 }
 

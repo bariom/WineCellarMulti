@@ -365,3 +365,36 @@ test("the daily suggestion says where the wine is and shows it in the rack", asy
   await expect(rack.getByRole("button", { name: /^Fila 1 · posto 2/ })).toHaveClass(/is-highlighted/);
   await page.screenshot({ path: testInfo.outputPath("daily-shown.png") });
 });
+
+for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 430, height: 932 }]) {
+  test(`the wine detail says where the bottles are and shows them in the rack at ${viewport.width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize(viewport);
+    const placed = { ...looseAllocation, id: "a-1-2-false", location_name: "Cantinetta del soggiorno", quantity: 1, slot_row: 1, slot_column: 2, slot_front: false };
+    await mockApi(page, [], false, memberships, [{ ...wine, storage_allocations: [placed, { ...looseAllocation, id: "alloc-2", quantity: 3 }] }]);
+    await mockStorage(page, [placed]);
+    await page.goto("/");
+    await page.getByRole("button", { name: /^Cantina/ }).first().click();
+    await page.locator('[data-wine-row-id="wine-e2e-1"] article').click();
+    const place = page.locator(".wine-detail:visible .detail-hero-place .wine-place").first();
+    await expect(place).toContainText("Cantinetta del soggiorno · Fila 1 · posto 2 · Weinecke");
+    await expectNoHorizontalOverflow(page);
+    // Status and quantity stay above the drinking window, which the line pushes down only a little.
+    await page.locator(".wine-detail:visible .detail-hero-metrics").first().screenshot({ path: testInfo.outputPath("hero-place.png") });
+    await place.getByRole("button", { name: "Mostra nel rack" }).click();
+    const rack = page.locator(".wine-storage-section:visible .cellar-rack.has-highlight").first();
+    await expect(rack).toBeInViewport({ ratio: 0.6 });
+    await expect(rack.getByRole("button", { name: /^Fila 1 · posto 2/ })).toHaveClass(/is-highlighted/);
+  });
+}
+
+test("on the free plan the wine detail names the place without a rack button", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page, [], false, memberships, [{ ...wine, storage_allocations: [looseAllocation] }], { ...session, is_free_tier: true });
+  await mockStorage(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Cantina/ }).first().click();
+  await page.locator('[data-wine-row-id="wine-e2e-1"] article').click();
+  const place = page.locator(".wine-detail:visible .detail-hero-place .wine-place").first();
+  await expect(place).toContainText("Weinecke");
+  await expect(place.getByRole("button")).toHaveCount(0);
+});
