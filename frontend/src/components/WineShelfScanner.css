@@ -283,7 +283,7 @@
 .wine-shelf-choice-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .wine-shelf-choice-badges > span { padding: 4px 9px; border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: 700; }
 .wine-shelf-choice-badges > .is-owned { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent-text); }
-.wine-shelf-choice-badges > .is-uncertain { background: color-mix(in srgb, var(--warning, #b7791f) 16%, var(--surface)); color: var(--warning, #b7791f); }
+.wine-shelf-choice-badges > .is-uncertain { background: color-mix(in srgb, var(--warning) 16%, var(--surface)); color: var(--warning-text); }
 .wine-shelf-choice-badges > button { margin-left: auto; }
 .wine-shelf-empty { margin: 0; padding: 14px; border: 1px dashed var(--line); border-radius: var(--radius-card); color: var(--text-muted); }
 

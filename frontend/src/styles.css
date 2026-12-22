@@ -29,6 +29,13 @@
   --drink-young: #d9b64b;
   --drink-ideal: #2f8f64;
   --drink-past: #c95866;
+  --drink-soon: #d0802e;
+  /* Maturity phases for charts: one palette shared by Quadrante, Overview and Evolution. */
+  --phase-ready: var(--drink-ideal);
+  --phase-waiting: #5f7f8e;
+  --phase-closing: var(--drink-soon);
+  --phase-overdue: var(--drink-past);
+  --phase-unknown: color-mix(in srgb, var(--text-muted) 55%, var(--surface));
   --wine-row-shadow-y: 3px;
   --wine-row-shadow-blur: 3px;
   --wine-detail-shadow-y: 8px;
@@ -93,6 +100,8 @@
   --drink-young: #d7bd6d;
   --drink-ideal: #6bc29f;
   --drink-past: #d45a6e;
+  --drink-soon: #e0954a;
+  --phase-waiting: #86a5b3;
   --bar-muted: #26352e;
   --shadow-soft: 0 16px 36px rgba(0, 0, 0, 0.38);
   --shadow-premium: 0 22px 48px rgba(0, 0, 0, 0.46);
@@ -132,6 +141,8 @@
   --drink-young: #d0a64d;
   --drink-ideal: #7fa16f;
   --drink-past: #b65e64;
+  --drink-soon: #d08a45;
+  --phase-waiting: #8fa3a8;
   --bar-muted: #382c24;
   --shadow-soft: 0 18px 42px rgba(0, 0, 0, 0.46);
   --shadow-premium: 0 24px 56px rgba(0, 0, 0, 0.52);
@@ -172,6 +183,8 @@
     --drink-young: #d7bd6d;
     --drink-ideal: #6bc29f;
     --drink-past: #d45a6e;
+    --drink-soon: #e0954a;
+    --phase-waiting: #86a5b3;
     --bar-muted: #26352e;
     --shadow-soft: 0 16px 36px rgba(0, 0, 0, 0.38);
     --focus: rgba(217, 188, 114, 0.42);
@@ -212,6 +225,8 @@
   --drink-young: #c29234;
   --drink-ideal: #3e8462;
   --drink-past: #b64d60;
+  --drink-soon: #c27530;
+  --phase-waiting: #587685;
   --bar-muted: #e4e9df;
   --chart-bar-start: #4b1324;
   --chart-bar-end: #a9782a;
@@ -1730,7 +1745,7 @@ summary:focus-visible {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-xl);
   background: linear-gradient(180deg, var(--surface-raised) 0%, var(--surface) 100%);
-  box-shadow: var(--shadow-strong);
+  box-shadow: var(--shadow-premium);
 }
 
 .auth-modal-head {
@@ -12229,7 +12244,7 @@ button.stat-card:hover {
 }
 
 .restaurant-wine-sales-history-heading strong {
-  color: var(--accent-deep);
+  color: var(--accent-strong);
   font-size: 1.35rem;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -14877,7 +14892,7 @@ textarea {
   padding: 0 .42rem;
   border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--border));
   border-radius: var(--radius-pill);
-  color: var(--accent-deep, var(--accent));
+  color: var(--accent-strong);
   background: color-mix(in srgb, var(--accent) 10%, var(--surface));
   font-size: var(--text-xs);
   font-weight: 800;
@@ -18804,10 +18819,10 @@ tbody tr:hover {
   min-width: 0;
   max-width: 100%;
   padding: 1.35rem;
-  border: 1px solid var(--border-color, #d8d2c5);
+  border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface, #fff);
-  color: var(--text-color, #1f2a24);
+  color: var(--text);
 }
 
 .coownership-detail-grid {
@@ -18851,14 +18866,14 @@ tbody tr:hover {
   display: grid;
   gap: 0.35rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border-color, #d8d2c5);
+  border-bottom: 1px solid var(--border);
 }
 
 .coownership-document footer {
   margin-top: 1.25rem;
   padding-top: 1rem;
   padding-bottom: 0;
-  border-top: 1px solid var(--border-color, #d8d2c5);
+  border-top: 1px solid var(--border);
   border-bottom: 0;
   overflow-wrap: anywhere;
 }
@@ -22145,7 +22160,7 @@ body,
 .cellar-stats-page-heading > div { display: grid; gap: 3px; }
 .cellar-stats-page-heading span,
 .cellar-analytics-heading > span {
-  color: var(--accent-strong, var(--accent));
+  color: var(--accent-strong);
   font-size: var(--text-xs);
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -22345,7 +22360,7 @@ body,
   height: 6px;
   margin-left: -8px;
   border-radius: 50%;
-  background: var(--success, #2f7d59);
+  background: var(--success);
 }
 .collection-health-list--compact > .needs-attention::before { background: var(--accent); }
 .collection-health-list--compact span { flex: 1; font-size: var(--text-xs); font-weight: 600; }
@@ -22919,6 +22934,9 @@ body,
   .pairing-sidekick-empty { font-size: var(--text-xs); line-height: 1.35; }
 }
 
+/* Active bottom-nav tab (phone and tablet bars): a short gold bar with glow over icon and label. */
+.mobile-bottom-navigation button.active::before { content: ""; position: absolute; top: 0; left: 50%; width: 18px; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 70%, transparent); translate: -50% 0; }
+
 /* Touch-first application shell: compact search at the top and a persistent
    thumb-reachable navigation bar, inspired by the native cellar experience. */
 @media (max-width: 820px) {
@@ -22932,7 +22950,7 @@ body,
   .mobile-bottom-navigation { position: fixed; z-index: 180; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; min-height: calc(68px + env(safe-area-inset-bottom, 0px)); padding: 7px 8px calc(7px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid color-mix(in srgb, var(--border) 78%, var(--accent)); background: color-mix(in srgb, var(--surface-raised) 94%, transparent); box-shadow: 0 -12px 30px color-mix(in srgb, var(--collector-depth) 24%, transparent); backdrop-filter: blur(18px) saturate(125%); }
   .mobile-bottom-navigation button { display: grid; min-width: 0; min-height: 52px; padding: 5px 0; letter-spacing: -0.015em; place-items: center; gap: 3px; border: 0; border-radius: var(--radius-card); color: var(--text-muted); background: transparent; box-shadow: none; font-size: .72rem; font-weight: 750; white-space: nowrap; line-height: 1.1; }
   .mobile-bottom-navigation button .app-icon { font-size: 1.2rem; }
-  .mobile-bottom-navigation button.active { color: var(--primary); background: color-mix(in srgb, var(--primary) 9%, transparent); }
+  .mobile-bottom-navigation button.active { position: relative; color: var(--accent-text); background: transparent; }
   .mobile-bottom-navigation .mobile-bottom-navigation-add { width: 52px; height: 52px; min-height: 52px; margin: -20px auto 0; padding: 0; border: 3px solid var(--page); border-radius: 50%; color: #fff; background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 88%, var(--accent)), var(--primary)); box-shadow: 0 10px 20px color-mix(in srgb, var(--primary) 36%, transparent); font-size: 1.9rem; font-weight: 500; }
   .mobile-bottom-navigation .mobile-bottom-navigation-add span { transform: translateY(-1px); }
 
@@ -25552,8 +25570,9 @@ body,
   }
 
   .mobile-bottom-navigation button.active {
-    color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 9%, transparent);
+    position: relative;
+    color: var(--accent-text);
+    background: transparent;
   }
 
   .mobile-bottom-navigation .mobile-bottom-navigation-add {
@@ -25610,7 +25629,7 @@ body,
   }
 
 }
- .ai-pack-upgrade-notice{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 0 1rem;padding:1rem 1.15rem;border:1px solid #c89c42;border-radius:1rem;background:#fff8e8}.ai-pack-upgrade-notice>div{display:grid;gap:.2rem}.ai-pack-upgrade-notice span{font-size:var(--text-xs);font-weight:900;letter-spacing:.08em;color:#9a6c14}.ai-pack-upgrade-notice strong{font-size:1rem}.ai-pack-upgrade-notice p{margin:0;max-width:46rem;color:var(--muted);font-size:var(--text-sm);line-height:1.4}.ai-pack-upgrade-notice>.ai-pack-upgrade-actions{display:flex;flex:0 0 auto;align-items:center;gap:.4rem}.ai-pack-upgrade-notice button{white-space:nowrap}.ai-pack-upgrade-dismiss{display:grid;place-items:center;width:2rem;min-width:2rem;height:2rem;padding:0;border:0;background:transparent;color:var(--muted);font-size:1.3rem}.ai-pack-upgrade-dismiss:hover{background:var(--surface);color:var(--text)}.ai-pack-upgrade-notice.compact{padding:.65rem .8rem;border-color:var(--border);border-radius:.75rem;background:var(--surface-soft)}.ai-pack-upgrade-notice.compact p{font-size:var(--text-xs)}.ai-pack-upgrade-notice.compact strong{font-size:var(--text-sm)}.ai-pack-upgrade-notice.compact span{font-size:var(--text-xs)}@media(max-width: 620px){.ai-pack-upgrade-notice{align-items:stretch;flex-direction:column}.ai-pack-upgrade-notice>.ai-pack-upgrade-actions{width:100%}.ai-pack-upgrade-notice button{width:100%}.ai-pack-upgrade-dismiss{width:2.5rem!important}}
+ .ai-pack-upgrade-notice{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 0 1rem;padding:1rem 1.15rem;border-radius:1rem}.ai-pack-upgrade-notice>div{display:grid;gap:.2rem}.ai-pack-upgrade-notice span{font-size:var(--text-xs);font-weight:900;letter-spacing:.08em}.ai-pack-upgrade-notice strong{font-size:1rem}.ai-pack-upgrade-notice p{margin:0;max-width:46rem;font-size:var(--text-sm);line-height:1.4}.ai-pack-upgrade-notice>.ai-pack-upgrade-actions{display:flex;flex:0 0 auto;align-items:center;gap:.4rem}.ai-pack-upgrade-notice button{white-space:nowrap}.ai-pack-upgrade-dismiss{display:grid;place-items:center;width:2rem;min-width:2rem;height:2rem;padding:0;border:0;font-size:1.3rem}.ai-pack-upgrade-notice.compact{padding:.65rem .8rem;border-radius:.75rem}.ai-pack-upgrade-notice.compact p{font-size:var(--text-xs)}.ai-pack-upgrade-notice.compact strong{font-size:var(--text-sm)}.ai-pack-upgrade-notice.compact span{font-size:var(--text-xs)}@media(max-width: 620px){.ai-pack-upgrade-notice{align-items:stretch;flex-direction:column}.ai-pack-upgrade-notice>.ai-pack-upgrade-actions{width:100%}.ai-pack-upgrade-notice button{width:100%}.ai-pack-upgrade-dismiss{width:2.5rem!important}}
 
 /* Premium visual pilot: editorial hierarchy without changing application flows. */
 .home-dashboard .hero-panel {
@@ -27745,6 +27764,8 @@ body,
   --drink-young: #b39349;
   --drink-ideal: #657e57;
   --drink-past: #ac5562;
+  --drink-soon: #b8773a;
+  --phase-waiting: #6d8088;
   --bar-muted: var(--surface-subtle);
   --chart-bar-start: var(--drink-ideal);
   --chart-bar-end: var(--accent);
@@ -27787,6 +27808,8 @@ body,
   --drink-young: #b08a39;
   --drink-ideal: #4a795f;
   --drink-past: #a54e57;
+  --drink-soon: #b5703a;
+  --phase-waiting: #5f7a80;
   --bar-muted: var(--surface-subtle);
   --chart-bar-start: var(--drink-ideal);
   --chart-bar-end: var(--accent);
@@ -27829,6 +27852,8 @@ body,
   --drink-young: #c8ac70;
   --drink-ideal: #91b49a;
   --drink-past: #d68788;
+  --drink-soon: #d9a066;
+  --phase-waiting: #93a7ad;
   --bar-muted: var(--surface-subtle);
   --chart-bar-start: var(--drink-ideal);
   --chart-bar-end: var(--accent);

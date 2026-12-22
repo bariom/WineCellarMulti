@@ -949,7 +949,7 @@ export function TastingHistorySection({
                     setEditDraft(emptyConsumeWineDraft());
                   }}
                   onDelete={async () => {
-                    if (!await confirmDialog(t("delete"))) return;
+                    if (!await confirmDialog(t("delete"), { tone: "danger", confirm: t("delete") })) return;
                     await onDeleteEntry(wine, entry.id);
                     setEditingId(null);
                     setEditDraft(emptyConsumeWineDraft());

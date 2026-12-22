@@ -3160,7 +3160,7 @@ export function App() {
   }
 
   async function deletePasskey(passkey: Passkey) {
-    if (!await confirmDialog(`Delete passkey ${passkey.name}?`)) return;
+    if (!await confirmDialog(t("deletePasskeyConfirm").replace("{name}", passkey.name), { tone: "danger", confirm: t("delete") })) return;
     setSaving(true);
     setError("");
     try {
@@ -3179,7 +3179,7 @@ export function App() {
       accountDeletionEmail.trim().toLowerCase() !== currentEmail.toLowerCase()
       || !accountDeletionPassword
     ) return;
-    if (!await confirmDialog(t("deleteAccountFinalConfirmation"))) return;
+    if (!await confirmDialog(t("deleteAccountFinalConfirmation"), { tone: "danger", confirm: t("deleteAccount") })) return;
 
     setSaving(true);
     setError("");
@@ -3362,7 +3362,7 @@ export function App() {
       setError(t("deleteCellarMismatch"));
       return;
     }
-    if (!await confirmDialog(t("deleteCellarConfirm"))) return;
+    if (!await confirmDialog(t("deleteCellarConfirm"), { tone: "danger", confirm: t("deleteCellar") })) return;
     setSaving(true);
     setError("");
     try {
@@ -3468,7 +3468,7 @@ export function App() {
   }
 
   async function removeMember(member: Member) {
-    if (!await confirmDialog(`Remove ${member.display_name || member.email} from this household?`)) return;
+    if (!await confirmDialog(t("removeMemberConfirm").replace("{name}", member.display_name || member.email), { tone: "danger", confirm: t("remove") })) return;
     setSaving(true);
     setError("");
     try {
@@ -3495,7 +3495,7 @@ export function App() {
   }
 
   async function rejectUser(user: PendingUser) {
-    if (!await confirmDialog(`Reject ${user.email}?`)) return;
+    if (!await confirmDialog(t("rejectUserConfirm").replace("{name}", user.email), { tone: "danger", confirm: t("reject") })) return;
     setSaving(true);
     setError("");
     try {
@@ -3635,7 +3635,7 @@ export function App() {
   }
 
   async function deleteCatalogEntry(entry: CatalogWine) {
-    if (!entry.id || !await confirmDialog(`${t("deleteCatalogEntry")}: ${[entry.producer, entry.name].filter(Boolean).join(" - ") || entry.name}?`)) return;
+    if (!entry.id || !await confirmDialog(`${t("deleteCatalogEntry")}: ${[entry.producer, entry.name].filter(Boolean).join(" - ") || entry.name}?`, { tone: "danger", confirm: t("delete") })) return;
     setSaving(true);
     setError("");
     try {
@@ -3651,8 +3651,8 @@ export function App() {
   }
 
   async function deleteAppUser(user: AppUser) {
-    if (!await confirmDialog(`Delete ${user.email}?`)) return;
-    if (!await confirmDialog(`This permanently removes ${user.email}. Continue?`)) return;
+    if (!await confirmDialog(t("deleteAppUserConfirm").replace("{name}", user.email), { tone: "danger", confirm: t("delete") })) return;
+    if (!await confirmDialog(t("deleteAppUserFinalConfirm").replace("{name}", user.email), { tone: "danger", confirm: t("delete") })) return;
     setSaving(true);
     setError("");
     try {
@@ -3693,8 +3693,8 @@ export function App() {
 
   async function deleteRedeemCode(code: RedeemCode, force = false) {
     const codeLabel = code.code || code.code_prefix;
-    if (!await confirmDialog(`${force ? "Permanently delete" : "Delete"} redeem code ${codeLabel}?`)) return;
-    if (force && !await confirmDialog(`This also removes redemption history for ${codeLabel}. Continue?`)) return;
+    if (!await confirmDialog(t(force ? "forceDeleteRedeemCodeConfirm" : "deleteRedeemCodeConfirm").replace("{name}", codeLabel), { tone: "danger", confirm: t("delete") })) return;
+    if (force && !await confirmDialog(t("forceDeleteRedeemCodeHistoryConfirm").replace("{name}", codeLabel), { tone: "danger", confirm: t("delete") })) return;
     setSaving(true);
     setError("");
     try {
@@ -4101,7 +4101,7 @@ export function App() {
     if (item.source !== "notification") return;
     const confirmed = await confirmDialog(locale === "it"
       ? "Eliminare definitivamente questa notifica? Non potrà essere recuperata."
-      : "Permanently delete this notification? It cannot be recovered.");
+      : "Permanently delete this notification? It cannot be recovered.", { tone: "danger", confirm: t("delete") });
     if (!confirmed) return;
     setSaving(true);
     setError("");
@@ -4152,7 +4152,7 @@ export function App() {
   }
 
   async function revokeInvite(invite: Invite) {
-    if (!await confirmDialog(`Revoke invite for ${invite.email}?`)) return;
+    if (!await confirmDialog(t("revokeInviteConfirm").replace("{name}", invite.email), { tone: "danger", confirm: t("revoke") })) return;
     setSaving(true);
     setError("");
     try {
@@ -4266,7 +4266,7 @@ export function App() {
   }
 
   async function deleteTag(tag: UserTag) {
-    if (!await confirmDialog(`Delete tag ${tag.name}?`)) return;
+    if (!await confirmDialog(t("deleteTagConfirm").replace("{name}", tag.name), { tone: "danger", confirm: t("delete") })) return;
     setSaving(true);
     setError("");
     try {
@@ -4472,9 +4472,9 @@ export function App() {
   async function runLegacyImport() {
     if (!importPayload && !cellarTrackerCsvText) return;
     if (importMode === "replace_all") {
-      const firstConfirm = await confirmDialog("Questa operazione cancella prima tutti i vini e la wishlist della cantina attiva. Continuare?");
+      const firstConfirm = await confirmDialog(t("replaceCellarConfirm"), { tone: "danger" });
       if (!firstConfirm) return;
-      const secondConfirm = await confirmDialog("Conferma definitiva: sostituire completamente la cantina con il JSON selezionato?");
+      const secondConfirm = await confirmDialog(t("replaceCellarFinalConfirm"), { tone: "danger", confirm: t("replaceCellar") });
       if (!secondConfirm) return;
     }
     setSaving(true);
@@ -4502,9 +4502,9 @@ export function App() {
   }
 
   async function emptyCellar() {
-    const firstConfirm = await confirmDialog("Questa operazione cancella tutti i vini e tutta la wishlist della cantina attiva. Continuare?");
+    const firstConfirm = await confirmDialog(t("emptyCellarConfirm"), { tone: "danger" });
     if (!firstConfirm) return;
-    const secondConfirm = await confirmDialog("Conferma definitiva: svuotare la cantina? L'operazione non è reversibile senza backup/export.");
+    const secondConfirm = await confirmDialog(t("emptyCellarFinalConfirm"), { tone: "danger", confirm: t("emptyCellar") });
     if (!secondConfirm) return;
     setSaving(true);
     setError("");
@@ -4548,7 +4548,7 @@ export function App() {
   }
 
   async function deleteWine(wine: Wine) {
-    if (!await confirmDialog(locale === "it" ? `Eliminare ${wine.name}?` : `Delete ${wine.name}?`)) return;
+    if (!await confirmDialog(locale === "it" ? `Eliminare ${wine.name}?` : `Delete ${wine.name}?`, { tone: "danger", confirm: t("delete") })) return;
     setSaving(true);
     setError("");
     try {
@@ -4569,7 +4569,7 @@ export function App() {
           for (const document of unlinked.filter(item => attachedDocuments.some(previous => previous.id === item.id))) {
             if (await confirmDialog(locale === "it"
               ? `Il vino è stato eliminato. “${document.filename}” non è più collegato ad alcun vino. Vuoi eliminare definitivamente anche il documento? Se lo conservi, rimane nell’archivio documenti degli acquisti.`
-              : `The wine was deleted. “${document.filename}” is no longer linked to any wine. Permanently delete the document too? If kept, it remains in the purchase document archive.`)) {
+              : `The wine was deleted. “${document.filename}” is no longer linked to any wine. Permanently delete the document too? If kept, it remains in the purchase document archive.`, { tone: "danger", confirm: t("delete") })) {
               await api<void>(`/api/v1/imports/purchases/${document.id}/document?only_unlinked=true`, { method: "DELETE" });
             }
           }
@@ -4583,7 +4583,7 @@ export function App() {
   }
 
   async function deleteWishlistItem(item: WishlistItem) {
-    if (!await confirmDialog(`Delete ${item.name} from wishlist?`)) return;
+    if (!await confirmDialog(t("deleteWishlistItemConfirm").replace("{name}", item.name), { tone: "danger", confirm: t("delete") })) return;
     setError("");
     await api<void>(`/api/v1/wishlist/${item.id}`, { method: "DELETE" });
     setWishlistPortfolioStrategy(null);
@@ -7915,7 +7915,7 @@ export function App() {
 
   async function deleteWishlistList() {
     if (!selectedWishlistList) return;
-    if (!await confirmDialog(`${t("deleteWishlistList")}: ${selectedWishlistList.name}\n\n${t("wishlistListDeleteHelp")}`)) return;
+    if (!await confirmDialog(`${t("deleteWishlistList")}: ${selectedWishlistList.name}\n\n${t("wishlistListDeleteHelp")}`, { tone: "danger", confirm: t("deleteWishlistList") })) return;
     setSaving(true);
     setError("");
     try {

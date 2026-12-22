@@ -27,6 +27,20 @@
 
   --control-height: 44px;
   --control-height-lg: 48px;
+
+  /* Legacy names used across component CSS, aliased to the theme tokens in
+   * styles.css so every theme colours them. Checked by npm run check:css-vars. */
+  --muted: var(--text-muted);
+  --text-subtle: var(--text-soft);
+  --success: var(--drink-ideal);
+  --warning: var(--drink-young);
+  /* --drink-young is under 3:1 on light surfaces; text mixes it half-way to --text (4.5:1+ on its badges). */
+  --warning-text: color-mix(in srgb, var(--drink-young) 50%, var(--text));
+  --line: var(--border);
+  --panel: var(--surface);
+  --surface-soft: var(--surface-muted);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-strong: var(--accent-text);
 }
 
 /* Motion and light (docs/UI_WOW_RECIPE.md). */
@@ -55,6 +69,15 @@
   --chart-4: #16865b;
   --chart-5: #7a52c7;
   --chart-6: #e3708f;
+
+  /* Wine types, same colour in every chart (wineToneColor). White is light
+   * straw, sparkling a cooler, darker champagne: they differ by lightness too. */
+  --wine-red: #8f2a40;
+  --wine-white: #d4bb63;
+  --wine-sparkling: #9c9f88;
+  --wine-rose: #cf7f8f;
+  --wine-sweet: #c27c2c;
+  --wine-other: #6f7d8f;
 }
 
 /* Dark themes: the same hues stepped for dark surfaces (checked on dark,
@@ -66,4 +89,10 @@
   --chart-4: #22a170;
   --chart-5: #9a7ae0;
   --chart-6: #d26a89;
+  --wine-red: #b8445c;
+  --wine-white: #e6d38f;
+  --wine-sparkling: #a9ae9a;
+  --wine-rose: #dc97a4;
+  --wine-sweet: #d99a4c;
+  --wine-other: #8794a5;
 }

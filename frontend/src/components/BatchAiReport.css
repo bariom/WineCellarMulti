@@ -40,7 +40,7 @@
 
 .batch-ai-report-state { width: 12px; height: 12px; border-radius: 50%; background: var(--vinaris-hairline); }
 .is-running > .batch-ai-report-state { border: 2px solid color-mix(in srgb, var(--accent) 30%, transparent); border-top-color: var(--accent); background: transparent; animation: batch-ai-spin .8s linear infinite; }
-.is-done > .batch-ai-report-state { background: var(--success, #2e7d4f); }
+.is-done > .batch-ai-report-state { background: var(--success); }
 .is-no_result > .batch-ai-report-state { background: var(--vinaris-ai); }
 .is-failed > .batch-ai-report-state { background: var(--danger); }
 @keyframes batch-ai-spin { to { transform: rotate(360deg); } }
@@ -68,7 +68,7 @@
 .batch-ai-chip strong { font-size: var(--text-sm); }
 .batch-ai-chip small { color: var(--text-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
 .batch-ai-chip-ring { width: 32px; height: 32px; border-radius: 50%; background: conic-gradient(var(--accent) var(--batch-progress, 0%), color-mix(in srgb, var(--surface-muted) 80%, var(--surface)) 0); mask: radial-gradient(circle, transparent 9px, black 10px); }
-.batch-ai-chip.is-finished .batch-ai-chip-ring { background: var(--success, #2e7d4f); }
+.batch-ai-chip.is-finished .batch-ai-chip-ring { background: var(--success); }
 
 @media (max-width: 820px) {
   .batch-ai-report > :not(.auth-modal-head) { margin-inline: 16px; }

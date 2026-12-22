@@ -15,6 +15,7 @@
     "android:release": "npm --prefix ../android run release",
     "test:android": "npm --prefix ../android test",
     "test:help": "node scripts/check-help-content.mjs",
+    "check:css-vars": "node scripts/check-css-vars.mjs",
     "test:e2e": "playwright test",
     "test:e2e:visual": "playwright test --grep @visual --workers=2",
     "test:e2e:shell": "playwright test e2e/app-navigation.spec.ts e2e/home-dashboard.spec.ts e2e/wine-detail.spec.ts",

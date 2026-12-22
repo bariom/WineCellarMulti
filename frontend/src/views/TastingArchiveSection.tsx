@@ -420,7 +420,7 @@ export default function TastingArchiveSection({
                 setEditDraft(emptyConsumeWineDraft());
               }}
               onDelete={async () => {
-                if (!await confirmDialog(t("delete"))) return;
+                if (!await confirmDialog(t("delete"), { tone: "danger", confirm: t("delete") })) return;
                 await onDeleteEntry(entry);
                 setEditingId(null);
                 setEditDraft(emptyConsumeWineDraft());

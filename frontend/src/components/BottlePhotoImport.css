@@ -83,7 +83,7 @@
 .bottle-photo-stepper input { text-align: center; }
 .bottle-photo-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; grid-column: 1 / -1; }
 .bottle-photo-badges > span { padding: 4px 10px; border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: 700; }
-.bottle-photo-badges .is-catalog { background: color-mix(in srgb, var(--success, #2e7d4f) 12%, var(--surface)); color: var(--text); }
+.bottle-photo-badges .is-catalog { background: color-mix(in srgb, var(--success) 12%, var(--surface)); color: var(--text); }
 .bottle-photo-badges .is-uncertain { background: color-mix(in srgb, #d38a3a 16%, var(--surface)); color: var(--text); }
 .bottle-photo-existing { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); font-size: var(--text-xs); font-weight: 700; }
 .bottle-photo-existing span { letter-spacing: 0; text-transform: none; }

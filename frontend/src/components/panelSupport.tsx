@@ -121,6 +121,15 @@ export function wineTone(type: string): WineTone {
   return "other";
 }
 
+/** Chart colour of a wine type (or tone name), from the --wine-* tokens. */
+const WINE_TONE_COLORS: Record<WineTone, string> = {
+  red: "var(--wine-red)", white: "var(--wine-white)", sparkling: "var(--wine-sparkling)",
+  rose: "var(--wine-rose)", sweet: "var(--wine-sweet)", other: "var(--wine-other)",
+};
+export function wineToneColor(type: string) {
+  return WINE_TONE_COLORS[wineTone(type)];
+}
+
 export function wineTypeForTone(tone: WineTone) {
   return tone[0].toUpperCase() + tone.slice(1);
 }

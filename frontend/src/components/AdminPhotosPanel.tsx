@@ -96,7 +96,7 @@ export function AdminPhotosPanel({ locale }: { locale: Locale }) {
   async function deleteWinePhoto(wineId: string, label: string) {
     const confirmed = await confirmDialog(isItalian
       ? `Rimuovere ${label} dall'archivio fotografico condiviso?`
-      : `Remove ${label} from the shared photo archive?`);
+      : `Remove ${label} from the shared photo archive?`, { tone: "danger", confirm: isItalian ? "Rimuovi" : "Remove" });
     if (!confirmed) return;
     setDeletingPhotoId(wineId);
     try {

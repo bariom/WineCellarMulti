@@ -4,8 +4,8 @@ import "./OwnershipShareChart.css";
 
 type Share = { key: string; name: string; email?: string; pct: number; you: boolean; rest?: boolean };
 
-// Shades that stay apart in both themes; the reader's own share always takes the first.
-const TONES = ["#2f6b55", "#b8954a", "#c47a8a", "#5b7fa6", "#8a6bb0", "#6f9a5c"];
+// Categorical chart tokens (stepped for dark themes); the reader's own share always takes the first.
+const TONES = ["var(--chart-4)", "var(--chart-3)", "var(--chart-6)", "var(--chart-2)", "var(--chart-5)", "var(--chart-1)"];
 
 function initials(name: string) {
   const parts = name.trim().split(/[\s@._-]+/).filter(Boolean);

@@ -25,7 +25,7 @@ export default function PurchaseDocuments({ wineId, locale, canWrite, refreshKey
   async function remove(document: PurchaseDocument) {
     if (!await confirmDialog(it
       ? `Eliminare definitivamente “${document.filename}”? Il file non sarà più disponibile per nessuno dei ${document.wine_count} vini collegati. Vini e dati d’acquisto verranno mantenuti.`
-      : `Permanently delete “${document.filename}”? The file will no longer be available to any of its ${document.wine_count} linked wines. Wines and purchase data will be kept.`)) return;
+      : `Permanently delete “${document.filename}”? The file will no longer be available to any of its ${document.wine_count} linked wines. Wines and purchase data will be kept.`, { tone: "danger", confirm: it ? "Elimina" : "Delete" })) return;
     setBusy(true); setError("");
     try {
       await api<void>(`/api/v1/imports/purchases/${document.id}/document`, { method: "DELETE" });

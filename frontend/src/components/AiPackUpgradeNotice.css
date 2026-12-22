@@ -1,55 +1,81 @@
+/* The AiActivity panel recipe: dark and gold-lit on every theme, so the cream text stays readable. */
+.ai-pack-upgrade-notice {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, #e6c27a 50%, transparent);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(circle at 10% 15%, color-mix(in srgb, #e6c27a 24%, transparent), transparent 48%),
+    radial-gradient(circle at 90% 90%, color-mix(in srgb, #7bbda3 14%, transparent), transparent 46%),
+    linear-gradient(135deg, #0e1a15, #1d2c24);
+  color: #f6efe2;
+  box-shadow: 0 12px 28px color-mix(in srgb, black 28%, transparent), inset 0 1px 0 color-mix(in srgb, white 9%, transparent);
+}
+.ai-pack-upgrade-notice span { color: #e6c27a; }
+.ai-pack-upgrade-notice strong { color: #f6efe2; }
+.ai-pack-upgrade-notice p { color: color-mix(in srgb, #f6efe2 78%, transparent); }
+/* Gold gradient pill, as the HomeAssistantAsk button. */
+.ai-pack-upgrade-notice .ai-pack-upgrade-actions > button:not(.ai-pack-upgrade-dismiss) {
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #e6c27a, #b88a3a);
+  color: #1b1310;
+  font-weight: 800;
+  box-shadow: 0 6px 18px color-mix(in srgb, #e6c27a 22%, transparent);
+  --icon-primary: #1b1310;
+  --icon-muted: #1b1310;
+}
+.ai-pack-upgrade-notice .ai-pack-upgrade-actions > button:not(.ai-pack-upgrade-dismiss) .app-icon { color: #1b1310; }
+.ai-pack-upgrade-notice .ai-pack-upgrade-dismiss {
+  border-radius: 50%;
+  background: transparent;
+  color: color-mix(in srgb, #f6efe2 70%, transparent);
+  box-shadow: none;
+}
+.ai-pack-upgrade-notice .ai-pack-upgrade-dismiss:hover { background: color-mix(in srgb, white 8%, transparent); color: #f6efe2; }
+
 .ai-pack-upgrade-notice.compact.ai-pack-enhancement {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) auto;
   align-items: center;
   gap: 18px;
   padding: 22px;
-  border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--border));
-  border-left: 5px solid var(--primary);
-  border-radius: var(--radius-card);
-  background: linear-gradient(110deg, color-mix(in srgb, var(--primary) 12%, var(--surface)), var(--surface));
-  color: var(--text);
-  box-shadow: 0 6px 20px color-mix(in srgb, var(--primary) 10%, transparent);
+  border-radius: var(--radius-xl);
 }
+/* Static gold halo around the icon. */
 .ai-pack-enhancement.ai-pack-upgrade-notice.compact > .ai-pack-upgrade-emblem {
   display: grid;
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: var(--radius-card);
-  background: var(--primary);
-  color: var(--primary-contrast);
-  --icon-primary: var(--primary-contrast);
-  --icon-muted: var(--primary-contrast);
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, #e6c27a 22%, transparent), color-mix(in srgb, #e6c27a 6%, transparent) 70%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #e6c27a 45%, transparent), 0 0 18px color-mix(in srgb, #e6c27a 22%, transparent);
+  color: #f1d79a;
+  --icon-primary: #f1d79a;
+  --icon-muted: #e6c27a;
 }
 .ai-pack-enhancement.ai-pack-upgrade-notice.compact > div:not(.ai-pack-upgrade-actions):not(.ai-pack-upgrade-emblem) { min-width: 0; gap: 7px; }
-.ai-pack-enhancement.ai-pack-upgrade-notice.compact span { color: var(--primary); font-size: var(--text-xs); letter-spacing: .12em; }
-.ai-pack-enhancement.ai-pack-upgrade-notice.compact .app-icon { color: var(--primary-contrast); }
-.ai-pack-enhancement.ai-pack-upgrade-notice.compact .ai-pack-upgrade-emblem .app-icon { font-size: 26px; }
+.ai-pack-enhancement.ai-pack-upgrade-notice.compact span { font-size: var(--text-xs); letter-spacing: .12em; }
+.ai-pack-enhancement.ai-pack-upgrade-notice.compact .ai-pack-upgrade-emblem .app-icon { color: #f1d79a; font-size: 26px; filter: drop-shadow(0 0 6px color-mix(in srgb, #e6c27a 60%, transparent)); }
 .ai-pack-enhancement.ai-pack-upgrade-notice.compact .ai-pack-explore .app-icon { font-size: 18px; }
 .ai-pack-enhancement.ai-pack-upgrade-notice.compact strong { font-size: 1.2rem; line-height: 1.3; }
-.ai-pack-enhancement.ai-pack-upgrade-notice.compact p { font-size: var(--text-sm); line-height: 1.55; color: var(--text-muted); }
+.ai-pack-enhancement.ai-pack-upgrade-notice.compact p { font-size: var(--text-sm); line-height: 1.55; }
 .ai-pack-enhancement.ai-pack-upgrade-notice.compact .ai-pack-explore {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   min-height: 48px;
-  padding: 12px 18px;
-  background: var(--primary);
-  color: var(--primary-contrast);
-  border: 1px solid var(--primary);
+  padding: 12px 20px;
   white-space: normal;
-  --icon-primary: var(--primary-contrast);
-  --icon-muted: var(--primary-contrast);
 }
 .ai-pack-enhancement.ai-pack-upgrade-notice.compact .ai-pack-upgrade-dismiss {
   width: 44px;
   min-width: 44px;
   height: 44px;
-  background: transparent;
-  color: var(--text-muted);
-  box-shadow: none;
   flex: 0 0 44px;
 }
 @media (max-width: 700px) {

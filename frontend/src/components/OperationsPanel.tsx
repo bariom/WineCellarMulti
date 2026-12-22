@@ -424,7 +424,7 @@ export function OperationsPanel({ locale, overview, activity, onRefresh, sensory
   }
 
   async function revokeMonitorToken(deviceToken: MonitorDeviceToken) {
-    const confirmed = await confirmDialog(isItalian ? `Revocare il token “${deviceToken.label}”? Il dispositivo perderà subito accesso a Monitor.` : `Revoke the “${deviceToken.label}” token? The device will lose Monitor access immediately.`);
+    const confirmed = await confirmDialog(isItalian ? `Revocare il token “${deviceToken.label}”? Il dispositivo perderà subito accesso a Monitor.` : `Revoke the “${deviceToken.label}” token? The device will lose Monitor access immediately.`, { tone: "danger", confirm: isItalian ? "Revoca" : "Revoke" });
     if (!confirmed) return;
     try {
       await api<void>(`/api/v1/admin/operations/device-tokens/${deviceToken.id}`, { method: "DELETE" });

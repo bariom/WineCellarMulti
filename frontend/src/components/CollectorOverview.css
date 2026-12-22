@@ -118,7 +118,7 @@
   .collector-mobile-heading > span { color: var(--text-muted); font-size: var(--text-xs); }
   .collector-mobile-navigation [role="tablist"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: var(--radius-card); background: var(--surface-raised); border: 1px solid var(--border); }
   .collector-mobile-navigation [role="tab"] { min-width: 0; min-height: 44px; padding: 8px 4px; background: transparent; color: var(--text-muted); box-shadow: none; font-size: var(--text-sm); border-radius: var(--radius-control); }
-  .collector-mobile-navigation [role="tab"][aria-selected="true"] { background: var(--primary); color: var(--on-primary, #fff); }
+  .collector-mobile-navigation [role="tab"][aria-selected="true"] { background: var(--primary); color: var(--primary-contrast); }
   .collector-mobile-photos { display: grid; gap: 24px; min-width: 0; }
   .collector-mobile-gallery { min-width: 0; }
   .collector-mobile-gallery header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
@@ -166,11 +166,11 @@
 .collector-distribution { min-width: 0; }
 .collector-distribution h3 { margin: 0; font-size: 1rem; }
 .collector-distribution-bar { display: flex; height: 14px; gap: 3px; overflow: hidden; border-radius: 4px; margin: 16px 0 10px; }
-.collector-tone-ready { background: #4e7767; }
-.collector-tone-waiting { background: #b7a16e; }
-.collector-tone-closing { background: #c98740; }
-.collector-tone-overdue { background: #a96066; }
-.collector-tone-unknown { background: #9b9e98; }
+.collector-tone-ready { background: var(--phase-ready); }
+.collector-tone-waiting { background: var(--phase-waiting); }
+.collector-tone-closing { background: var(--phase-closing); }
+.collector-tone-overdue { background: var(--phase-overdue); }
+.collector-tone-unknown { background: var(--phase-unknown); }
 .collector-distribution-entry { display: flex; align-items: baseline; gap: 10px; }
 .collector-distribution-dot { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; }
 .collector-distribution-entry .collector-selection { flex: 1; min-width: 0; margin: 0; border: 0; }

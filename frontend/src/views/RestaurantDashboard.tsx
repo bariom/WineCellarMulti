@@ -42,7 +42,7 @@ function RestaurantPublicWineListManager({ locale }: { locale: Locale }) {
     catch { setMessage(publicUrl); }
   }
   async function rotateLink() {
-    if (!await confirmDialog(locale === "it" ? "Rigenerare il link? Il QR precedente smetterà di funzionare." : "Generate a new link? The previous QR code will stop working.")) return;
+    if (!await confirmDialog(locale === "it" ? "Rigenerare il link? Il QR precedente smetterà di funzionare." : "Generate a new link? The previous QR code will stop working.", { tone: "danger", confirm: locale === "it" ? "Rigenera" : "Regenerate" })) return;
     setSaving(true);
     try { const result = await api<PublicWineListSettings>("/api/v1/restaurant-public-wine-list/settings/rotate", { method: "POST" }); setSettings(result); setMessage(locale === "it" ? "Nuovo link creato." : "New link created."); }
     catch (error) { setMessage(extractApiErrorText(error instanceof Error ? error.message : "")); }

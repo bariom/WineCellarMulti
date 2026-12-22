@@ -306,7 +306,7 @@
 }
 
 :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .mini-drink-window[data-phase="wait"] { --phase-color: color-mix(in srgb, var(--drink-young) 70%, var(--text)); }
-:root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .mini-drink-window[data-phase="soon"] { --phase-color: color-mix(in srgb, #d0802e 80%, var(--text)); }
+:root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .mini-drink-window[data-phase="soon"] { --phase-color: color-mix(in srgb, var(--drink-soon) 80%, var(--text)); }
 :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .mini-drink-window[data-phase="past"] { --phase-color: var(--drink-past); }
 
 /* Years above the bar: start, ideal period, end. */

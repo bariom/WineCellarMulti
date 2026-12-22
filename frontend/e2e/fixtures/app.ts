@@ -8,7 +8,8 @@ export async function answerAppDialog(page: Page, accept = true, value?: string)
   await expect(dialog).toBeVisible();
   const message = (await dialog.locator(".app-dialog-message").textContent()) || "";
   if (value !== undefined) await dialog.getByRole("textbox").fill(value);
-  await dialog.getByRole("button", { name: accept ? /^(Conferma|Confirm)$/ : /^(Annulla|Cancel)$/ }).click();
+  // By value, not label: destructive confirms carry their action verb (Elimina, Revoca...).
+  await dialog.locator(accept ? 'button[value="ok"]' : 'button[value="cancel"]').click();
   // Another confirm may open right after this one, so wait for this dialog only.
   await expect(page.locator("dialog.app-dialog[open]").filter({ hasText: message })).toHaveCount(0);
   return message;

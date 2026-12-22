@@ -82,9 +82,9 @@
   border: 1px dashed color-mix(in srgb, var(--accent, #c9a45c) 65%, var(--border));
 }
 .catalog-photo-note.is-found { color: var(--text); }
-.catalog-photo-item.is-saved { border-color: color-mix(in srgb, var(--success, #5f9c6b) 55%, var(--border)); }
-.catalog-photo-status.is-saved { color: var(--text); border-color: color-mix(in srgb, var(--success, #5f9c6b) 70%, var(--border)); background: color-mix(in srgb, var(--success, #5f9c6b) 16%, transparent); }
-.catalog-photo-summary li.is-saved { border-color: color-mix(in srgb, var(--success, #5f9c6b) 60%, var(--border)); }
+.catalog-photo-item.is-saved { border-color: color-mix(in srgb, var(--success) 55%, var(--border)); }
+.catalog-photo-status.is-saved { color: var(--text); border-color: color-mix(in srgb, var(--success) 70%, var(--border)); background: color-mix(in srgb, var(--success) 16%, transparent); }
+.catalog-photo-summary li.is-saved { border-color: color-mix(in srgb, var(--success) 60%, var(--border)); }
 
 .catalog-photo-item-actions { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--border); }
 .catalog-photo label.catalog-photo-pick { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }

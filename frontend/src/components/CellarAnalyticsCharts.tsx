@@ -4,18 +4,10 @@ import { useState } from "react";
 import type { Locale, ValueBreakdownItem } from "../types";
 import { formatBottleCount, formatPercentage } from "../domain/cellar";
 import { displayValue, translate } from "../i18n";
-import { formatMoney, wineTone } from "./panelSupport";
+import { formatMoney, wineToneColor } from "./panelSupport";
 
 function breakdownColor(label: string, index: number, mode: "type" | "region") {
-  if (mode === "type") {
-    const tone = wineTone(label);
-    if (tone === "red") return "#a52d4a";
-    if (tone === "white") return "#d9b33d";
-    if (tone === "sparkling") return "#c3a34e";
-    if (tone === "rose") return "#d78197";
-    if (tone === "sweet") return "#d98936";
-    return "#5b8f7d";
-  }
+  if (mode === "type") return wineToneColor(label);
   // Regions have no colour of their own: categorical series from tokens.css, in fixed order.
   const palette = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--chart-6)"];
   // Never cycle hues: the smallest regions beyond the sixth get neutral greys,
@@ -190,7 +182,7 @@ export function WineValueConstellation({
               cx="100"
               cy="100"
               r="76"
-              stroke={segment.color}
+              style={{ stroke: segment.color }}
               strokeDasharray={`${segment.dash} ${circumference}`}
               strokeDashoffset={-segment.offset}
               transform="rotate(-90 100 100)"

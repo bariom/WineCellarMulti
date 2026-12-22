@@ -5,7 +5,7 @@ import { formatBottleCount, formatPercentage, isToCollectWine, isWinePhysicallyI
 import { KeyPositionBottleVisual } from "./KeyPositionCardParts";
 import { RiservaBanner } from "./RiservaBanner";
 import { ScrollGallery } from "./HorizontalScroll";
-import { formatMoney, wineTone } from "./panelSupport";
+import { formatMoney, wineTone, wineToneColor } from "./panelSupport";
 import { featuredValue } from "../domain/featuredValue";
 import { bestTastingRating, isMaturityReason, isTasteReason } from "../domain/featuredSelection";
 import { featuredCaption, featuredExplanation, type FeaturedWine } from "./FeaturedWineDetails";
@@ -19,7 +19,6 @@ type Lane = { key: "overdue" | "closing" | "ready" | "waiting" | "unknown"; labe
 
 const MAX_BEFORE = 8;
 const MAX_AFTER = 25;
-const TONE_COLORS: Record<string, string> = { red: "#9a2f45", white: "#dccd8f", sparkling: "#a4bcad", rose: "#d39393", sweet: "#d9a35b", other: "#8a8f98" };
 
 const positiveNumber = (value: unknown) => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null;
 
@@ -306,12 +305,12 @@ export function CollectorQuadrante({ children, wines, featured, recent, locale, 
             {totalBottles > 0 ? <svg viewBox="0 0 100 100" role="img" aria-label={styles.map(s => `${toneNames[s.tone]} ${Math.round(s.pct)}%`).join(", ")}>
               <g transform="rotate(-90 50 50)">
                 <circle cx="50" cy="50" r="40" className="cq-donut-track" />
-                {styles.map(s => { const offset = cumulative; cumulative += s.pct; return <circle key={s.tone} cx="50" cy="50" r="40" pathLength={100} fill="none" stroke={TONE_COLORS[s.tone]} strokeWidth="14" strokeDasharray={`${Math.max(0, s.pct - .6)} 100`} strokeDashoffset={-offset} />; })}
+                {styles.map(s => { const offset = cumulative; cumulative += s.pct; return <circle key={s.tone} cx="50" cy="50" r="40" pathLength={100} fill="none" style={{ stroke: wineToneColor(s.tone) }} strokeWidth="14" strokeDasharray={`${Math.max(0, s.pct - .6)} 100`} strokeDashoffset={-offset} />; })}
               </g>
               <text x="50" y="49" textAnchor="middle" className="cq-donut-num">{formatBottleCount(totalBottles, locale)}</text>
               <text x="50" y="62" textAnchor="middle" className="cq-donut-label">{it ? "BOTTIGLIE" : "BOTTLES"}</text>
             </svg> : null}
-            <ul>{styles.map(s => <li key={s.tone}><span><i style={{ background: TONE_COLORS[s.tone] }} />{toneNames[s.tone]}</span><strong>{Math.round(s.pct)}%</strong></li>)}</ul>
+            <ul>{styles.map(s => <li key={s.tone}><span><i style={{ background: wineToneColor(s.tone) }} />{toneNames[s.tone]}</span><strong>{Math.round(s.pct)}%</strong></li>)}</ul>
           </div>
           <div className="cq-panel cq-origins">
             <div><strong>{it ? "Origini principali" : "Leading origins"}</strong><span>{it ? "per bottiglie" : "by bottles"}</span></div>
