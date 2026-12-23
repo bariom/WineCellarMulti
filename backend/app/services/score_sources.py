@@ -36,8 +36,14 @@ class DocumentText:
     http_status: int | None = None
 
 
-def read_public_document(url: str, *, allow_pdf: bool = False) -> DocumentText:
-    """Pin each connection to a checked public IP, including every redirect."""
+def read_public_document(
+    url: str, *, allow_pdf: bool = False, wine_list: bool = False
+) -> DocumentText:
+    """Pin each connection to a checked public IP, including every redirect.
+
+    ``wine_list`` reads a PDF once, without the column padding: its text goes to the AI,
+    not to the verification of a quote.
+    """
     try:
         for _ in range(3):
             parsed = urlsplit(url)
@@ -114,7 +120,9 @@ def read_public_document(url: str, *, allow_pdf: bool = False) -> DocumentText:
                 if pdf:
                     from app.services.pdf_sources import extract_pdf_document
 
-                    extracted = extract_pdf_document(content)
+                    extracted = extract_pdf_document(
+                        content, include_alternative=not wine_list, compact=wine_list
+                    )
                     return DocumentText(
                         text=extracted.text,
                         status=extracted.status,

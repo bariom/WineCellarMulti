@@ -38,7 +38,7 @@ function initialDraft(bottle: CatalogPhotoBottle): Draft {
     region: first(entry?.region, details?.region, bottle.region),
     country: first(entry?.country, details?.country, bottle.country),
     type: first(entry?.type, details?.wine_type, bottle.wine_type),
-    grapes_text: first(entry?.grapes_text, details?.grapes.join(", ")),
+    grapes_text: first(entry?.grapes_text, details?.grapes.join(", "), bottle.grapes_text),
     description: details?.description ?? "",
     drink_from: year(details?.drink_from),
     drink_peak_from: year(details?.drink_peak_from),

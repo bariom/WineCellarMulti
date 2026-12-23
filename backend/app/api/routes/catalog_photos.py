@@ -13,12 +13,14 @@ from app.api.deps import CurrentContext, require_app_admin_context
 from app.core.config import settings
 from app.db.session import get_db
 from app.schemas.catalog_photo import (
+    CatalogListAddRequest,
+    CatalogListRequest,
     CatalogPhotoDetailsRequest,
     CatalogPhotoSave,
     CatalogPhotoSaveResult,
     CatalogPhotoScanStatus,
 )
-from app.services import catalog_photo_details, catalog_photo_scan
+from app.services import catalog_list_scan, catalog_photo_details, catalog_photo_scan
 from app.services.wine_image_recognition import model_view_image, shelf_photo_sections
 
 router = APIRouter(prefix="/catalog-photos")
@@ -76,6 +78,25 @@ async def start_catalog_photo_scan(
     return job.snapshot()
 
 
+@router.post("/lists", response_model=CatalogPhotoScanStatus, status_code=status.HTTP_202_ACCEPTED)
+def start_catalog_list_scan(
+    payload: CatalogListRequest,
+    context: CurrentContext = Depends(require_app_admin_context),
+) -> CatalogPhotoScanStatus:
+    """Read the wine list behind a public link in the background, without its prices."""
+    if catalog_photo_scan.running_job_for(context.user.id) is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="A photo analysis is already running"
+        )
+    job = catalog_list_scan.start_job(
+        household_id=context.household.id,
+        user_id=context.user.id,
+        session_id=context.session.id,
+        url=payload.url,
+    )
+    return job.snapshot()
+
+
 @router.get("/scans/{job_id}", response_model=CatalogPhotoScanStatus)
 def get_catalog_photo_scan(
     job_id: UUID,
@@ -123,6 +144,22 @@ def auto_save_catalog_photo_wines(
     """Research the chosen wines and save, without photo, those that leave no doubt."""
     job = own_job(job_id, context)
     catalog_photo_details.start_auto_save(job, payload.bottles, locale=context.user.locale)
+    return job.snapshot()
+
+
+@router.post(
+    "/scans/{job_id}/add",
+    response_model=CatalogPhotoScanStatus,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+def add_catalog_list_wines(
+    job_id: UUID,
+    payload: CatalogListAddRequest,
+    context: CurrentContext = Depends(require_app_admin_context),
+) -> CatalogPhotoScanStatus:
+    """Add the chosen wines of a wine list to the catalog, without any further AI."""
+    job = own_job(job_id, context)
+    catalog_photo_details.start_list_add(job, payload.bottles, locale=context.user.locale)
     return job.snapshot()
 
 

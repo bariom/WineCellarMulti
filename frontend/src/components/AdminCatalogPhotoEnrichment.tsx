@@ -2,7 +2,7 @@ import { useState, type ChangeEvent } from "react";
 import { AppIcon } from "./AppIcon";
 import { ButtonBusyContent } from "./AppUi";
 import { AdminCatalogPhotoEditor, TYPE_LABELS } from "./AdminCatalogPhotoEditor";
-import { runCatalogPhotoAutoSave, runCatalogPhotoDetails, runCatalogPhotoScan } from "../services/catalogPhotoScan";
+import { runCatalogListAdd, runCatalogListScan, runCatalogPhotoAutoSave, runCatalogPhotoDetails, runCatalogPhotoScan } from "../services/catalogPhotoScan";
 import { usePhotoPreviews } from "../utils/photoPreview";
 import type { CatalogPhotoBottle, CatalogPhotoSaveResult, CatalogPhotoScanResult, CatalogWine, Locale } from "../types";
 import "./AdminCatalogPhotoEnrichment.css";
@@ -13,7 +13,7 @@ const PREVIEW_SIDE = 1600;
 // Wines researched in one go; the server asks the AI about five at a time.
 const MAX_RESEARCH = 10;
 
-type Mode = "shelf" | "close";
+type Mode = "shelf" | "close" | "list";
 type Props = { locale: Locale; disabled?: boolean };
 
 const FIELD_LABELS: Record<string, [string, string]> = {
@@ -71,6 +71,18 @@ function defaultSelection(bottles: CatalogPhotoBottle[]) {
     .slice(0, MAX_RESEARCH);
 }
 
+/** The wines of a list worth adding: new ones, and entries the list can complete. */
+function listSelection(bottles: CatalogPhotoBottle[]) {
+  const offers = (bottle: CatalogPhotoBottle, field: string) => Boolean(
+    { producer: bottle.producer, region: bottle.region, appellation: bottle.appellation, type: bottle.wine_type, country: bottle.country, grapes_text: bottle.grapes_text }[field],
+  );
+  return bottles.flatMap((bottle, index) => (
+    !bottle.saved && bottle.confidence === "high" && bottle.producer
+      && (bottle.status === "new" || bottle.status === "pending" || (bottle.status === "known" && bottle.missing_fields.some((field) => offers(bottle, field))))
+      ? [index] : []
+  ));
+}
+
 /** The part of the photo showing this bottle (or its label), as ratios of the photo. */
 function cropOf(bottle: CatalogPhotoBottle, aspect: number) {
   const centerX = bottle.x + bottle.width / 2;
@@ -120,6 +132,9 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
   const it = locale === "it";
   const pick = (pair: [string, string]) => pair[it ? 0 : 1];
   const [mode, setMode] = useState<Mode>("shelf");
+  const list = mode === "list";
+  const [url, setUrl] = useState("");
+  const validUrl = /^https?:\/\/\S+\.\S+$/i.test(url.trim());
   const [photos, setPhotos] = useState<File[]>([]);
   const previews = usePhotoPreviews(photos, PREVIEW_SIDE);
   const [sizes, setSizes] = useState<Record<string, [number, number]>>({});
@@ -146,7 +161,7 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
     setResult(null);
   };
   const read = async () => {
-    if (!photos.length || busy) return;
+    if (!(list ? validUrl : photos.length) || busy) return;
     const form = new FormData();
     form.append("mode", mode);
     for (const photo of photos) form.append("images", photo);
@@ -156,10 +171,10 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
     setEditing(null);
     setSavedPhotos({});
     try {
-      const scanned = await runCatalogPhotoScan(form, locale, setProgress);
+      const scanned = list ? await runCatalogListScan(url.trim(), locale, setProgress) : await runCatalogPhotoScan(form, locale, setProgress);
       setJobId(scanned.jobId);
       setResult(scanned.result);
-      setSelected(defaultSelection(scanned.result.bottles));
+      setSelected((list ? listSelection : defaultSelection)(scanned.result.bottles));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
@@ -168,7 +183,8 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
     }
   };
 
-  const research = async (automatic: boolean) => {
+  const research = async (action: "details" | "auto-save" | "add") => {
+    const automatic = action !== "details";
     // Research only the wines without details yet; the automatic saving also takes the others.
     const chosen = selected.filter((index) => automatic || (result ? researchable(result.bottles[index]) : false));
     if (!jobId || !chosen.length || researching) return;
@@ -176,7 +192,7 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
     setError("");
     setEditing(null);
     try {
-      const run = automatic ? runCatalogPhotoAutoSave : runCatalogPhotoDetails;
+      const run = action === "add" ? runCatalogListAdd : automatic ? runCatalogPhotoAutoSave : runCatalogPhotoDetails;
       const researched = await run(jobId, [...chosen].sort((a, b) => a - b), locale, setProgress);
       setResult(researched.result);
       setSelected([]);
@@ -189,7 +205,7 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
     }
   };
   const toggle = (index: number, on: boolean) =>
-    setSelected((current) => (on ? [...current, index].slice(0, MAX_RESEARCH) : current.filter((item) => item !== index)));
+    setSelected((current) => (on ? [...current, index].slice(0, list ? undefined : MAX_RESEARCH) : current.filter((item) => item !== index)));
   const saved = (index: number, outcome: CatalogPhotoSaveResult) => {
     setResult((current) => current && { ...current, bottles: current.bottles.map((bottle, position) => (position === index ? outcome.bottle : bottle)) });
     setSavedPhotos((current) => ({ ...current, [index]: outcome.photo }));
@@ -217,6 +233,10 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
     [counts.saved, it ? "salvati" : "saved", "saved"],
   ];
   const canResearch = bottles.some((bottle) => !bottle.saved);
+  const suggested = list ? listSelection(bottles) : [];
+  const cost = (value: number) => `$${value.toFixed(3)}`;
+  const readingCost = Number(result?.estimated_cost_usd ?? 0);
+  const researchCost = Number(result?.details_cost_usd ?? 0);
   const toResearch = selected.filter((index) => bottles[index] && researchable(bottles[index])).length;
 
   return (
@@ -224,36 +244,55 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
       <div className="settings-card-heading">
         <div>
           <span>{it ? "Catalogo condiviso" : "Shared catalog"}</span>
-          <h3 id="catalog-photo-title">{it ? "Arricchisci da foto" : "Enrich from photos"}</h3>
+          <h3 id="catalog-photo-title">{it ? "Arricchisci da foto o carta dei vini" : "Enrich from photos or a wine list"}</h3>
           <small>
             {it
-              ? "Fotografa uno scaffale o qualche bottiglia: Vinaris legge le etichette e ti mostra quali vini mancano nel catalogo e quali schede sono incomplete. La foto della bottiglia viene salvata solo se è dritta, nitida e separata dalle altre. La lettura usa la chiave di Vinaris, non i tuoi crediti."
-              : "Photograph a shelf or a few bottles: Vinaris reads the labels and shows which wines the catalog lacks and which entries are incomplete. A bottle's photo is kept only when it stands upright, sharp and apart from the others. Reading uses the Vinaris key, not your credits."}
+              ? "Fotografa uno scaffale o qualche bottiglia: Vinaris legge le etichette e ti mostra quali vini mancano nel catalogo e quali schede sono incomplete. La foto della bottiglia viene salvata solo se è dritta, nitida e separata dalle altre. La lettura usa la chiave di Vinaris, non i tuoi crediti. Puoi anche dare il link di una carta dei vini."
+              : "Photograph a shelf or a few bottles: Vinaris reads the labels and shows which wines the catalog lacks and which entries are incomplete. A bottle's photo is kept only when it stands upright, sharp and apart from the others. Reading uses the Vinaris key, not your credits. You can also give the link of a wine list."}
           </small>
         </div>
       </div>
 
-      <div className="catalog-photo-modes" role="radiogroup" aria-label={it ? "Tipo di foto" : "Photo type"}>
-        {(["shelf", "close"] as const).map((value) => (
+      <div className="catalog-photo-modes" role="radiogroup" aria-label={it ? "Da dove leggere" : "What to read"}>
+        {(["shelf", "close", "list"] as const).map((value) => (
           <button
             key={value}
             type="button"
             role="radio"
             aria-checked={mode === value}
             className={mode === value ? "is-selected" : ""}
-            onClick={() => { setMode(value); setResult(null); }}
+            onClick={() => { if (value !== mode) { setMode(value); setResult(null); setError(""); } }}
             disabled={working}
           >
-            <strong>{value === "shelf" ? (it ? "Scaffale" : "Shelf") : (it ? "Bottiglie da vicino" : "Close-up bottles")}</strong>
+            <strong>{value === "shelf" ? (it ? "Scaffale" : "Shelf") : value === "list" ? (it ? "Carta dei vini" : "Wine list") : (it ? "Bottiglie da vicino" : "Close-up bottles")}</strong>
             <span>
               {value === "shelf"
                 ? (it ? "Molte etichette, lette a sezioni" : "Many labels, read in sections")
+                : value === "list" ? (it ? "Da un link: PDF o pagina web" : "From a link: PDF or web page")
                 : (it ? "Una o poche bottiglie: foto migliori" : "One or a few bottles: better photos")}
             </span>
           </button>
         ))}
       </div>
 
+      {list ? (
+        <div className="catalog-photo-field catalog-photo-link">
+          <label htmlFor="catalog-photo-url">{it ? "Link della carta dei vini" : "Wine list link"}</label>
+          <input
+            id="catalog-photo-url"
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            placeholder="https://"
+            maxLength={2000}
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+            onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void read(); } }}
+            disabled={working || disabled}
+          />
+          <small>{it ? "I prezzi vengono ignorati. Il costo dell'AI compare alla fine della lettura." : "Prices are ignored. The AI cost is shown when the reading ends."}</small>
+        </div>
+      ) : (
       <div className="catalog-photo-picker">
         {photos.map((photo, index) => (
           <figure key={index} className="catalog-photo-thumb">
@@ -280,10 +319,11 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
           </>
         ) : null}
       </div>
+      )}
 
       <div className="catalog-photo-actions">
-        <button type="button" className={result ? "secondary" : ""} onClick={() => void read()} disabled={!photos.length || working || disabled}>
-          <ButtonBusyContent busy={busy} idleLabel={it ? "Leggi le etichette" : "Read the labels"} busyLabel={it ? "Leggo…" : "Reading…"} ai />
+        <button type="button" className={result ? "secondary" : ""} onClick={() => void read()} disabled={!(list ? validUrl : photos.length) || working || disabled}>
+          <ButtonBusyContent busy={busy} idleLabel={list ? (it ? "Leggi la carta" : "Read the list") : it ? "Leggi le etichette" : "Read the labels"} busyLabel={it ? "Leggo…" : "Reading…"} ai />
         </button>
         {progress ? <p className="catalog-photo-progress" role="status">{progress}</p> : null}
       </div>
@@ -298,7 +338,42 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
                   <li key={key} className={`is-${key}`}><strong>{count}</strong> {label}</li>
                 ))}
               </ul>
-              {canResearch ? (
+              {list ? (
+                <p className="catalog-photo-cost">
+                  {it ? "Costo AI dell'operazione: " : "AI cost of this operation: "}<strong>{cost(readingCost + researchCost)}</strong>
+                  {researchCost > 0 ? ` (${it ? "lettura" : "reading"} ${cost(readingCost)} · ${it ? "ricerca dei dati" : "research"} ${cost(researchCost)})` : ""}
+                </p>
+              ) : null}
+              {canResearch && list ? (
+                <div className="catalog-photo-research">
+                  <div>
+                    <strong>{it ? "Aggiungi i vini al catalogo" : "Add the wines to the catalog"}</strong>
+                    <span>
+                      {it
+                        ? "I vini spuntati entrano subito nel catalogo, approvati, con i dati della carta e senza altri costi. Le schede esistenti ricevono solo i campi vuoti. Quelli dubbi restano da rivedere qui sotto."
+                        : "The ticked wines enter the catalog at once, approved, with the list's details and at no further cost. Existing entries only receive their empty fields. Doubtful ones stay below for review."}
+                    </span>
+                    <span>
+                      {it
+                        ? `Per pochi vini (fino a ${MAX_RESEARCH}) l'AI può prima cercare sul web descrizione e finestra di beva: circa 1 centesimo per ricerca.`
+                        : `For a few wines (up to ${MAX_RESEARCH}) the AI can first search the web for a description and the drinking window: about 1 cent per search.`}
+                    </span>
+                  </div>
+                  <div className="catalog-photo-research-actions">
+                    <button type="button" className={!selected.length && !researching ? "is-empty" : ""} onClick={() => void research("add")} disabled={!selected.length || working || disabled}>
+                      <ButtonBusyContent busy={researching} idleLabel={it ? `Aggiungi al catalogo (${selected.length})` : `Add to the catalog (${selected.length})`} busyLabel={it ? "Lavoro…" : "Working…"} />
+                    </button>
+                    <button type="button" className="secondary" onClick={() => void research("auto-save")} disabled={!selected.length || selected.length > MAX_RESEARCH || working || disabled}>
+                      {it ? "Cerca sul web e salva" : "Research and save"}
+                    </button>
+                    {selected.length || suggested.length ? (
+                      <button type="button" className="secondary" onClick={() => setSelected(selected.length ? [] : suggested)} disabled={working || disabled}>
+                        {selected.length ? (it ? "Togli le spunte" : "Untick all") : (it ? `Spunta i consigliati (${suggested.length})` : `Tick the suggested (${suggested.length})`)}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              ) : canResearch ? (
                 <div className="catalog-photo-research">
                   <div>
                     <strong>{it ? "Completa le schede con l'AI" : "Complete the entries with AI"}</strong>
@@ -322,7 +397,7 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
                     <button
                       type="button"
                       className={!selected.length && !researching ? "is-empty" : ""}
-                      onClick={() => void research(true)}
+                      onClick={() => void research("auto-save")}
                       disabled={!selected.length || working || disabled}
                     >
                       <ButtonBusyContent
@@ -335,7 +410,7 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
                     <button
                       type="button"
                       className={!toResearch && !researching ? "secondary is-empty" : "secondary"}
-                      onClick={() => void research(false)}
+                      onClick={() => void research("details")}
                       disabled={!toResearch || working || disabled}
                     >
                       {it ? `Solo cerca i dati (${toResearch})` : `Research only (${toResearch})`}
@@ -350,8 +425,8 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
                   const statusKey = bottle.saved ? "saved" : complete ? "complete" : bottle.status === "known" ? "incomplete" : bottle.status;
                   const photoOutcome = savedPhotos[index];
                   return (
-                    <li key={index} className={`catalog-photo-item is-${statusKey}`}>
-                      <BottleCrop url={url} bottle={bottle} size={sizes[url]} />
+                    <li key={index} className={`catalog-photo-item is-${statusKey}${list ? " is-text" : ""}`}>
+                      {list ? null : <BottleCrop url={url} bottle={bottle} size={sizes[url]} />}
                       {url && !sizes[url] ? (
                         <img className="catalog-photo-probe" src={url} alt="" onLoad={(event) => {
                           const image = event.currentTarget;
@@ -364,7 +439,7 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
                         </span>
                         <strong>{[wineTitle(bottle), bottle.vintage].filter(Boolean).join(" ")}</strong>
                         <span className="catalog-photo-meta">
-                          {[TYPE_LABELS[bottle.wine_type] ? pick(TYPE_LABELS[bottle.wine_type]) : bottle.wine_type, bottle.appellation, localizeRegion(bottle.region, locale), localizeCountry(bottle.country, locale)].filter(Boolean).join(" · ")
+                          {[TYPE_LABELS[bottle.wine_type] ? pick(TYPE_LABELS[bottle.wine_type]) : bottle.wine_type, bottle.appellation, localizeRegion(bottle.region, locale), localizeCountry(bottle.country, locale), bottle.grapes_text].filter(Boolean).join(" · ")
                             || (it ? "Solo il nome è leggibile" : "Only the name is legible")}
                         </span>
                         {!bottle.saved && bottle.status === "known" && bottle.missing_fields.length ? (
@@ -380,7 +455,7 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
                           <span className="catalog-photo-note">{it ? "Forse: " : "Maybe: "}{bottle.candidates.map(wineTitle).join("; ")}</span>
                         ) : null}
                         {bottle.confidence === "low" && !bottle.saved ? (
-                          <span className="catalog-photo-note is-warning">{it ? "Etichetta letta con poca sicurezza" : "Label read with low confidence"}</span>
+                          <span className="catalog-photo-note is-warning">{list ? (it ? "Letto con poca sicurezza" : "Read with low confidence") : it ? "Etichetta letta con poca sicurezza" : "Label read with low confidence"}</span>
                         ) : null}
                         {bottle.details && !bottle.saved ? (
                           <span className={`catalog-photo-note${bottle.details.found ? " is-found" : " is-warning"}`}>
@@ -390,7 +465,7 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
                           </span>
                         ) : null}
                         {!bottle.saved && bottle.auto === "review" ? (
-                          <span className="catalog-photo-note is-warning">{it ? "Da rivedere: " : "To review: "}{pick(AUTO_REASONS[bottle.auto_reason])}</span>
+                          <span className="catalog-photo-note is-warning">{it ? "Da rivedere: " : "To review: "}{list && bottle.auto_reason === "uncertain_reading" ? (it ? "letto senza piena sicurezza" : "not read with full confidence") : pick(AUTO_REASONS[bottle.auto_reason])}</span>
                         ) : null}
                         {!bottle.saved && bottle.photo.ok ? (
                           <span className="catalog-photo-note">
@@ -414,9 +489,9 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
                                 type="checkbox"
                                 checked={selected.includes(index)}
                                 onChange={(event) => toggle(index, event.target.checked)}
-                                disabled={working || (!selected.includes(index) && selected.length >= MAX_RESEARCH)}
+                                disabled={working || (!list && !selected.includes(index) && selected.length >= MAX_RESEARCH)}
                               />
-                              <span>{it ? "Cerca i dati" : "Research"}</span>
+                              <span>{list ? (it ? "Aggiungi" : "Add") : it ? "Cerca i dati" : "Research"}</span>
                             </label>
                           ) : <span />}
                           <button type="button" className="secondary compact" onClick={() => setEditing(index)} disabled={working}>
@@ -441,19 +516,19 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
             </>
           ) : (
             <p className="empty-state">
-              {it
+              {list
+                ? (it ? "Nessun vino trovato in questo documento." : "No wines found in this document.")
+                : it
                 ? "Nessuna etichetta leggibile. Avvicinati, scatta con più luce e tieni il telefono dritto."
                 : "No legible labels. Move closer, shoot with more light and hold the phone straight."}
             </p>
           )}
           <p className="catalog-photo-footnote">
             {result.unread_sections
-              ? (it ? `Parti della foto non lette: ${result.unread_sections}. ` : `Photo parts not read: ${result.unread_sections}. `)
+              ? list ? (it ? `Parti del documento non lette: ${result.unread_sections}. L'elenco non è completo.` : `Document parts not read: ${result.unread_sections}. The list is not complete.`) : (it ? `Parti della foto non lette: ${result.unread_sections}. ` : `Photo parts not read: ${result.unread_sections}. `)
               : ""}
-            {it ? "Costo della lettura" : "Reading cost"}: ${Number(result.estimated_cost_usd).toFixed(3)}
-            {Number(result.details_cost_usd) > 0
-              ? ` · ${it ? "ricerca dei dati" : "research"}: $${Number(result.details_cost_usd).toFixed(3)}`
-              : ""}
+            {list && bottles.length ? null : `${it ? "Costo della lettura" : "Reading cost"}: ${cost(readingCost)}`}
+            {!list && researchCost > 0 ? ` · ${it ? "ricerca dei dati" : "research"}: ${cost(researchCost)}` : ""}
           </p>
         </div>
       ) : null}

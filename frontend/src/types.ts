@@ -319,6 +319,8 @@ export type CatalogPhotoBottle = {
   region: string;
   appellation: string;
   country: string;
+  /** Only a wine list says the grapes. */
+  grapes_text?: string;
   confidence: "high" | "medium" | "low";
   image_index: number;
   x: number;
@@ -395,13 +397,15 @@ export type CatalogPhotoScanResult = {
 
 export type CatalogPhotoScanStatus = {
   id: string;
-  mode: "shelf" | "close";
+  mode: "shelf" | "close" | "list";
   status: "running" | "done" | "failed";
-  stage: "reading" | "matching" | "researching" | "saving" | "done";
+  stage: "fetching" | "reading" | "matching" | "researching" | "saving" | "done";
   sections_total: number;
   sections_done: number;
   bottles_found: number;
   error: string;
+  /** Cost of reading a wine list, known even when the reading fails. */
+  cost_usd?: string;
   result: CatalogPhotoScanResult | null;
 };
 

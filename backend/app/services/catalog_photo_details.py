@@ -402,21 +402,25 @@ def run_details(job: CatalogPhotoJob, positions: list[int], locale: str) -> None
 # Automatic saving ---------------------------------------------------------------------
 
 
-def auto_save_problem(db: Session, bottle: CatalogPhotoBottle) -> CatalogPhotoAutoReason:
+def auto_save_problem(
+    db: Session, bottle: CatalogPhotoBottle, *, researched: bool = True
+) -> CatalogPhotoAutoReason:
     """Why a wine must be reviewed by hand instead of saved automatically ("" if none).
 
     Only a wine read with confidence, found on the web with verified sources and naming
-    a single catalog entry (or none) is saved without review.
+    a single catalog entry (or none) is saved without review. A wine list already gives
+    the facts: its wines are added without that research (``researched=False``).
     """
     from app.services.catalog_sync import matching_catalog_entries
 
-    details = bottle.details
+    details = bottle.details if bottle.details and bottle.details.found else None
     if bottle.confidence != "high":
         return "uncertain_reading"
     if bottle.status == "uncertain":
         return "ambiguous"
-    if details is None or not details.found or not details.sources:
+    if researched and (details is None or not details.sources):
         return "not_found"
+    details = details or CatalogPhotoDetails()
     name = bottle.entry.name if bottle.entry else (details.name or bottle.name)
     producer = bottle.entry.producer if bottle.entry else (details.producer or bottle.producer)
     if not name.strip() or not producer.strip():
@@ -437,8 +441,7 @@ def auto_payload(db: Session, bottle: CatalogPhotoBottle) -> CatalogPhotoSave:
     """
     from app.services.catalog_sync import matching_catalog_entries
 
-    details = bottle.details
-    assert details is not None
+    details = bottle.details or CatalogPhotoDetails()
     values = {
         "name": details.name or bottle.name,
         "producer": details.producer or bottle.producer,
@@ -446,7 +449,7 @@ def auto_payload(db: Session, bottle: CatalogPhotoBottle) -> CatalogPhotoSave:
         "region": details.region or bottle.region,
         "country": details.country or bottle.country,
         "type": details.wine_type or bottle.wine_type,
-        "grapes_text": ", ".join(details.grapes),
+        "grapes_text": ", ".join(details.grapes) or bottle.grapes_text,
         "description": details.description,
     }
     entry: WineCatalogEntry | None = None
@@ -498,22 +501,51 @@ def start_auto_save(job: CatalogPhotoJob, positions: list[int], *, locale: str) 
     submit(run_auto_save, job, positions, locale)
 
 
-def run_auto_save(job: CatalogPhotoJob, positions: list[int], locale: str) -> None:
+def start_list_add(job: CatalogPhotoJob, positions: list[int], *, locale: str) -> None:
+    """Add the chosen wines of a wine list with what the list says, at no AI cost."""
+    if job.mode != "list":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Only the wines of a list can be added")
+    if job.status == "running" or job.result is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "The photo analysis is still running")
+    count = len(job.result.bottles)
+    if len(set(positions)) != len(positions) or any(not 0 <= item < count for item in positions):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown bottle")
+    job.status = "running"
+    job.stage = "saving"
+    job.error = ""
+    job.sections_total = len(positions)
+    job.sections_done = 0
+    job.phase_started_at = datetime.now(UTC)
+    submit(run_auto_save, job, positions, locale, False)
+
+
+def run_auto_save(
+    job: CatalogPhotoJob, positions: list[int], locale: str, researched: bool = True
+) -> None:
     """Research the chosen wines, then save those without doubts; the others wait for review."""
     result = job.result
     assert result is not None
     try:
         pending = [item for item in positions if result.bottles[item].details is None]
-        if pending:
+        if researched and pending:
             research(job, pending, locale)
+        job.sections_total, job.sections_done = len(positions), 0
         job.stage = "saving"
         with SessionLocal() as db:
             _worker_context(db, job)
+            index = None
+            if not researched:
+                from app.services.catalog_list_scan import CatalogIndex
+
+                index = CatalogIndex(db)
             for position in positions:
                 bottle = result.bottles[position]
                 if bottle.saved:
                     continue
-                reason = auto_save_problem(db, bottle)
+                if index is not None:
+                    # Look again: a wine saved a moment ago may be this one, spelled otherwise.
+                    bottle = result.bottles[position] = index.match(bottle)
+                reason = auto_save_problem(db, bottle, researched=researched)
                 if not reason:
                     try:
                         store_bottle(
@@ -532,9 +564,14 @@ def run_auto_save(job: CatalogPhotoJob, positions: list[int], locale: str) -> No
                         logger.exception("Catalog photo automatic save failed")
                         reason = "failed"
                 bottle = result.bottles[position]
+                if index is not None and bottle.saved and bottle.entry is not None:
+                    stored = db.get(WineCatalogEntry, bottle.entry.id)
+                    if stored is not None:
+                        index.add(stored)
                 result.bottles[position] = bottle.model_copy(
                     update={"auto": "saved" if bottle.saved else "review", "auto_reason": reason}
                 )
+                job.sections_done += 1
     except HTTPException as exc:
         job.error = str(exc.detail)
     except Exception:
@@ -903,11 +940,12 @@ def store_bottle(
             )
         entry = matches[0] if matches else None
     now = datetime.now(UTC)
+    source = "wine_list" if job.mode == "list" else "photo"
     if entry is None:
         entry = WineCatalogEntry(
             name=name,
             producer=producer,
-            source="photo",
+            source=source,
             is_active=True,
             created_at=now,
             updated_at=now,
@@ -929,7 +967,7 @@ def store_bottle(
         if value and value != getattr(entry, field):
             setattr(entry, field, value)
     for alias in {entry.name, f"{entry.producer} {entry.name}".strip()}:
-        add_catalog_alias_if_missing(db, entry, alias, source="photo")
+        add_catalog_alias_if_missing(db, entry, alias, source=source)
     if payload.description.strip():
         entry.description = payload.description.strip()
     details = bottle.details if bottle.details and bottle.details.found else None

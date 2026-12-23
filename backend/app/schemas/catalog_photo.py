@@ -10,7 +10,8 @@ from pydantic import BaseModel, Field
 
 from app.schemas.catalog import CatalogWineResponse
 
-CatalogPhotoMode = Literal["shelf", "close"]
+CatalogPhotoMode = Literal["shelf", "close", "list"]
+CatalogPhotoStage = Literal["fetching", "reading", "matching", "researching", "saving", "done"]
 CatalogPhotoMatchStatus = Literal["known", "pending", "uncertain", "new"]
 # Why a bottle's photo is not good enough for the shared photo library.
 CatalogPhotoIssue = Literal["", "uncertain", "cut", "small", "blurry", "dark", "bright", "crowded"]
@@ -69,6 +70,8 @@ class CatalogPhotoBottle(BaseModel):
     region: str = ""
     appellation: str = ""
     country: str = ""
+    # Only a wine list says the grapes; labels are completed by the research.
+    grapes_text: str = ""
     confidence: Literal["high", "medium", "low"] = "low"
     image_index: int = 0
     x: float = 0
@@ -104,11 +107,13 @@ class CatalogPhotoScanStatus(BaseModel):
     id: UUID
     mode: CatalogPhotoMode = "shelf"
     status: Literal["running", "done", "failed"] = "running"
-    stage: Literal["reading", "matching", "researching", "saving", "done"] = "reading"
+    stage: CatalogPhotoStage = "reading"
     sections_total: int = 0
     sections_done: int = 0
     bottles_found: int = 0
     error: str = ""
+    # Cost of reading a wine list, known even when the reading fails.
+    cost_usd: Decimal = Decimal("0")
     result: CatalogPhotoScanResult | None = None
 
 
@@ -116,6 +121,18 @@ class CatalogPhotoDetailsRequest(BaseModel):
     """The bottles (positions in the result) whose details the admin wants researched."""
 
     bottles: list[int] = Field(min_length=1, max_length=10)
+
+
+class CatalogListRequest(BaseModel):
+    """The public web page or PDF of a wine list."""
+
+    url: str = Field(min_length=8, max_length=2000, pattern=r"^https?://\S+$")
+
+
+class CatalogListAddRequest(BaseModel):
+    """The wines of a list (positions in the result) to add to the catalog as they are."""
+
+    bottles: list[int] = Field(min_length=1, max_length=6000)
 
 
 class CatalogPhotoSave(BaseModel):

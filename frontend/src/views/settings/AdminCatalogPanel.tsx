@@ -43,7 +43,7 @@ export default function AdminCatalogPanel({
   const t = (key: TranslationKey) => translate(locale, key);
   return (
     <>
-      <details className="operations-disclosure"><summary>{locale === "it" ? "Arricchisci da foto" : "Enrich from photos"}<span>{locale === "it" ? "Leggi le etichette di uno scaffale o di una bottiglia" : "Read the labels on a shelf or a bottle"}</span></summary>
+      <details className="operations-disclosure"><summary>{locale === "it" ? "Arricchisci da foto o carta dei vini" : "Enrich from photos or a wine list"}<span>{locale === "it" ? "Leggi le etichette di uno scaffale o i vini di un link" : "Read the labels on a shelf or the wines behind a link"}</span></summary>
         <AdminCatalogPhotoEnrichment locale={locale} disabled={saving} />
       </details>
       <details className="operations-disclosure"><summary>{locale === "it" ? "Nuovi vini da approvare" : "New wines to approve"}</summary>

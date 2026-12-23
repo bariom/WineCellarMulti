@@ -77,7 +77,7 @@ for (const locale of ["it", "en"] as const) {
     await page.getByRole("tab", { name: it ? "Operatività" : "Operations", exact: true }).click();
     await page.getByRole("button", { name: it ? /Catalogo vini/ : /Wine catalog/ }).click();
     await page.locator("summary", { hasText: it ? "Arricchisci da foto" : "Enrich from photos" }).click();
-    const section = page.getByRole("region", { name: it ? "Arricchisci da foto" : "Enrich from photos", exact: true });
+    const section = page.getByRole("region", { name: it ? "Arricchisci da foto o carta dei vini" : "Enrich from photos or a wine list", exact: true });
     await expect(section).toBeVisible();
     const read = section.getByRole("button", { name: it ? "Leggi le etichette" : "Read the labels" });
     await expect(read).toBeDisabled();
@@ -191,7 +191,7 @@ for (const locale of ["it", "en"] as const) {
     await page.getByRole("tab", { name: it ? "Operatività" : "Operations", exact: true }).click();
     await page.getByRole("button", { name: it ? /Catalogo vini/ : /Wine catalog/ }).click();
     await page.locator("summary", { hasText: it ? "Arricchisci da foto" : "Enrich from photos" }).click();
-    const section = page.getByRole("region", { name: it ? "Arricchisci da foto" : "Enrich from photos", exact: true });
+    const section = page.getByRole("region", { name: it ? "Arricchisci da foto o carta dei vini" : "Enrich from photos or a wine list", exact: true });
     await section.locator('input[type="file"][multiple]').setInputFiles({ name: "bottiglie.jpg", mimeType: "image/jpeg", buffer: photo });
     await section.getByRole("button", { name: it ? "Leggi le etichette" : "Read the labels" }).click();
     const items = section.locator(".catalog-photo-list > li");
@@ -285,6 +285,111 @@ for (const locale of ["it", "en"] as const) {
     await expect(items.nth(0)).toContainText(it ? "Salvato in automatico" : "Saved automatically", { timeout: 10_000 });
     await expect(items.nth(2)).toContainText(it ? "Da rivedere: etichetta letta senza piena sicurezza" : "To review: label not read with full confidence");
     expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem("catalog-photo-auto") || "null"))).toEqual({ bottles: [0, 2] });
+    expect(pageErrors).toEqual([]);
+  });
+}
+
+for (const locale of ["it", "en"] as const) {
+  test(`app admins add the wines of an online wine list and see the AI cost (${locale})`, async ({ page }, testInfo) => {
+    const it = locale === "it";
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockApi(page, [], false, memberships, [wine], { ...session, locale, is_app_admin: true });
+    const listed = (name: string, producer: string, extra: object) => ({
+      ...BOTTLES[1], name, producer, vintage: "2022", region: "Ticino", appellation: "Ticino DOC", country: "Svizzera", grapes_text: "Merlot", confidence: "high",
+      photo: { ok: false, issue: "", has_library_photo: false }, x: 0, y: 0, width: 0, height: 0, ...extra,
+    });
+    // Twelve new wines: more than the web research takes in one go.
+    const wines = [
+      ...Array.from({ length: 12 }, (_, index) => listed(`Riserva ${index + 1}`, "Castello di Cantone", {})),
+      listed("Piaz Bianco", "Azienda agricola Bianchi Bio", { confidence: "medium" }),
+      listed("Solaia", "Marchesi Antinori", { status: "known", missing_fields: [], entry: { id: "solaia", name: "Solaia", producer: "Marchesi Antinori", region: "Toscana", appellation: "", type: "Red", format: "", is_active: true } }),
+    ];
+    await page.addInitScript((bottles) => {
+      const original = window.fetch;
+      let polls = 0;
+      let added = false;
+      window.fetch = async (input, init) => {
+        const path = new URL(String(input), location.href).pathname;
+        if (path.endsWith("/admin/operations/overview")) return Response.json(null);
+        if (path.endsWith("/admin/operations/vineyards")) return Response.json({ located: 0, pending: 0, not_found: 0, filtered: 0, candidates: [], precision_counts: {} });
+        if (path.endsWith("/admin/operations/ai-pricing")) return Response.json({ price_book: {}, ai_pack_markup_percent: "15", free_tier_ai_pack_markup_percent: "100", updated_at: null });
+        if (path.endsWith("/wine-pulse/status")) return Response.json({ published: 0, latest_run: null, sources: [], next_cycle: null });
+        if (path.endsWith("/taste-profile/admin/summary")) return Response.json({ wines_with_profile: 0, wines_without_profile: 1 });
+        const base = { id: "list-1", mode: "list", sections_total: 9, error: "", result: null };
+        if (path.endsWith("/catalog-photos/lists")) {
+          sessionStorage.setItem("catalog-list", String(init?.body));
+          return Response.json({ ...base, status: "running", stage: "fetching", sections_total: 0, sections_done: 0, bottles_found: 0 }, { status: 202 });
+        }
+        if (path.endsWith("/catalog-photos/scans/list-1/add")) {
+          sessionStorage.setItem("catalog-list-add", String(init?.body));
+          added = true;
+          return Response.json({ ...base, status: "running", stage: "saving", sections_done: 0, bottles_found: 14 }, { status: 202 });
+        }
+        if (path.endsWith("/catalog-photos/scans/list-1")) {
+          polls += 1;
+          if (polls === 1) return Response.json({ ...base, status: "running", stage: "reading", sections_done: 4, bottles_found: 9 });
+          return Response.json({ ...base, status: "done", stage: "done", sections_done: 9, bottles_found: 14,
+            result: { bottles: added ? bottles.map((bottle, index) => (index < 12 ? { ...bottle, status: "known", saved: true, auto: "saved", auto_reason: "" } : bottle)) : bottles,
+              photo_count: 0, unread_sections: 1, model: "gpt-6-luna", estimated_cost_usd: "0.031400", details_cost_usd: "0" } });
+        }
+        return original(input, init);
+      };
+    }, wines);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    await page.goto("/");
+    await page.getByRole("button", { name: it ? "Apri menu account" : "Open account menu", exact: true }).click();
+    await page.getByRole("menuitem", { name: it ? "Impostazioni" : "Settings" }).click();
+    await page.getByRole("tab", { name: it ? "Operatività" : "Operations", exact: true }).click();
+    await page.getByRole("button", { name: it ? /Catalogo vini/ : /Wine catalog/ }).click();
+    await page.locator("summary", { hasText: it ? "Arricchisci da foto" : "Enrich from photos" }).click();
+    const section = page.getByRole("region", { name: it ? "Arricchisci da foto o carta dei vini" : "Enrich from photos or a wine list", exact: true });
+    await section.getByRole("radio", { name: it ? /Carta dei vini/ : /Wine list/ }).click();
+    await expect(section.locator('input[type="file"]')).toHaveCount(0);
+    const read = section.getByRole("button", { name: it ? "Leggi la carta" : "Read the list" });
+    const link = section.getByLabel(it ? "Link della carta dei vini" : "Wine list link");
+    await link.fill("carta");
+    await expect(read).toBeDisabled();
+    await link.fill("https://ristorante.example/carta.pdf");
+    if (it) await section.screenshot({ path: testInfo.outputPath("admin-catalog-list-empty-390.png") });
+    await read.click();
+    await expect(section.getByRole("status")).toContainText(it ? "Parti del documento lette: 4 di 9 · 9 vini" : "Document parts read: 4 of 9 · 9 wines");
+    const items = section.locator(".catalog-photo-list > li");
+    await expect(items).toHaveCount(14, { timeout: 10_000 });
+    expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem("catalog-list") || "null"))).toEqual({ url: "https://ristorante.example/carta.pdf" });
+
+    await expect(section.locator(".catalog-photo-cost")).toHaveText(it ? "Costo AI dell'operazione: $0.031" : "AI cost of this operation: $0.031");
+    await expect(section).toContainText(it ? "Parti del documento non lette: 1. L'elenco non è completo." : "Document parts not read: 1. The list is not complete.");
+    await expect(items.nth(0)).toContainText("Merlot");
+    // Sure new wines are ticked, without the limit of the web research; doubtful and complete ones are not.
+    const pick = (index: number) => items.nth(index).getByRole("checkbox", { name: it ? "Aggiungi" : "Add" });
+    await expect(pick(11)).toBeChecked();
+    await expect(pick(12)).not.toBeChecked();
+    await expect(pick(13)).not.toBeChecked();
+    await expect(section.getByRole("button", { name: it ? "Cerca sul web e salva" : "Research and save" })).toBeDisabled();
+    await section.getByRole("button", { name: it ? "Togli le spunte" : "Untick all" }).click();
+    await expect(pick(0)).not.toBeChecked();
+    await section.getByRole("button", { name: it ? "Spunta i consigliati (12)" : "Tick the suggested (12)" }).click();
+
+    for (const [width, height] of [[360, 800], [390, 844], [430, 932], [1440, 900]]) {
+      await page.setViewportSize({ width, height });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      const bounds = (await section.boundingBox())!;
+      for (const control of await section.locator("button, input, .catalog-photo-list > li").all()) {
+        const box = (await control.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(bounds.x - 1);
+        expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
+      }
+      if (it) await section.screenshot({ path: testInfo.outputPath(`admin-catalog-list-${width}.png`) });
+    }
+
+    // The grapes of the list reach the review form.
+    await items.nth(12).getByRole("button", { name: it ? "Rivedi e salva" : "Review and save" }).click();
+    await expect(items.nth(12).getByLabel(it ? "Vitigni (separati da virgola)" : "Grapes (comma separated)")).toHaveValue("Merlot");
+
+    await section.getByRole("button", { name: it ? "Aggiungi al catalogo (12)" : "Add to the catalog (12)" }).click();
+    await expect(items.nth(0)).toContainText(it ? "Salvato in automatico" : "Saved automatically", { timeout: 10_000 });
+    expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem("catalog-list-add") || "null").bottles.length)).toBe(12);
     expect(pageErrors).toEqual([]);
   });
 }

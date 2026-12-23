@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 import subprocess
 import sys
 from io import BytesIO
@@ -20,6 +21,7 @@ def _extract(
     max_pages: int = MAX_PAGES,
     include_alternative: bool = True,
     min_page_chars: int = 0,
+    compact: bool = False,
 ) -> dict:
     from pypdf import PdfReader, filters
 
@@ -45,6 +47,9 @@ def _extract(
             return {"status": "too_large", "text": ""}
         # Layout mode keeps multi-column tasting catalogues in reading order.
         text = page.extract_text(extraction_mode="layout") or ""
+        if compact:
+            # Column padding is most of a wine list's text: it must not reach MAX_TEXT.
+            text = re.sub(r" {4,}", "   ", text)
         sparse_page = sparse_page or len(text.strip()) < min_page_chars
         size += len(text)
         if size > MAX_TEXT:
@@ -82,6 +87,7 @@ def extract_pdf_document(
     max_pages: int = MAX_PAGES,
     include_alternative: bool = True,
     min_page_chars: int = 0,
+    compact: bool = False,
 ):
     from app.services.score_sources import DocumentText
 
@@ -97,6 +103,7 @@ def extract_pdf_document(
                 str(max_pages),
                 "1" if include_alternative else "0",
                 str(min_page_chars),
+                "1" if compact else "0",
             ],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
@@ -143,6 +150,7 @@ if __name__ == "__main__":
             int(sys.argv[1]) if len(sys.argv) > 1 else MAX_PAGES,
             len(sys.argv) <= 2 or sys.argv[2] == "1",
             int(sys.argv[3]) if len(sys.argv) > 3 else 0,
+            len(sys.argv) > 4 and sys.argv[4] == "1",
         )
     except Exception:
         result = {"status": "invalid_document", "text": ""}

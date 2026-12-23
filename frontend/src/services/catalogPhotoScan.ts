@@ -9,6 +9,7 @@ import { api, ApiError } from "./api";
 
 const POLL_INTERVAL_MS = 1500;
 const MAX_WAIT_MS = 9 * 60 * 1000;
+const MAX_LIST_WAIT_MS = 12 * 60 * 1000;
 const MAX_POLL_FAILURES = 5;
 
 const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
@@ -26,7 +27,7 @@ async function followJob(
   let failures = 0;
   while (status.status === "running") {
     onProgress(catalogPhotoProgressText(status, locale));
-    if (Date.now() - startedAt > MAX_WAIT_MS) {
+    if (Date.now() - startedAt > (status.mode === "list" ? MAX_LIST_WAIT_MS : MAX_WAIT_MS)) {
       throw new Error(it ? "L'operazione sta impiegando troppo. Riprova." : "This is taking too long. Try again.");
     }
     await wait(pollIntervalMs);
@@ -35,6 +36,7 @@ async function followJob(
       failures = 0;
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
+        if (status.mode === "list") throw new Error(it ? "La lettura non è più disponibile. Leggi di nuovo la carta." : "The reading is no longer available. Read the list again.");
         throw new Error(it ? "La lettura non è più disponibile. Ricarica le foto." : "The reading is no longer available. Upload the photos again.");
       }
       failures += 1;
@@ -61,6 +63,50 @@ export async function runCatalogPhotoScan(
   return { jobId: status.id, result: status.result };
 }
 
+const LIST_ERRORS_IT: Record<string, string> = {
+  "This link cannot be opened: use a public web address": "Questo link non si può aprire: usa un indirizzo web pubblico.",
+  "The site does not allow automatic reading": "Il sito non permette la lettura automatica.",
+  "The link is neither a web page nor a PDF": "Il link non porta a una pagina web o a un PDF.",
+  "The document is too large": "Il documento è troppo grande (massimo 10 MB e 100 pagine).",
+  "The document took too long to read": "La lettura del documento ha richiesto troppo tempo.",
+  "The PDF is password protected": "Il PDF è protetto da password.",
+  "The PDF could not be opened": "Non è stato possibile aprire il PDF.",
+  "The document contains no readable text": "Il documento non contiene testo leggibile: probabilmente è una scansione.",
+  "The link could not be opened": "Non è stato possibile aprire il link. Controlla l'indirizzo.",
+};
+
+/** Read the wine list behind a public link, without its prices, and follow the job until it is done. */
+export async function runCatalogListScan(
+  url: string,
+  locale: Locale,
+  onProgress: (text: string) => void,
+  pollIntervalMs = POLL_INTERVAL_MS,
+): Promise<{ jobId: string; result: CatalogPhotoScanResult }> {
+  const it = locale === "it";
+  onProgress(it ? "Apro il documento…" : "Opening the document…");
+  const started = await api<CatalogPhotoScanStatus>("/api/v1/catalog-photos/lists", { method: "POST", body: JSON.stringify({ url }) });
+  const status = await followJob(started, locale, onProgress, pollIntervalMs);
+  if (status.status === "failed" || !status.result) {
+    const spent = Number(status.cost_usd ?? 0);
+    const cost = spent > 0 ? ` ${it ? "Costo AI dell'operazione" : "AI cost of this operation"}: $${spent.toFixed(3)}.` : "";
+    throw new Error((it
+      ? LIST_ERRORS_IT[status.error] ?? "Non è stato possibile leggere la carta dei vini. Riprova."
+      : status.error || "The wine list could not be read.") + cost);
+  }
+  return { jobId: status.id, result: status.result };
+}
+
+/** Add the chosen wines of a list to the catalog with what the list says, at no AI cost. */
+export function runCatalogListAdd(
+  jobId: string,
+  positions: number[],
+  locale: Locale,
+  onProgress: (text: string) => void,
+  pollIntervalMs = POLL_INTERVAL_MS,
+) {
+  return runCatalogPhotoStep("add", jobId, positions, locale, onProgress, pollIntervalMs);
+}
+
 /** Research the base facts of the chosen bottles; error is set when some groups did not answer. */
 export function runCatalogPhotoDetails(
   jobId: string,
@@ -84,7 +130,7 @@ export function runCatalogPhotoAutoSave(
 }
 
 async function runCatalogPhotoStep(
-  step: "details" | "auto-save",
+  step: "details" | "auto-save" | "add",
   jobId: string,
   positions: number[],
   locale: Locale,
@@ -92,7 +138,7 @@ async function runCatalogPhotoStep(
   pollIntervalMs: number,
 ): Promise<{ result: CatalogPhotoScanResult; error: string }> {
   const it = locale === "it";
-  onProgress(it ? "Cerco i dati…" : "Researching…");
+  onProgress(step === "add" ? (it ? "Aggiungo i vini…" : "Adding the wines…") : it ? "Cerco i dati…" : "Researching…");
   const started = await api<CatalogPhotoScanStatus>(`/api/v1/catalog-photos/scans/${jobId}/${step}`, {
     method: "POST",
     body: JSON.stringify({ bottles: positions }),
@@ -101,7 +147,7 @@ async function runCatalogPhotoStep(
   if (!status.result) throw new Error(status.error || (it ? "La ricerca non è riuscita." : "The research failed."));
   return {
     result: status.result,
-    error: status.error ? (it ? "Per alcuni vini la ricerca non ha risposto. Puoi riprovare." : "The research did not answer for some wines. You can try again.") : "",
+    error: status.error && step === "add" ? (it ? "Il salvataggio si è interrotto. Puoi riprovare." : "The saving stopped. You can try again.") : status.error ? (it ? "Per alcuni vini la ricerca non ha risposto. Puoi riprovare." : "The research did not answer for some wines. You can try again.") : "",
   };
 }
 
@@ -113,11 +159,19 @@ export function saveCatalogPhotoBottle(jobId: string, position: number, payload:
 }
 
 export function catalogPhotoProgressText(
-  status: Pick<CatalogPhotoScanStatus, "stage" | "sections_total" | "sections_done" | "bottles_found">,
+  status: Pick<CatalogPhotoScanStatus, "mode" | "stage" | "sections_total" | "sections_done" | "bottles_found">,
   locale: Locale,
 ) {
   const it = locale === "it";
   const found = status.bottles_found;
+  if (status.mode === "list") {
+    const wines = it ? `${found} ${found === 1 ? "vino" : "vini"}` : `${found} ${found === 1 ? "wine" : "wines"}`;
+    const parts = it ? `${status.sections_done} di ${status.sections_total}` : `${status.sections_done} of ${status.sections_total}`;
+    if (status.stage === "fetching") return it ? "Apro il documento…" : "Opening the document…";
+    if (status.stage === "reading") return it ? `Parti del documento lette: ${parts} · ${wines}` : `Document parts read: ${parts} · ${wines}`;
+    if (status.stage === "matching") return it ? `${wines} · li cerco nel catalogo` : `${wines} · looking them up in the catalog`;
+    if (status.stage === "saving" && status.sections_total) return it ? `Vini elaborati: ${parts}` : `Wines processed: ${parts}`;
+  }
   const labels = it ? `${found} ${found === 1 ? "etichetta letta" : "etichette lette"}` : `${found} ${found === 1 ? "label read" : "labels read"}`;
   if (status.stage === "reading") {
     if (!status.sections_done) return it ? "Leggo le etichette…" : "Reading the labels…";

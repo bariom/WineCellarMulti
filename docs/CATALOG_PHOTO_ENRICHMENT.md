@@ -124,6 +124,29 @@ condiviso delle foto, da cui le cantine la ricevono quando aggiungono quel vino.
   modulo "Rivedi e salva" (`AdminCatalogPhotoEditor.tsx`).
 - Test: `tests/test_catalog_photo_details.py` e `e2e/admin-catalog-photo.spec.ts`.
 
+### Fase 3: carta dei vini da un link (23.12.2026)
+
+Terza modalità, *Carta dei vini*: l'admin incolla il link pubblico di un PDF o di una
+pagina web e Vinaris ne estrae i vini. I prezzi e i formati non vengono estratti.
+
+- `POST /api/v1/catalog-photos/lists` (`services/catalog_list_scan.py`, prompt
+  `catalog_photo.wine_list`). Il documento è scaricato con `read_public_document`
+  (solo indirizzi pubblici, 10 MB, 100 pagine) e letto come testo, senza immagini:
+  una scansione senza testo viene rifiutata prima di usare l'AI.
+- Il testo è diviso in parti da 4000 caratteri lette in parallelo dal modello economico;
+  ogni parte riceve la fine della precedente per sapere a quale produttore appartengono i
+  primi vini. Oltre 40 parti il resto non è letto e la schermata lo dice.
+- Annate e formati dello stesso vino diventano una riga sola. Un bianco e un rosso con lo
+  stesso nome restano due vini: il tipo si aggiunge al nome e vanno rivisti a mano. Una
+  scheda del catalogo di un altro tipo è solo una possibile corrispondenza.
+- `POST /api/v1/catalog-photos/scans/{id}/add` salva in blocco i vini scelti con i dati
+  della carta (denominazione, regione, paese, tipo, vitigni), senza altra AI e senza
+  limite di 10. Valgono le regole del salvataggio automatico, tranne la fonte web: i vini
+  letti senza piena sicurezza, senza produttore o ambigui restano da rivedere, le schede
+  esistenti ricevono solo i campi vuoti. Origine delle schede nuove: `wine_list`.
+- Il costo AI totale (lettura più eventuale ricerca) è mostrato sopra l'elenco.
+- Test: `tests/test_catalog_list_scan.py` e `e2e/admin-catalog-photo.spec.ts`.
+
 ## Fuori da questo piano
 
 - Valore di mercato e prezzi.

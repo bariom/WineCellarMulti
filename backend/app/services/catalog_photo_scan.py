@@ -34,6 +34,7 @@ from app.schemas.catalog_photo import (
     CatalogPhotoMode,
     CatalogPhotoScanResult,
     CatalogPhotoScanStatus,
+    CatalogPhotoStage,
 )
 from app.services.shared_wine_data import normalize_identity_part
 from app.services.wine_image_recognition import label_snapper
@@ -48,6 +49,8 @@ SECTION_TIMEOUT_SECONDS = 120
 # Kept while the admin reviews and saves the wines, counted from the last request.
 JOB_RETENTION = timedelta(minutes=90)
 JOB_MAX_RUNTIME = timedelta(minutes=8)
+# A wine list stops starting new parts after 6 minutes; those under way need a few more.
+LIST_MAX_RUNTIME = timedelta(minutes=11)
 # Catalog match scores (0-100): a clear match above KNOWN_SCORE is the same wine,
 # anything above CANDIDATE_SCORE is shown to the admin as a possible match.
 KNOWN_SCORE = 80
@@ -77,18 +80,23 @@ class CatalogPhotoJob:
     phase_started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     touched_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     status: Literal["running", "done", "failed"] = "running"
-    stage: Literal["reading", "matching", "researching", "saving", "done"] = "reading"
+    stage: CatalogPhotoStage = "reading"
     sections_total: int = 0
     sections_done: int = 0
     bottles_found: int = 0
     error: str = ""
+    # AI spent reading a wine list, kept here so that a failed reading still shows it.
+    cost_usd: Decimal = Decimal("0")
     result: CatalogPhotoScanResult | None = None
 
     def snapshot(self) -> CatalogPhotoScanStatus:
         status, error = self.status, self.error
-        if status == "running" and datetime.now(UTC) - self.phase_started_at > JOB_MAX_RUNTIME:
+        limit = LIST_MAX_RUNTIME if self.mode == "list" else JOB_MAX_RUNTIME
+        if status == "running" and datetime.now(UTC) - self.phase_started_at > limit:
             if self.stage in {"researching", "saving"}:
                 status, error = "done", "The research took too long. Try again."
+            elif self.mode == "list":
+                status, error = "failed", "The wine list took too long to read. Try again."
             else:
                 status, error = "failed", "The photo analysis took too long. Try again."
         return CatalogPhotoScanStatus(
@@ -100,6 +108,7 @@ class CatalogPhotoJob:
             sections_done=self.sections_done,
             bottles_found=self.bottles_found,
             error=error,
+            cost_usd=self.cost_usd,
             result=self.result if status == "done" else None,
         )
 
@@ -133,6 +142,12 @@ def running_job_for(user_id: uuid.UUID) -> CatalogPhotoJob | None:
         )
 
 
+def register_job(job: CatalogPhotoJob) -> None:
+    with _jobs_lock:
+        _prune(datetime.now(UTC))
+        _jobs[job.id] = job
+
+
 def start_job(
     *,
     household_id: uuid.UUID,
@@ -151,9 +166,7 @@ def start_job(
         originals=originals,
         sections_total=sum(len(sections) for sections in photos),
     )
-    with _jobs_lock:
-        _prune(datetime.now(UTC))
-        _jobs[job.id] = job
+    register_job(job)
     submit(run_job, job, photos)
     return job
 
