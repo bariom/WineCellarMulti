@@ -5062,6 +5062,8 @@ textarea {
 
 .gift-vinaris-item {
   display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
   gap: 12px;
   min-width: 0;
   padding: 12px;
@@ -5069,10 +5071,58 @@ textarea {
   border-radius: var(--radius-xl);
 }
 
-.gift-vinaris-item img {
+.gift-vinaris-thumb {
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md, 10px);
+  background: none;
+  box-shadow: none;
+  cursor: zoom-in;
+}
+
+.gift-vinaris-thumb img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: inherit;
+}
+
+.gift-vinaris-item > .inline-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gift-vinaris-zoom {
+  box-sizing: border-box;
+  width: min(1000px, calc(100vw - 24px), 125dvh);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+}
+
+.gift-vinaris-zoom::backdrop {
+  background: rgb(12 18 15 / 85%);
+}
+
+.gift-vinaris-zoom img {
+  display: block;
   width: 100%;
   height: auto;
   border-radius: var(--radius-md, 10px);
+}
+
+.gift-vinaris-zoom button {
+  display: block;
+  min-height: 44px;
+  margin: 12px 0 0 auto;
 }
 
 .gift-vinaris-item > div {

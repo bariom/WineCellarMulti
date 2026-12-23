@@ -93,8 +93,12 @@ test("a signed-in giver finds their vouchers in Profile and opens Regala Vinaris
   await page.goto("/");
   await page.getByRole("button", { name: "Apri menu account", exact: true }).click();
   await page.getByRole("menuitem", { name: "Impostazioni", exact: true }).click();
-  const card = page.getByRole("region", { name: "Regala Vinaris", exact: true });
+  const card = page.locator(".gift-vinaris-card");
   await card.scrollIntoViewIfNeeded();
+  await expect(card.getByText("1 buono acquistato, 1 da usare", { exact: true })).toBeVisible();
+  await expect(card.getByText("WCM-GIFT-2026-ABCD-EFGH", { exact: true })).toBeHidden();
+  await card.screenshot({ path: testInfo.outputPath("gift-card-closed-390.png") });
+  await card.locator("summary").click();
   await expect(card.getByText("WCM-GIFT-2026-ABCD-EFGH", { exact: true })).toBeVisible();
   await expect(card.getByRole("img", { name: "Buono regalo Vinaris" })).toHaveAttribute("src", "/api/v1/billing/gifts/gift-1/voucher.svg");
   await expect(card.getByRole("button", { name: "Scarica", exact: true })).toBeEnabled();
@@ -103,7 +107,23 @@ test("a signed-in giver finds their vouchers in Profile and opens Regala Vinaris
   expect((await download).suggestedFilename()).toBe("buono-regalo-vinaris.png");
   await expect(card.getByText("3 mesi di Vinaris", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-  await card.screenshot({ path: testInfo.outputPath("gift-card-390.png") });
+  expect((await card.getByRole("img", { name: "Buono regalo Vinaris" }).boundingBox())!.width).toBeLessThan(130);
+  for (const [width, height] of [[1440, 900], [430, 932], [360, 800], [390, 844]] as const) {
+    await page.setViewportSize({ width, height });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await card.screenshot({ path: testInfo.outputPath(`gift-card-${width}.png`) });
+  }
+  // The preview opens large; Close and Esc both put it away.
+  const thumb = card.getByRole("button", { name: "Ingrandisci il buono WCM-GIFT-2026-ABCD-EFGH", exact: true });
+  const zoom = page.getByRole("dialog", { name: "Buono regalo ingrandito" });
+  await thumb.click();
+  expect((await zoom.getByRole("img").boundingBox())!.width).toBeGreaterThan(300);
+  await page.screenshot({ path: testInfo.outputPath("gift-zoom-390.png") });
+  await zoom.getByRole("button", { name: "Chiudi", exact: true }).click();
+  await expect(zoom).toHaveCount(0);
+  await thumb.click();
+  await page.keyboard.press("Escape");
+  await expect(zoom).toHaveCount(0);
   await card.getByRole("button", { name: "Regala Vinaris", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Regala Vinaris" }).getByText("2 mesi", { exact: true })).toBeVisible();
 });
