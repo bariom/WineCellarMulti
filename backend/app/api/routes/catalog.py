@@ -538,7 +538,7 @@ def quick_look_known_wine(
 
 
 @router.post("/catalog/recognize-bottle", response_model=WineImageRecognitionResponse)
-async def recognize_wine_bottle(
+def recognize_wine_bottle(
     image: UploadFile = File(...),
     locale: str = Form(default="it", pattern="^(it|en)$"),
     known_text: str = Form(default="", max_length=260),
@@ -559,7 +559,7 @@ async def recognize_wine_bottle(
         )
     request_id = uuid.uuid4().hex
     started_at = time.monotonic()
-    content = await image.read(settings.wine_recognition_max_input_bytes + 1)
+    content = image.file.read(settings.wine_recognition_max_input_bytes + 1)
     if not content:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Image is empty")
     if len(content) > settings.wine_recognition_max_input_bytes:

@@ -9,6 +9,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentContext, get_current_context, require_write_context
+from app.api.routes.auth import request_origin
 from app.api.routes.wines import get_household_wine
 from app.core.config import settings
 from app.core.crypto import decrypt_secret, encrypt_secret
@@ -43,11 +44,6 @@ def now_utc() -> datetime:
 
 def aware_utc(value: datetime) -> datetime:
     return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
-
-
-def request_origin(request: Request) -> str:
-    scheme = request.headers.get("x-forwarded-proto") or request.url.scheme
-    return f"{scheme}://{request.headers.get('host')}"
 
 
 def participant_rows(db: Session, agreement_id: UUID) -> list[CoOwnershipParticipant]:

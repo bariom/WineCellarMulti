@@ -4435,7 +4435,7 @@ def pairing_for_request(
 
 
 @router.post("/restaurant-wine-list/scan", response_model=RestaurantWineListScanResponse)
-async def scan_restaurant_wine_list(
+def scan_restaurant_wine_list(
     image: UploadFile | None = File(default=None),
     images: list[UploadFile] = File(default=[]),
     dish: str = Form(default="", max_length=240),
@@ -4462,7 +4462,7 @@ async def scan_restaurant_wine_list(
                 status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
                 detail="Unsupported image format",
             )
-        content = await page.read(settings.wine_recognition_max_input_bytes + 1)
+        content = page.file.read(settings.wine_recognition_max_input_bytes + 1)
         if not content:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Image is empty")
         if len(content) > settings.wine_recognition_max_input_bytes:

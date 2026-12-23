@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     app_debug: bool = True
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5433/winecellarmulti"
     secret_key: str = "change-me"
+    # Address used in emailed links when the request comes with a host that is not ours.
+    public_base_url: str = "https://vinaris.app"
     session_cookie_name: str = "winecellarmulti_session"
     session_cookie_secure: bool = False
     session_ttl_days: int = 30
@@ -158,6 +160,7 @@ class Settings(BaseSettings):
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
     stripe_checkout_url: str = "https://api.stripe.com/v1/checkout/sessions"
+    stripe_subscriptions_url: str = "https://api.stripe.com/v1/subscriptions"
     stripe_portal_url: str = "https://api.stripe.com/v1/billing_portal/sessions"
     stripe_price_id: str = ""
     stripe_monthly_price_id: str = ""

@@ -83,6 +83,7 @@ def env(monkeypatch, tmp_path):
         app.dependency_overrides[get_db] = lambda: db
         app.dependency_overrides[get_current_context] = lambda: context
         app.dependency_overrides[get_authenticated_context] = lambda: context
+        monkeypatch.setattr(settings, "public_base_url", "https://vinaris.example")
         with TestClient(app, base_url="https://vinaris.example") as client:
             yield Env(db, client, admin, reader, opted_out, blocked, demo_only, sent)
     engine.dispose()

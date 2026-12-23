@@ -64,6 +64,12 @@ export function formatUserErrorMessage(message: string, locale: Locale) {
       : "No network connection is available. You can try logging in again when you are back online or load an offline backup in read-only mode.";
   }
 
+  if (normalized.includes("subscription could not be cancelled")) {
+    return locale === "it"
+      ? "Non è stato possibile disdire l'abbonamento su Stripe, quindi l'account non è stato eliminato. Riprova tra poco."
+      : "The subscription could not be cancelled on Stripe, so the account was not deleted. Please try again shortly.";
+  }
+
   if (normalized.includes("email verification required")) {
     return locale === "it"
       ? "Devi confermare il tuo indirizzo email prima di accedere. Controlla la posta e apri il link di conferma."

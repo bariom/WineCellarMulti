@@ -235,11 +235,9 @@ export default function DataSettingsTab({
                 })()}
               </span>
             ) : null}
-            {importPreview.members_total || importPreview.invites_total || importPreview.share_offers_total || importPreview.user_tags_total || importPreview.ai_audit_total ? (
+            {importPreview.share_offers_total || importPreview.user_tags_total || importPreview.ai_audit_total || importPreview.sales_total ? (
               <small>
                 {[
-                  importPreview.members_total ? `${t("members")}: ${importPreview.members_total}` : "",
-                  importPreview.invites_total ? `${t("invites")}: ${importPreview.invites_total}` : "",
                   importPreview.share_offers_total ? `${t("exportIncludesShareOffers")}: ${importPreview.share_offers_total}` : "",
                   importPreview.user_tags_total ? `${t("tags")}: ${importPreview.user_tags_total}` : "",
                   importPreview.ai_audit_total ? `${t("aiAudit")}: ${importPreview.ai_audit_total}` : "",
@@ -286,8 +284,6 @@ export default function DataSettingsTab({
             <span>{t("wines")}: +{importResult.wines_imported}, {t("updatedItems")} {importResult.wines_updated}, {t("skipped")} {importResult.wines_skipped}</span>
             <span>{t("wishlist")}: +{importResult.wishlist_imported}, {t("updatedItems")} {importResult.wishlist_updated}, {t("skipped")} {importResult.wishlist_skipped}</span>
             {(importResult.sales_imported || importResult.sales_updated || importResult.sales_skipped) ? <span>{t("exportIncludesSales")}: +{importResult.sales_imported}, {t("updatedItems")} {importResult.sales_updated}, {t("skipped")} {importResult.sales_skipped}</span> : null}
-            {(importResult.members_imported || importResult.members_updated || importResult.members_skipped) ? <span>{t("members")}: +{importResult.members_imported}, {t("updatedItems")} {importResult.members_updated}, {t("skipped")} {importResult.members_skipped}</span> : null}
-            {(importResult.invites_imported || importResult.invites_updated || importResult.invites_skipped) ? <span>{t("invites")}: +{importResult.invites_imported}, {t("updatedItems")} {importResult.invites_updated}, {t("skipped")} {importResult.invites_skipped}</span> : null}
             {(importResult.share_offers_imported || importResult.share_offers_updated || importResult.share_offers_skipped) ? <span>{t("exportIncludesShareOffers")}: +{importResult.share_offers_imported}, {t("updatedItems")} {importResult.share_offers_updated}, {t("skipped")} {importResult.share_offers_skipped}</span> : null}
             {(importResult.user_tags_imported || importResult.user_tags_updated || importResult.user_tags_skipped) ? <span>{t("tags")}: +{importResult.user_tags_imported}, {t("updatedItems")} {importResult.user_tags_updated}, {t("skipped")} {importResult.user_tags_skipped}</span> : null}
             {(importResult.ai_audit_imported || importResult.ai_audit_updated || importResult.ai_audit_skipped) ? <span>{t("aiAudit")}: +{importResult.ai_audit_imported}, {t("updatedItems")} {importResult.ai_audit_updated}, {t("skipped")} {importResult.ai_audit_skipped}</span> : null}

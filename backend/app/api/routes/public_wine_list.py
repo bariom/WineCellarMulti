@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentContext, require_admin_context
+from app.api.routes.auth import request_origin
 from app.db.session import get_db
 from app.models import Household, Wine
 from app.schemas.household import (
@@ -107,7 +108,7 @@ def public_wine_list_qr(
     )
     if household is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Wine list not found")
-    public_url = f"{str(request.base_url).rstrip('/')}/wine-list/{token}"
+    public_url = f"{request_origin(request)}/wine-list/{token}"
     image = qrcode.make(public_url, image_factory=qrcode.image.svg.SvgPathImage)
     output = BytesIO()
     image.save(output)

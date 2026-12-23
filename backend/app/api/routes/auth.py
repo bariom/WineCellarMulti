@@ -1,8 +1,11 @@
+import ipaddress
 import json
 import logging
 import math
+import re
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
@@ -94,6 +97,7 @@ from app.services.ambassador import ambassador_expiry, is_ambassador
 from app.services.demo_events import is_event_visitor
 from app.services.email import send_email
 from app.services.notifications import create_user_notification
+from app.services.stripe_subscriptions import open_payments, stop_payments
 from app.services.wine_photo_library import archive_wine_photo
 
 router = APIRouter(prefix="/auth")
@@ -102,9 +106,33 @@ logger = logging.getLogger(__name__)
 PASSKEY_CHALLENGE_TTL_MINUTES = 5
 
 
+def is_trusted_host(host: str, scheme: str) -> bool:
+    if not re.fullmatch(r"[a-z0-9.-]+(:\d+)?|\[[0-9a-f:]+\](:\d+)?", host):
+        return False
+    public = urlsplit(settings.public_base_url).netloc.lower()
+    configured = {urlsplit(origin).netloc.lower() for origin in settings.cors_origin_list}
+    if host in {public, f"www.{public}"} | configured:
+        return True
+    # Local names and addresses serve development, over plain HTTP. The public site is HTTPS:
+    # there, a private address is a forged header pointing to a machine near the victim.
+    if scheme == "https":
+        return False
+    try:
+        hostname = urlsplit(f"//{host}").hostname or ""
+        return ipaddress.ip_address(hostname).is_private
+    except ValueError:
+        return re.fullmatch(r"[a-z][a-z0-9-]*(:\d+)?", host) is not None
+
+
 def request_origin(request: Request) -> str:
-    scheme = request.headers.get("x-forwarded-proto") or request.url.scheme
-    return f"{scheme}://{request.headers.get('host')}"
+    """The address to use in links. The Host header is sent by the client, so an unknown one
+    is replaced by the public address: a reset link must never lead to somebody else's site."""
+    host = request.headers.get("host", "").lower()
+    forwarded = request.headers.get("x-forwarded-proto") or request.url.scheme
+    scheme = "https" if forwarded == "https" else "http"
+    if not is_trusted_host(host, scheme):
+        return settings.public_base_url.rstrip("/")
+    return f"{scheme}://{host}"
 
 
 def request_rp_id(request: Request) -> str:
@@ -113,6 +141,7 @@ def request_rp_id(request: Request) -> str:
 
 
 def delete_user_and_orphaned_households(db: Session, user: User) -> None:
+    payments = open_payments(db, user)
     memberships = list(
         db.scalars(select(Membership).where(Membership.user_id == user.id))
     )
@@ -180,6 +209,8 @@ def delete_user_and_orphaned_households(db: Session, user: User) -> None:
     db.query(Membership).filter(Membership.user_id == user.id).delete(synchronize_session=False)
     db.delete(user)
     db.flush()
+    # Before the caller commits: if Stripe fails, the account stays and nobody keeps paying unseen.
+    stop_payments(*payments)
 
     if not orphaned_household_ids:
         return

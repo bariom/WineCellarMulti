@@ -23,6 +23,7 @@ import qrcode
 import qrcode.image.svg
 from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
 from fastapi import Request as FastAPIRequest
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -742,7 +743,11 @@ async def stripe_webhook(
     stripe_signature: str | None = Header(default=None, alias="Stripe-Signature"),
     db: Session = Depends(get_db),
 ) -> Response:
-    payload = await request.body()
+    # Database locks and e-mails must not stop the other requests.
+    return await run_in_threadpool(handle_stripe_event, await request.body(), stripe_signature, db)
+
+
+def handle_stripe_event(payload: bytes, stripe_signature: str | None, db: Session) -> Response:
     verify_stripe_signature(payload, stripe_signature)
     event = json.loads(payload.decode("utf-8"))
     event_id = str(event.get("id") or "")

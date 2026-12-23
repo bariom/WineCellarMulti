@@ -16,7 +16,6 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentContext, require_admin_context
 from app.api.routes.wines import normalize_owner_rows, set_user_wine_tags
-from app.core.security import hash_invite_token, new_invite_token
 from app.core.wine_types import normalize_wine_type
 from app.db.session import get_db
 from app.models import (
@@ -411,6 +410,10 @@ SUPPORTED_EXPORT_BLOCKS = (
     "user_tags",
     "ai_audit",
 )
+# A file must never grant access to a cellar: people join only by accepting an invitation.
+IMPORTABLE_BLOCKS = tuple(
+    block for block in SUPPORTED_EXPORT_BLOCKS if block not in {"members", "invites"}
+)
 
 
 def is_vinaris_export(payload: dict[str, Any]) -> bool:
@@ -429,14 +432,14 @@ def payload_list(payload: dict[str, Any], key: str) -> list[dict[str, Any]]:
 def included_export_blocks(payload: dict[str, Any]) -> list[str]:
     configured = payload.get("included_blocks")
     if isinstance(configured, list):
-        return [block for block in configured if block in SUPPORTED_EXPORT_BLOCKS]
-    return [block for block in SUPPORTED_EXPORT_BLOCKS if isinstance(payload.get(block), list)]
+        return [block for block in configured if block in IMPORTABLE_BLOCKS]
+    return [block for block in IMPORTABLE_BLOCKS if isinstance(payload.get(block), list)]
 
 
 def selected_import_blocks(payload: dict[str, Any]) -> list[str]:
     configured = payload.get("import_blocks")
     if isinstance(configured, list):
-        return [block for block in configured if block in SUPPORTED_EXPORT_BLOCKS]
+        return [block for block in configured if block in IMPORTABLE_BLOCKS]
     return included_export_blocks(payload)
 
 
@@ -451,10 +454,6 @@ def clear_household_export_blocks(
         db.query(WineShareOffer).filter(WineShareOffer.household_id == context.household.id).delete(
             synchronize_session=False
         )
-    if "invites" in blocks:
-        db.query(HouseholdInvite).filter(
-            HouseholdInvite.household_id == context.household.id
-        ).delete(synchronize_session=False)
     if "ai_audit" in blocks:
         db.query(AiAuditLog).filter(AiAuditLog.household_id == context.household.id).delete(
             synchronize_session=False
@@ -1055,7 +1054,6 @@ def import_vinaris_json_payload(
         WishlistList: set(),
         WineTastingEntry: set(),
         WineValueHistory: set(),
-        HouseholdInvite: set(),
         UserTag: set(),
         WineShareOffer: set(),
         AiAuditLog: set(),
@@ -1284,85 +1282,6 @@ def import_vinaris_json_payload(
         imported_wishlist_ids[original_id] = item.id
 
     user_by_email = {user.email.lower(): user for user in db.scalars(select(User))}
-
-    for raw_member in payload_list(payload, "members") if "members" in blocks else []:
-        email = as_str(raw_member.get("email")).lower()
-        user = user_by_email.get(email)
-        if user is None:
-            result.members_skipped += 1
-            continue
-        membership = db.scalar(
-            select(Membership).where(
-                Membership.user_id == user.id, Membership.household_id == context.household.id
-            )
-        )
-        if membership is None:
-            db.add(
-                Membership(
-                    user_id=user.id,
-                    household_id=context.household.id,
-                    role=as_str(raw_member.get("role")) or "member",
-                    visibility_scope=as_str(raw_member.get("visibility_scope")) or "shared",
-                ),
-            )
-            result.members_imported += 1
-            continue
-        if mode in {"update_existing", "replace_all"}:
-            membership.role = as_str(raw_member.get("role")) or membership.role
-            membership.visibility_scope = (
-                as_str(raw_member.get("visibility_scope")) or membership.visibility_scope
-            )
-            result.members_updated += 1
-        else:
-            result.members_skipped += 1
-
-    existing_invites = list(
-        db.scalars(
-            select(HouseholdInvite).where(HouseholdInvite.household_id == context.household.id)
-        )
-    )
-    for raw_invite in payload_list(payload, "invites") if "invites" in blocks else []:
-        email = as_str(raw_invite.get("email"))
-        created_at = as_datetime(raw_invite.get("created_at")) or datetime.now(UTC)
-        existing_invite = next(
-            (
-                invite
-                for invite in existing_invites
-                if invite.email.lower() == email.lower() and invite.created_at == created_at
-            ),
-            None,
-        )
-        if mode == "skip_duplicates" and existing_invite is not None:
-            result.invites_skipped += 1
-            continue
-        if existing_invite is not None and mode in {"update_existing", "replace_all"}:
-            existing_invite.role = as_str(raw_invite.get("role")) or existing_invite.role
-            existing_invite.visibility_scope = (
-                as_str(raw_invite.get("visibility_scope")) or existing_invite.visibility_scope
-            )
-            existing_invite.expires_at = (
-                as_datetime(raw_invite.get("expires_at")) or existing_invite.expires_at
-            )
-            existing_invite.accepted_at = as_datetime(raw_invite.get("accepted_at"))
-            result.invites_updated += 1
-            continue
-        invite_id = as_uuid(raw_invite.get("id"))
-        invite_id = ensure_unused_id(db, HouseholdInvite, invite_id, reserved_ids[HouseholdInvite])
-        db.add(
-            HouseholdInvite(
-                id=invite_id,
-                household_id=context.household.id,
-                invited_by_user_id=context.user.id,
-                email=email,
-                role=as_str(raw_invite.get("role")) or "member",
-                visibility_scope=as_str(raw_invite.get("visibility_scope")) or "shared",
-                token_hash=hash_invite_token(new_invite_token()),
-                expires_at=as_datetime(raw_invite.get("expires_at")) or datetime.now(UTC),
-                accepted_at=as_datetime(raw_invite.get("accepted_at")),
-                created_at=created_at,
-            ),
-        )
-        result.invites_imported += 1
 
     existing_tags = {
         tag.name.lower(): tag

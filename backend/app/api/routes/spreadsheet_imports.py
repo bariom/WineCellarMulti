@@ -11,7 +11,6 @@ from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
-from fastapi.concurrency import run_in_threadpool
 from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -71,8 +70,8 @@ IMPORT_NOTE = "Excel"
 ADJUSTMENT_NOTE = "Excel: aligned with the cellar sheet"
 
 
-async def read_upload(file: UploadFile) -> tuple[bytes, str]:
-    content = await file.read(MAX_FILE_BYTES + 1)
+def read_upload(file: UploadFile) -> tuple[bytes, str]:
+    content = file.file.read(MAX_FILE_BYTES + 1)
     if len(content) > MAX_FILE_BYTES:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
@@ -278,17 +277,15 @@ def planned_wine_index(db: Session, context: CurrentContext, plan: ImportPlan) -
 
 
 @router.post("/analyze", response_model=SpreadsheetAnalysis)
-async def analyze_spreadsheet(
+def analyze_spreadsheet(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     context: CurrentContext = Depends(require_admin_context),
 ) -> SpreadsheetAnalysis:
     """Propose the kind of each table and the field of each column; writes nothing."""
-    content, filename = await read_upload(file)
+    content, filename = read_upload(file)
     try:
-        analysis = await run_in_threadpool(
-            lambda: analyze_workbook(read_workbook(content, filename))
-        )
+        analysis = analyze_workbook(read_workbook(content, filename))
     except SpreadsheetError as error:
         raise spreadsheet_error(error) from error
     stored = saved_mapping(db, context, analysis.fingerprint)
@@ -302,14 +299,14 @@ async def analyze_spreadsheet(
 
 
 @router.post("/preview", response_model=SpreadsheetPreview)
-async def preview_spreadsheet(
+def preview_spreadsheet(
     file: UploadFile = File(...),
     mapping: str = Form(...),
     db: Session = Depends(get_db),
     context: CurrentContext = Depends(require_admin_context),
 ) -> SpreadsheetPreview:
     """What the import would do with this mapping; writes nothing."""
-    content, filename = await read_upload(file)
+    content, filename = read_upload(file)
     confirmed = parse_mapping(mapping)
     try:
         plan = plan_from_upload(content, filename, confirmed, db, context)
@@ -483,7 +480,7 @@ def add_tasting(
 
 
 @router.post("", response_model=SpreadsheetImportResult)
-async def import_spreadsheet(
+def import_spreadsheet(
     file: UploadFile = File(...),
     mapping: str = Form(...),
     mode: str = Query(
@@ -493,7 +490,7 @@ async def import_spreadsheet(
     context: CurrentContext = Depends(require_admin_context),
 ) -> SpreadsheetImportResult:
     """Import the confirmed tables: cellar wines, wishlist items and tastings."""
-    content, filename = await read_upload(file)
+    content, filename = read_upload(file)
     confirmed = parse_mapping(mapping)
     try:
         plan = plan_from_upload(content, filename, confirmed, db, context)
@@ -768,7 +765,7 @@ def split_names_with_ai(
 
 
 @router.post("/names", response_model=SpreadsheetNameSplitResult)
-async def split_spreadsheet_names(
+def split_spreadsheet_names(
     payload: SpreadsheetNameSplitRequest,
     db: Session = Depends(get_db),
     context: CurrentContext = Depends(require_admin_context),
@@ -777,4 +774,4 @@ async def split_spreadsheet_names(
     labels = list(dict.fromkeys(squeeze(name)[:200] for name in payload.names if squeeze(name)))
     if not labels:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No names to split")
-    return await run_in_threadpool(split_names_with_ai, db, context, labels)
+    return split_names_with_ai(db, context, labels)
