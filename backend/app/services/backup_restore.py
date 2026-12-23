@@ -15,6 +15,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
+from itertools import zip_longest
 from pathlib import Path
 from typing import IO, Any
 from uuid import UUID, uuid4
@@ -27,6 +28,7 @@ from app.api.deps import CurrentContext
 from app.core.config import settings
 from app.db.base import Base
 from app.models import Household, Membership, User, Wine, WineSale, WishlistItem
+from app.schemas.storage import CellarLocationCreate
 from app.services.backup_registry import (
     BACKUP_TABLES,
     HOUSEHOLD_SETTINGS,
@@ -37,6 +39,7 @@ from app.services.backup_registry import (
     wine_photo_member,
 )
 from app.services.free_tier import free_tier_label_limit, is_free_tier
+from app.services.storage import rack_lines
 
 MAX_TOTAL_UNCOMPRESSED = 2 * 1024**3
 MAX_DATA_JSON = 128 * 1024**2
@@ -93,6 +96,22 @@ def message(it: str, en: str) -> str:
 
 def _bad_backup(detail: str) -> HTTPException:
     return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
+
+
+def _check_rack(values: dict[str, Any]) -> None:
+    """A rack in an edited backup obeys the same limits as one drawn in the app."""
+    try:
+        CellarLocationCreate(
+            name="rack",
+            rack_rows=values.get("rack_rows"),
+            rack_columns=values.get("rack_columns"),
+            rack_front_slots=values.get("rack_front_slots") or 0,
+            rack_shape=values.get("rack_shape"),
+        )
+    except ValueError as exc:
+        raise _bad_backup(
+            _t("Il backup contiene un rack non valido.", "The backup holds an invalid rack.")
+        ) from exc
 
 
 @dataclass
@@ -392,6 +411,21 @@ def preview(db: Session, context: CurrentContext, parsed: ParsedBackup) -> dict[
     }
 
 
+def _merged_rack_shape(existing: dict[str, Any], values: dict[str, Any]) -> str | None:
+    """The slots of the kept rack and of the backup's, so every restored bottle has its place."""
+    racks = [
+        rack_lines(row.get("rack_rows"), row.get("rack_columns"), row.get("rack_shape"))
+        for row in (existing, values)
+    ]
+    if not any(row.get("rack_shape") for row in (existing, values)):
+        return None
+    merged = [
+        "".join("1" if "1" in places else "0" for places in zip_longest(*shelves, fillvalue=""))
+        for shelves in zip_longest(*racks, fillvalue="")
+    ]
+    return None if len(set(merged)) == 1 and "0" not in merged[0] else "/".join(merged)
+
+
 class _Restore:
     def __init__(self, db: Session, context: CurrentContext, parsed: ParsedBackup) -> None:
         self.db = db
@@ -516,6 +550,8 @@ class _Restore:
             values["entity_id"] = self._old_id_anywhere(values["entity_id"]) or values["entity_id"]
         if spec.name == "coownership_participants":
             values["invite_token_encrypted"] = ""
+        if spec.name == "cellar_locations":
+            _check_rack(values)
         if spec.scope in ("user", "user_household") and "user_id" in table.c:
             values["user_id"] = self.user_id
         if "household_id" in table.c and spec.scope == "household":
@@ -599,6 +635,9 @@ class _Restore:
                 wanted = max(int(existing.get(column) or 0), int(values.get(column) or 0))
                 if wanted != (existing.get(column) or 0):
                     updates[column] = wanted
+            shape = _merged_rack_shape(existing, values)
+            if shape != existing.get("rack_shape"):
+                updates["rack_shape"] = shape
         if not updates:
             return
         pk = [column for column in table.primary_key.columns]

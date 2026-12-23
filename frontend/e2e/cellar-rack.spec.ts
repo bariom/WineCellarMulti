@@ -8,13 +8,18 @@ const slots = [slot(1, 1, false, "Red"), slot(1, 2, false, "Red"), slot(2, 1, fa
 
 const looseAllocation = { id: "alloc-1", wine_id: "wine-e2e-1", location_id: "loc-1", location_name: "Weinecke", bin_id: null, bin_name: "", quantity: 3 };
 
-async function mockStorage(page: Page, allocations: unknown[] = [looseAllocation]) {
+async function mockStorage(page: Page, allocations: unknown[] = [looseAllocation], location: typeof fridge & { rack_shape?: string } = fridge, placed = slots) {
   await page.addInitScript(({ fridge, slots, allocations }) => {
     const previous = window.fetch.bind(window);
     window.fetch = async (input, init) => {
       const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, window.location.origin);
       const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
       if (url.pathname === "/api/v1/storage/locations") return json([fridge]);
+      if (url.pathname === "/api/v1/storage/locations/loc-1" && init?.method === "PATCH") {
+        window.sessionStorage.setItem("rack-layout", String(init.body));
+        Object.assign(fridge, JSON.parse(String(init.body)));
+        return json(fridge);
+      }
       if (url.pathname === "/api/v1/storage/locations/loc-1/slots") return json(slots);
       if (url.pathname === "/api/v1/storage/allocations") return json(allocations);
       if (url.pathname === "/api/v1/storage/relocations") {
@@ -31,7 +36,7 @@ async function mockStorage(page: Page, allocations: unknown[] = [looseAllocation
       }
       return previous(input, init);
     };
-  }, { fridge, slots, allocations });
+  }, { fridge: location, slots: placed, allocations });
 }
 
 // The rack head is not hidden under the sticky app bar: its centre hits the head itself.
@@ -81,6 +86,129 @@ for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }
     await expectNoHorizontalOverflow(page);
   });
 }
+
+async function openRackSettings(page: Page) {
+  await page.goto("/");
+  if (page.viewportSize()!.width >= 1100) await page.getByRole("button", { name: "Impostazioni", exact: true }).click();
+  else {
+    await page.getByRole("button", { name: "Apri menu account", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Impostazioni" }).click();
+  }
+  await page.getByRole("tab", { name: "Collocazione", exact: true }).click();
+}
+
+// Every slot lies inside its rack, and the shelf's centre is where the drawing says.
+async function shelfBoxes(rack: Locator) {
+  return rack.locator(".cellar-rack-row").evaluateAll((rows) => rows.map((row) => {
+    const slots = [...row.querySelectorAll(".cellar-rack-back .cellar-rack-slot")].map((slot) => slot.getBoundingClientRect());
+    return { left: slots[0].left, right: slots[slots.length - 1].right, pitch: slots.length > 1 ? slots[1].left - slots[0].left : 0 };
+  }));
+}
+
+for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 430, height: 932 }, { width: 1280, height: 900 }]) {
+  test(`draws a small fridge of 2, 4, 4 and 2 bottles and saves its shape at ${viewport.width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize(viewport);
+    await mockApi(page);
+    await mockStorage(page, [], { ...fridge, rack_rows: 4, rack_columns: 4, rack_front_slots: 0 }, [slot(1, 1, false, "Red"), slot(2, 3, false, "White"), slot(4, 2, false, "Sparkling")]);
+    await openRackSettings(page);
+    await page.getByRole("button", { name: "Modifica rack" }).click();
+    const form = page.locator(".cellar-rack-form");
+    await form.getByRole("radio", { name: "Libera" }).check();
+    for (const row of [1, 4]) for (let tap = 0; tap < 2; tap += 1) await form.getByRole("button", { name: `Fila ${row}: una in meno` }).click();
+    await expect(form.getByRole("group", { name: "Disegno del rack" }).getByRole("button", { pressed: true })).toHaveCount(12);
+    await expectNoHorizontalOverflow(page);
+    await form.screenshot({ path: testInfo.outputPath("shape-form.png") });
+    await form.getByRole("button", { name: "Salva rack" }).click();
+    await expect.poll(() => page.evaluate(() => JSON.parse(window.sessionStorage.getItem("rack-layout") || "{}"))).toEqual({ rack_rows: 4, rack_columns: 4, rack_front_slots: 0, rack_shape: "11/1111/1111/11" });
+    const rack = page.locator(".cellar-rack.is-shaped");
+    await expect(rack.locator(".cellar-rack-slot")).toHaveCount(12);
+    await expect(rack.locator(".cellar-rack-head")).toContainText("3 / 12 posti");
+    const shelves = await shelfBoxes(rack);
+    for (const shelf of shelves) {
+      expect(Math.abs((shelf.left + shelf.right) / 2 - (shelves[1].left + shelves[1].right) / 2)).toBeLessThan(1);
+      expect(Math.abs(shelf.pitch - shelves[1].pitch)).toBeLessThan(1);
+    }
+    expect(shelves[0].left - shelves[1].left).toBeGreaterThan(shelves[1].pitch * .9);
+    await expectNoHorizontalOverflow(page);
+    await page.locator(".storage-location-list").screenshot({ path: testInfo.outputPath("shape-rack.png") });
+  });
+}
+
+test("a staggered rack with gaps fills down the column within half a place", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const stocked = { ...wine, storage_allocations: [{ id: "alloc-loose", wine_id: wine.id, location_id: null, location_name: "", bin_id: null, bin_name: "", quantity: 4 }] };
+  await mockApi(page, [], false, memberships, [stocked]);
+  await mockStorage(page, [], { ...fridge, rack_rows: 5, rack_front_slots: 0, rack_shape: "11111/111111/11011/111111/11111" }, [slot(2, 2, false, "Red"), slot(5, 5, false, "Rosé")]);
+  await openRackSettings(page);
+  const rack = page.locator(".cellar-rack.is-shaped");
+  await expect(rack.locator(".cellar-rack-slot")).toHaveCount(26);
+  await expect(rack.getByRole("button", { name: /^Fila 3 · posto 3/ })).toHaveCount(0);
+  const shelves = await shelfBoxes(rack);
+  expect(Math.abs(shelves[0].left - shelves[1].left - shelves[1].pitch / 2)).toBeLessThan(1);
+  await rack.getByRole("button", { name: "Fila 1 · posto 3 · libero" }).click();
+  const filler = page.getByRole("region", { name: "Scegli il vino per lo slot" });
+  await filler.getByRole("button", { name: "Una in più" }).click();
+  await filler.getByRole("button", { name: "Una in più" }).click();
+  await filler.getByRole("radio", { name: "In verticale" }).check();
+  const selected = () => rack.locator(".cellar-rack-slot.is-selected").evaluateAll((items) => items.map((item) => item.getAttribute("aria-label")));
+  // Below 1-3 the nearest places are 2-3, then the gap of shelf 3 is skipped, then 4-3.
+  await expect.poll(selected).toEqual(["Fila 1 · posto 3 · libero", "Fila 2 · posto 3 · libero", "Fila 4 · posto 3 · libero"]);
+  await expectNoHorizontalOverflow(page);
+  await rack.screenshot({ path: testInfo.outputPath("staggered.png") });
+  // Along the row the gap is stepped over.
+  await filler.getByRole("button", { name: "Annulla" }).click();
+  await rack.getByRole("button", { name: "Fila 3 · posto 2 · libero" }).click();
+  await filler.getByRole("button", { name: "Una in più" }).click();
+  await filler.getByRole("radio", { name: "In orizzontale" }).check();
+  await expect.poll(selected).toEqual(["Fila 3 · posto 2 · libero", "Fila 3 · posto 4 · libero"]);
+});
+
+test("the free-form drawing opens gaps, keeps shelves while a number is typed and goes back to a rectangle", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await mockApi(page);
+  await mockStorage(page, [], { ...fridge, rack_rows: 3, rack_columns: 4, rack_front_slots: 1, rack_shape: "11/1111/111" }, []);
+  await openRackSettings(page);
+  await expect(page.locator(".cellar-rack.is-shaped .cellar-rack-slot.is-front")).toHaveCount(3);
+  await page.locator(".cellar-rack").screenshot({ path: testInfo.outputPath("shape-front.png") });
+  await page.getByRole("button", { name: "Modifica rack" }).click();
+  const form = page.locator(".cellar-rack-form");
+  const drawing = form.getByRole("group", { name: "Disegno del rack" });
+  await drawing.getByRole("button", { name: "Fila 1 · posto 2" }).click();
+  // The last place of a shelf stays.
+  await expect(drawing.getByRole("button", { name: "Fila 1 · posto 1" })).toBeDisabled();
+  await drawing.getByRole("button", { name: "Fila 2 · posto 2" }).click();
+  await form.getByLabel("Ripiani").fill("");
+  await expect(drawing.getByRole("button", { pressed: true })).toHaveCount(1);
+  await form.getByLabel("Ripiani").fill("4");
+  await form.getByRole("button", { name: "Fila 4: una in più" }).click();
+  await form.screenshot({ path: testInfo.outputPath("gaps.png") });
+  await form.getByRole("button", { name: "Salva rack" }).click();
+  const layout = () => page.evaluate(() => JSON.parse(window.sessionStorage.getItem("rack-layout") || "{}"));
+  await expect.poll(layout).toEqual({ rack_rows: 4, rack_columns: 4, rack_front_slots: 1, rack_shape: "10/1011/111/1111" });
+  await expect(page.locator(".cellar-rack.is-shaped .cellar-rack-row")).toHaveCount(4);
+  await page.getByRole("button", { name: "Modifica rack" }).click();
+  await page.locator(".cellar-rack-form").getByRole("radio", { name: "Rettangolare" }).check();
+  await expect(page.getByLabel("Bottiglie per ripiano")).toHaveValue("4");
+  await page.getByRole("button", { name: "Salva rack" }).click();
+  await expect.poll(layout).toEqual({ rack_rows: 4, rack_columns: 4, rack_front_slots: 1, rack_shape: null });
+  await expect(page.locator(".cellar-rack:not(.is-shaped) .cellar-rack-slot")).toHaveCount(20);
+});
+
+test("removing the shelf of the selected slot closes the picker", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const stocked = { ...wine, storage_allocations: [{ id: "alloc-loose", wine_id: wine.id, location_id: null, location_name: "", bin_id: null, bin_name: "", quantity: 2 }] };
+  await mockApi(page, [], false, memberships, [stocked]);
+  await mockStorage(page, [], fridge, []);
+  await openRackSettings(page);
+  await page.locator(".cellar-rack").getByRole("button", { name: "Fila 6 · posto 1 · libero" }).click();
+  const filler = page.getByRole("region", { name: "Scegli il vino per lo slot" });
+  await filler.getByRole("button", { name: "Una in più" }).click();
+  await page.getByRole("button", { name: "Modifica rack" }).click();
+  await page.getByLabel("Ripiani").fill("5");
+  await page.getByRole("button", { name: "Salva rack" }).click();
+  await expect(page.locator(".cellar-rack .cellar-rack-row")).toHaveCount(5);
+  await expect(filler).toHaveCount(0);
+});
 
 test("picks a free slot when moving a bottle", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -154,7 +282,13 @@ test.describe("on a touch screen", () => {
     const rack = page.locator(".cellar-rack");
     const head = rack.locator(".cellar-rack-head");
     const stored = (key: string) => page.evaluate((name) => window.sessionStorage.getItem(name) || "", key);
-    const doubleTap = async (name: string) => { const bottle = rack.getByRole("button", { name }); await bottle.tap(); await bottle.tap(); };
+    // Raw taps: the checks of locator.tap() can take longer than the 400 ms double-tap window.
+    const doubleTap = async (name: string) => {
+      const bottle = rack.getByRole("button", { name });
+      await bottle.evaluate((element) => element.scrollIntoView({ block: "center" }));
+      const box = (await bottle.boundingBox())!;
+      for (let tap = 0; tap < 2; tap += 1) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    };
 
     await doubleTap("Fila 2 · posto 1 · Barolo 2019");
     const menu = head.getByRole("group", { name: "Cosa è successo a questa bottiglia" });

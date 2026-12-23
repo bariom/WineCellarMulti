@@ -48,6 +48,7 @@ from app.models import (
     WineSensoryProfile,
 )
 from app.services.openai_client import OpenAIResponse, TokenUsage
+from app.services.storage import _column_below
 from app.services.wine_photo_library import library_photo_path
 from app.services.wine_consumption import normalize_tasting_history
 
@@ -2359,12 +2360,83 @@ def test_wine_product_photo_upload_serves_two_private_sizes_and_deletes(tmp_path
         settings.wine_photo_storage_dir = previous_storage_dir
 
 
+def test_a_free_form_rack_has_shelves_of_different_lengths_and_gaps():
+    client = TestClient(app)
+    assert register(client).status_code == 201
+    fridge = client.post(
+        "/api/v1/storage/locations",
+        json={"name": "Cantinetta", "rack_rows": 4, "rack_columns": 4, "rack_shape": "11/1111/1101/11"},
+    )
+    assert fridge.status_code == 201, fridge.text
+    assert fridge.json()["rack_shape"] == "11/1111/1101/11"
+    location = f"/api/v1/storage/locations/{fridge.json()['id']}"
+    wine = client.post(
+        "/api/v1/wines",
+        json={
+            "name": "Barolo",
+            "quantity": 12,
+            "status": "Delivered",
+            "storage_allocations": [{"location_id": fridge.json()["id"], "quantity": 12}],
+        },
+    ).json()
+
+    def place(row, column, quantity=1, direction=None):
+        return client.post(
+            "/api/v1/storage/relocations",
+            json={
+                "wine_id": wine["id"],
+                "source_allocation_id": wine["storage_allocations"][0]["id"],
+                "quantity": quantity,
+                "location_id": fridge.json()["id"],
+                "slot_row": row,
+                "slot_column": column,
+                "slot_direction": direction,
+            },
+        )
+
+    def taken():
+        return sorted((s["slot_row"], s["slot_column"]) for s in client.get(f"{location}/slots").json())
+
+    assert place(1, 3).status_code == 422  # the first shelf holds two bottles
+    assert place(3, 3).status_code == 422  # a gap
+    # Down the column: under slot 1 of the centred short shelf comes slot 2 of the long ones.
+    assert place(1, 1, 5, "column").status_code == 409
+    assert place(1, 1, 4, "column").status_code == 200
+    assert taken() == [(1, 1), (2, 2), (3, 2), (4, 1)]
+    # Along the row the gap and the taken slot are skipped.
+    assert place(3, 1, 2, "row").status_code == 200
+    assert taken() == [(1, 1), (2, 2), (3, 1), (3, 2), (3, 4), (4, 1)]
+
+    def draw(shape, rows=4, columns=4):
+        body = {"rack_rows": rows, "rack_columns": columns}
+        return client.patch(location, json={**body, "rack_shape": shape} if shape else body)
+
+    assert draw("11/1111/1011/11").status_code == 409  # (3, 2) holds a bottle
+    assert draw("11/1111/1111").status_code == 422  # three shelves, not four
+    assert draw("11/11/11/11").status_code == 422  # two columns, not four
+    assert draw("11/1111/0000/11").status_code == 422  # an empty shelf
+    assert draw("11/1111/1x11/11").status_code == 422
+    assert client.patch(location, json={"rack_shape": "11"}).status_code == 422
+    assert client.patch(location, json={"name": "Cantinetta blu"}).json()["rack_shape"] == "11/1111/1101/11"
+    # A full rectangle needs no shape, whether drawn or sent by an older client.
+    assert draw("1111/1111/1111/1111").json()["rack_shape"] is None
+    assert draw("11/1111/1101/11").json()["rack_shape"] == "11/1111/1101/11"
+    assert draw(None).json()["rack_shape"] is None
+
+
+def test_staggered_shelves_fill_down_the_column_within_half_a_place():
+    lines = ["11111", "111111", "11111", "011111"]
+    assert _column_below(lines, 1, 1) == [(1, 1), (2, 1), (3, 1), (4, 2)]
+    assert _column_below(lines, 2, 6) == [(2, 6), (3, 5), (4, 6)]
+    assert _column_below(["1", "11111"], 2, 1) == [(2, 1)]
+
+
 def test_demo_publish_copies_the_published_wines_rack(tmp_path):
     admin = TestClient(app)
     assert register(admin).status_code == 201
     fridge_id = admin.post(
         "/api/v1/storage/locations",
-        json={"name": "Weinecke", "rack_rows": 4, "rack_columns": 6, "rack_front_slots": 2},
+        json={"name": "Weinecke", "rack_rows": 4, "rack_columns": 6, "rack_front_slots": 2, "rack_shape": "1111/111111/111111/1111"},
     ).json()["id"]
 
     def add_wine(name, column):
@@ -2407,7 +2479,7 @@ def test_demo_publish_copies_the_published_wines_rack(tmp_path):
         visitor = TestClient(app)
         assert visitor.post("/api/v1/auth/demo", params={"locale": "it"}).status_code == 200
         locations = visitor.get("/api/v1/storage/locations").json()
-        assert [(item["name"], item["rack_rows"], item["rack_columns"], item["rack_front_slots"]) for item in locations] == [("Weinecke", 4, 6, 2)]
+        assert [(item["name"], item["rack_rows"], item["rack_columns"], item["rack_front_slots"], item["rack_shape"]) for item in locations] == [("Weinecke", 4, 6, 2, "1111/111111/111111/1111")]
         slots = visitor.get(f"/api/v1/storage/locations/{locations[0]['id']}/slots")
         assert slots.status_code == 200
         assert [(item["wine_name"], item["slot_row"], item["slot_column"], item["slot_front"]) for item in slots.json()] == [("Barolo", 2, 2, True)]

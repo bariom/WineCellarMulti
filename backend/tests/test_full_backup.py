@@ -591,3 +591,40 @@ def test_a_restore_grows_a_kept_rack_so_placed_bottles_stay_visible(storage):
     )
     slots = client.get(f"/api/v1/storage/locations/{location['id']}/slots").json()
     assert [(s["slot_row"], s["slot_column"], s["slot_front"]) for s in slots] == [(4, 2, True)]
+
+
+@pytest.mark.parametrize(
+    "rack",
+    [
+        {"rack_rows": 20_000_000, "rack_columns": 6},
+        {"rack_rows": 2, "rack_columns": 4, "rack_shape": "11/11x1"},
+        {"rack_rows": 3, "rack_columns": 4, "rack_shape": "11/1111"},
+    ],
+)
+def test_a_restore_refuses_a_rack_the_app_could_not_draw(storage, rack):
+    client = TestClient(app)
+    assert register(client).status_code == 201
+    client.post("/api/v1/storage/locations", json={"name": "Fridge"})
+    _, _, archive = open_backup(client.get(EXPORT))
+    members = {name: archive.read(name).decode() for name in ("manifest.json", "data.json")}
+    data = json.loads(members["data.json"])
+    data["tables"]["cellar_locations"][0].update(rack)
+    members["data.json"] = json.dumps(data)
+
+    refused = upload(client, RESTORE, zip_bytes(members))
+    assert refused.status_code == 400, refused.text
+    assert "rack" in refused.json()["detail"]
+    assert client.get("/api/v1/storage/locations").json()[0]["rack_rows"] is None
+
+
+def test_a_restore_merges_the_shapes_of_a_kept_rack_and_of_the_backup():
+    def merged(kept, saved):
+        return backup_restore._merged_rack_shape(
+            *({"rack_rows": r, "rack_columns": c, "rack_shape": s} for r, c, s in (kept, saved))
+        )
+
+    assert merged((None, None, None), (3, 4, "11/1111/11")) == "11/1111/11"
+    assert merged((2, 3, None), (3, 4, "11/1011/11")) == "111/1111/11"
+    assert merged((3, 4, "11/1111/11"), (2, 2, None)) == "11/1111/11"
+    assert merged((3, 4, "11/1111/11"), (3, 4, None)) is None
+    assert merged((2, 6, None), (4, 3, None)) is None

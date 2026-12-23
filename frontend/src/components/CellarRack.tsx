@@ -26,15 +26,35 @@ export function shortVintage(vintage: string | null | undefined) {
   return match ? `'${match[1]}` : "";
 }
 
+/** One string per shelf, top to bottom: "1" a slot, "0" a gap. Without a shape the rack is a full rectangle. */
+export function rackLines(location: CellarLocation): string[] {
+  return location.rack_shape?.split("/") ?? Array.from({ length: location.rack_rows || 0 }, () => "1".repeat(location.rack_columns || 0));
+}
+
+const slotCount = (line: string) => line.split("1").length - 1;
+const longest = (lines: string[]) => Math.max(...lines.map((line) => line.length));
+
 export type RackDirection = "row" | "column";
+
+/** Shelves are centred: on each one from the start down, the slot at most half a place aside. */
+function columnBelow(lines: string[], start: RackSlotKey): RackSlotKey[] {
+  // Twice the distance from the rack's left edge, so half places stay whole numbers.
+  const offset = (line: string, column: number) => 2 * column - line.length;
+  const target = offset(lines[start.row - 1], start.column);
+  return lines.slice(start.row - 1).flatMap((line, index) => {
+    const aside = (column: number) => Math.abs(offset(line, column) - target);
+    const near = Array.from(line, (_, place) => place + 1).filter((column) => line[column - 1] === "1" && aside(column) <= 1).sort((a, b) => aside(a) - aside(b) || a - b);
+    return near.length ? [{ row: start.row + index, column: near[0], front: false }] : [];
+  });
+}
 
 /** Mirrors the API: the start slot, then the next free slots along its row or down its column. */
 export function planSlots(location: CellarLocation, slots: RackSlot[], start: RackSlotKey, count: number, direction: RackDirection): RackSlotKey[] {
-  const end = direction === "row" ? (start.front ? location.rack_front_slots || 0 : location.rack_columns || 0) : location.rack_rows || 0;
-  const from = direction === "row" ? start.column : start.row;
-  const line = Array.from({ length: Math.max(end - from + 1, 0) }, (_, index) => direction === "row"
-    ? { row: start.row, column: from + index, front: start.front }
-    : { row: from + index, column: start.column, front: start.front });
+  const lines = rackLines(location);
+  const shelf = start.front ? "1".repeat(location.rack_front_slots || 0) : lines[start.row - 1];
+  const line = direction === "row"
+    ? Array.from(shelf, (_, index) => ({ row: start.row, column: index + 1, front: start.front })).filter((key) => key.column >= start.column && shelf[key.column - 1] === "1")
+    : start.front ? lines.slice(start.row - 1).map((_, index) => ({ row: start.row + index, column: start.column, front: true })) : columnBelow(lines, start);
   return line.filter((key) => !slots.some((item) => item.slot_row === key.row && item.slot_column === key.column && item.slot_front === key.front)).slice(0, count);
 }
 
@@ -52,7 +72,7 @@ export function CellarRack({ location, locale, onSelect, selected, refreshKey, o
   fill?: { count: number; direction: RackDirection; onPlan: (fits: number) => void };
 }) {
   const it = locale === "it";
-  const rows = location.rack_rows || 0;
+  const lines = rackLines(location);
   const columns = location.rack_columns || 0;
   const front = location.rack_front_slots || 0;
   const [slots, setSlots] = useState<RackSlot[]>([]);
@@ -107,8 +127,20 @@ export function CellarRack({ location, locale, onSelect, selected, refreshKey, o
   const plan = selected && fill && fill.count > 1 ? planSlots(location, slots, selected, fill.count, fill.direction) : selected ? [selected] : [];
   const planKey = plan.map((key) => `${key.row}-${key.column}-${key.front}`).join(",");
   useEffect(() => { fill?.onPlan(plan.length); }, [planKey]);
-  if (!rows || !columns) return null;
+  if (!lines.length || !columns) return null;
   const at = (row: number, column: number, isFront: boolean) => slots.find((item) => item.slot_row === row && item.slot_column === column && item.slot_front === isFront);
+  // A free-form shelf is only as wide as its slots, and centred like the drawing in the form.
+  const renderRow = (line: string, index: number) => {
+    const row = index + 1;
+    const first = line.indexOf("1");
+    const places = location.rack_shape ? line.slice(first, line.lastIndexOf("1") + 1) : line;
+    const style = location.rack_shape ? { "--rack-columns": places.length, "--rack-start": (columns - line.length) / 2 + first } as CSSProperties : undefined;
+    return <div className={`cellar-rack-row${front ? " has-front" : ""}`} style={style} key={row}>
+      <span className="cellar-rack-row-number" aria-hidden="true">{row}</span>
+      <div className="cellar-rack-back">{Array.from(places, (place, offset) => place === "1" ? renderSlot(row, first + offset + 1, false) : <span key={`gap-${offset}`} />)}</div>
+      {front ? <div className="cellar-rack-front">{Array.from({ length: front }, (_, offset) => renderSlot(row, offset + 1, true))}</div> : null}
+    </div>;
+  };
   const renderSlot = (row: number, column: number, isFront: boolean) => {
     const bottle = at(row, column, isFront);
     const key = { row, column, front: isFront };
@@ -143,7 +175,7 @@ export function CellarRack({ location, locale, onSelect, selected, refreshKey, o
     >{bottle && shortVintage(bottle.vintage) ? <span className="cellar-rack-vintage" aria-hidden="true">{shortVintage(bottle.vintage)}</span> : null}</button>;
   };
   return <div className="cellar-rack-wrap">
-    <div className={`cellar-rack${highlightWineId ? " has-highlight" : ""}${picked ? " is-picking" : ""}`} style={{ "--rack-columns": columns } as CSSProperties}>
+    <div className={`cellar-rack${location.rack_shape ? " is-shaped" : ""}${highlightWineId ? " has-highlight" : ""}${picked ? " is-picking" : ""}`} style={{ "--rack-columns": columns, "--rack-width": columns, "--rack-front": front } as CSSProperties}>
       {/* The tapped bottle's name replaces the title, so it stays next to the rack on a phone. */}
       <div className={`cellar-rack-head${inspected ? " is-inspecting" : ""}${exitFor ? " is-exiting" : ""}`} aria-live="polite">
         {inspected ? <>
@@ -157,13 +189,9 @@ export function CellarRack({ location, locale, onSelect, selected, refreshKey, o
             </> : RACK_EXIT_TYPES.map((type) => <button key={type} type="button" className="secondary" disabled={moving} onClick={() => void takeOut(type)}>{otherExitLabel(type, locale)}</button>)}
             <button type="button" className="secondary" disabled={moving} onClick={() => exitStep === "other" ? setExitStep("menu") : closeExit()}>{exitStep === "other" ? (it ? "Indietro" : "Back") : (it ? "Annulla" : "Cancel")}</button>
           </div> : null}
-        </> : <><strong>{location.name}</strong><small>{slots.length} / {rows * (columns + front)} {it ? "posti" : "slots"}</small></>}
+        </> : <><strong>{location.name}</strong><small>{slots.length} / {lines.reduce((total, line) => total + slotCount(line) + front, 0)} {it ? "posti" : "slots"}</small></>}
       </div>
-      {Array.from({ length: rows }, (_, index) => index + 1).map((row) => <div className={`cellar-rack-row${front ? " has-front" : ""}`} key={row}>
-        <span className="cellar-rack-row-number" aria-hidden="true">{row}</span>
-        <div className="cellar-rack-back">{Array.from({ length: columns }, (_, index) => renderSlot(row, index + 1, false))}</div>
-        {front ? <div className="cellar-rack-front">{Array.from({ length: front }, (_, index) => renderSlot(row, index + 1, true))}</div> : null}
-      </div>)}
+      {lines.map(renderRow)}
     </div>
     {picked ? <p className="cellar-rack-caption"><span className="cellar-rack-move-hint">{moving ? (it ? "Sposto…" : "Moving…") : (it ? "Tocca uno slot vuoto per spostarla." : "Tap an empty slot to move it.")}</span>{" "}<button type="button" className="secondary compact" disabled={moving} onClick={() => openExit(picked)}>{it ? "Togli…" : "Take out…"}</button>{" "}<button type="button" className="secondary compact" disabled={moving} onClick={() => setInspected(null)}>{it ? "Annulla" : "Cancel"}</button></p> : null}
     {done ? <p className="cellar-rack-caption" role="status">{done}</p> : null}
@@ -177,23 +205,56 @@ export function CellarRack({ location, locale, onSelect, selected, refreshKey, o
 
 export function RackLayoutForm({ location, locale, onSave, onCancel }: {
   location: CellarLocation; locale: Locale;
-  onSave: (layout: { rack_rows: number | null; rack_columns: number | null; rack_front_slots: number }) => Promise<void>;
+  onSave: (layout: { rack_rows: number | null; rack_columns: number | null; rack_front_slots: number; rack_shape: string | null }) => Promise<void>;
   onCancel: () => void;
 }) {
   const it = locale === "it";
   const [rows, setRows] = useState(String(location.rack_rows || 6));
   const [columns, setColumns] = useState(String(location.rack_columns || 6));
   const [front, setFront] = useState(String(location.rack_front_slots || 0));
+  // The drawn shelves of a free-form rack; null until one is touched: the drawing then follows the numbers.
+  const [drawn, setDrawn] = useState<string[] | null>(location.rack_shape?.split("/") ?? null);
+  const [free, setFree] = useState(Boolean(location.rack_shape));
   const [saving, setSaving] = useState(false);
   const clamp = (value: string, min: number) => Math.min(30, Math.max(min, Math.round(Number(value) || 0)));
+  // A shelf added at the bottom copies the last one.
+  const lines = Array.from({ length: clamp(rows, 1) }, (_, index) => drawn?.[index] ?? drawn?.[drawn.length - 1] ?? "1".repeat(clamp(columns, 1)));
+  // Shelves beyond a number still being typed stay in the drawing.
+  const changeShelf = (index: number, line: string) => setDrawn([...lines.slice(0, index), line, ...lines.slice(index + 1), ...(drawn || []).slice(lines.length)]);
+  const shelfLabel = (index: number) => `${it ? "Fila" : "Row"} ${index + 1}`;
+  function chooseFree(next: boolean) {
+    if (!next && drawn) setColumns(String(longest(lines)));
+    setFree(next);
+  }
   async function save(layout: Parameters<typeof onSave>[0]) { setSaving(true); try { await onSave(layout); } finally { setSaving(false); } }
-  return <form className="cellar-rack-form" onSubmit={(event) => { event.preventDefault(); void save({ rack_rows: clamp(rows, 1), rack_columns: clamp(columns, 1), rack_front_slots: clamp(front, 0) }); }}>
+  return <form className="cellar-rack-form" onSubmit={(event) => { event.preventDefault(); void save({ rack_rows: lines.length, rack_columns: free ? longest(lines) : clamp(columns, 1), rack_front_slots: clamp(front, 0), rack_shape: free ? lines.join("/") : null }); }}>
+    <div className="storage-move-direction" role="radiogroup" aria-label={it ? "Forma del rack" : "Rack shape"}>
+      <span>{it ? "Forma" : "Shape"}</span>
+      {[false, true].map((value) => <label key={String(value)} className={free === value ? "is-active" : ""}><input type="radio" name={`rack-shape-${location.id}`} checked={free === value} onChange={() => chooseFree(value)} /><span>{value ? (it ? "Libera" : "Free-form") : (it ? "Rettangolare" : "Rectangular")}</span></label>)}
+    </div>
     <label><span>{it ? "Ripiani" : "Shelves"}</span><input type="number" min="1" max="30" value={rows} onChange={(event) => setRows(event.target.value)} required /></label>
-    <label><span>{it ? "Bottiglie per ripiano" : "Bottles per shelf"}</span><input type="number" min="1" max="30" value={columns} onChange={(event) => setColumns(event.target.value)} required /></label>
+    {free ? null : <label><span>{it ? "Bottiglie per ripiano" : "Bottles per shelf"}</span><input type="number" min="1" max="30" value={columns} onChange={(event) => setColumns(event.target.value)} required /></label>}
     <label><span>{it ? "Extra davanti" : "Extra in front"}</span><input type="number" min="0" max="30" value={front} onChange={(event) => setFront(event.target.value)} /></label>
     <p className="consume-help">{it ? "Extra davanti: bottiglie che entrano davanti a quelle già nel ripiano (es. 6 + 2 = 8 per ripiano)." : "Extra in front: bottles that fit in front of those already on the shelf (e.g. 6 + 2 = 8 per shelf)."}</p>
+    {free ? <div className="cellar-rack-shape">
+      <div className="cellar-rack-shape-drawing" style={{ "--rack-width": longest(lines) } as CSSProperties} role="group" aria-label={it ? "Disegno del rack" : "Rack drawing"}>
+        {lines.map((line, index) => <div key={index}>{Array.from(line, (place, offset) => {
+          const isSlot = place === "1";
+          return <button key={offset} type="button" aria-pressed={isSlot} aria-label={slotLabel({ row: index + 1, column: offset + 1, front: false }, locale)} disabled={isSlot && slotCount(line) === 1} onClick={() => changeShelf(index, `${line.slice(0, offset)}${isSlot ? "0" : "1"}${line.slice(offset + 1)}`)} />;
+        })}</div>)}
+      </div>
+      <p className="consume-help">{it ? "Tocca un posto per toglierlo, ritoccalo per rimetterlo. I ripiani sono centrati: 5 bottiglie sopra 6 si sfalsano di mezzo posto." : "Tap a place to remove it, tap it again to put it back. Shelves are centred: 5 bottles above 6 are staggered by half a place."}</p>
+      <ul className="cellar-rack-shape-shelves">{lines.map((line, index) => <li key={index}>
+        <span>{shelfLabel(index)}</span>
+        <div className="storage-stepper" role="group" aria-label={`${shelfLabel(index)}: ${it ? "bottiglie" : "bottles"}`}>
+          <button type="button" className="secondary" aria-label={`${shelfLabel(index)}: ${it ? "una in meno" : "one fewer"}`} disabled={slotCount(line) <= 1} onClick={() => changeShelf(index, line.replace(/10*$/, ""))}>−</button>
+          <output aria-live="polite">{slotCount(line)}</output>
+          <button type="button" className="secondary" aria-label={`${shelfLabel(index)}: ${it ? "una in più" : "one more"}`} disabled={line.length >= 30} onClick={() => changeShelf(index, `${line}1`)}>+</button>
+        </div>
+      </li>)}</ul>
+    </div> : null}
     <div className="form-actions">
-      {location.rack_rows ? <button type="button" className="danger compact" disabled={saving} onClick={() => void save({ rack_rows: null, rack_columns: null, rack_front_slots: 0 })}>{it ? "Rimuovi rack" : "Remove rack"}</button> : null}
+      {location.rack_rows ? <button type="button" className="danger compact" disabled={saving} onClick={() => void save({ rack_rows: null, rack_columns: null, rack_front_slots: 0, rack_shape: null })}>{it ? "Rimuovi rack" : "Remove rack"}</button> : null}
       <button type="button" className="secondary" disabled={saving} onClick={onCancel}>{it ? "Annulla" : "Cancel"}</button>
       <button type="submit" disabled={saving}>{saving ? (it ? "Salvo…" : "Saving…") : (it ? "Salva rack" : "Save rack")}</button>
     </div>

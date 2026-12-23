@@ -46,12 +46,45 @@ def allocation_slot(allocation: WineStorageAllocation) -> Slot | None:
     return (allocation.slot_row, allocation.slot_column, bool(allocation.slot_front))
 
 
+def rack_lines(rows: int | None, columns: int | None, shape: str | None) -> list[str]:
+    """One string per shelf, "1" a slot and "0" a gap; a rack without a shape is a rectangle."""
+    return shape.split("/") if shape else ["1" * (columns or 0)] * (rows or 0)
+
+
+def location_lines(location: CellarLocation) -> list[str]:
+    return rack_lines(location.rack_rows, location.rack_columns, location.rack_shape)
+
+
+def has_slot(lines: list[str], front_slots: int, slot: Slot) -> bool:
+    row, column, front = slot
+    if not (1 <= row <= len(lines) and column >= 1):
+        return False
+    return column <= front_slots if front else lines[row - 1][column - 1 : column] == "1"
+
+
+def _column_below(lines: list[str], row: int, column: int) -> list[tuple[int, int]]:
+    """Shelves are centred: on each one from here down, the slot at most half a place aside."""
+    # Twice the distance from the rack's left edge, so half places stay whole numbers.
+    width = max(len(line) for line in lines)
+    target = width - len(lines[row - 1]) + 2 * column
+    found: list[tuple[int, int]] = []
+    for next_row in range(row, len(lines) + 1):
+        line = lines[next_row - 1]
+        near = [
+            (abs(width - len(line) + 2 * place - target), place)
+            for place in range(1, len(line) + 1)
+            if line[place - 1] == "1" and abs(width - len(line) + 2 * place - target) <= 1
+        ]
+        if near:
+            found.append((next_row, min(near)[1]))
+    return found
+
+
 def validate_slot(db: Session, location: CellarLocation | None, slot: Slot) -> None:
     row, column, front = slot
     if location is None or not location.rack_rows or not location.rack_columns:
         raise HTTPException(status_code=422, detail="This location has no rack layout")
-    width = location.rack_front_slots if front else location.rack_columns
-    if not (1 <= row <= location.rack_rows and 1 <= column <= width):
+    if not has_slot(location_lines(location), location.rack_front_slots or 0, slot):
         raise HTTPException(status_code=422, detail="This slot is outside the rack")
     taken = db.scalar(
         select(WineStorageAllocation.id).where(
@@ -82,11 +115,19 @@ def planned_slots(
             )
         )
     }
+    lines = location_lines(location)
     if direction == "row":
-        width = location.rack_front_slots if front else (location.rack_columns or 0)
-        line = [(row, next_column) for next_column in range(column, width + 1)]
+        front_slots = location.rack_front_slots or 0
+        width = front_slots if front else len(lines[row - 1])
+        line = [
+            (row, next_column)
+            for next_column in range(column, width + 1)
+            if has_slot(lines, front_slots, (row, next_column, front))
+        ]
+    elif front:
+        line = [(next_row, column) for next_row in range(row, len(lines) + 1)]
     else:
-        line = [(next_row, column) for next_row in range(row, location.rack_rows + 1)]
+        line = _column_below(lines, row, column)
     free = [(r, c, front) for r, c in line if (r, c) not in taken][:quantity]
     if len(free) < quantity:
         where = "row" if direction == "row" else "column"

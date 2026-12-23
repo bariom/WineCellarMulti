@@ -1357,6 +1357,7 @@ def copy_demo_storage(db: Session, source_household_id: UUID, demo_household_id:
             rack_rows=source.rack_rows,
             rack_columns=source.rack_columns,
             rack_front_slots=source.rack_front_slots,
+            rack_shape=source.rack_shape,
         )
         db.add(copy)
         db.flush()

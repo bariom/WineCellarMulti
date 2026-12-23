@@ -4,6 +4,19 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
+# One line per shelf, top to bottom: "1" is a slot, "0" a gap.
+RACK_SHAPE_PATTERN = r"^[01]{1,30}(/[01]{1,30}){0,29}$"
+
+
+def _checked_rack_shape(rows: int | None, columns: int | None, shape: str) -> str | None:
+    """The shape if it fits the rack's size; None when it is just the full rectangle."""
+    lines = shape.split("/")
+    if len(lines) != rows or max(len(line) for line in lines) != columns:
+        raise ValueError("The rack shape does not match its rows and columns")
+    if not all("1" in line for line in lines):
+        raise ValueError("Every shelf needs at least one slot")
+    return None if set(lines) == {"1" * (columns or 0)} else shape
+
 
 class CellarBinCreate(BaseModel):
     name: str = Field(min_length=1, max_length=80)
@@ -34,11 +47,16 @@ class CellarLocationCreate(BaseModel):
     rack_rows: int | None = Field(default=None, ge=1, le=30)
     rack_columns: int | None = Field(default=None, ge=1, le=30)
     rack_front_slots: int = Field(default=0, ge=0, le=30)
+    rack_shape: str | None = Field(default=None, pattern=RACK_SHAPE_PATTERN)
 
     @model_validator(mode="after")
     def rack_needs_both_sides(self) -> "CellarLocationCreate":
         if (self.rack_rows is None) != (self.rack_columns is None):
             raise ValueError("A rack needs both rows and columns")
+        if self.rack_shape is not None:  # assigning marks the field as sent
+            self.rack_shape = _checked_rack_shape(
+                self.rack_rows, self.rack_columns, self.rack_shape
+            )
         return self
 
 
@@ -47,10 +65,12 @@ class CellarLocationUpdate(BaseModel):
     description: str | None = Field(default=None, max_length=300)
     is_default: bool | None = None
     sort_order: int | None = Field(default=None, ge=0, le=10000)
-    # Send rows and columns together; both null removes the rack drawing.
+    # Send rows and columns together; both null removes the rack drawing. Without a shape
+    # they draw a full rectangle.
     rack_rows: int | None = Field(default=None, ge=1, le=30)
     rack_columns: int | None = Field(default=None, ge=1, le=30)
     rack_front_slots: int | None = Field(default=None, ge=0, le=30)
+    rack_shape: str | None = Field(default=None, pattern=RACK_SHAPE_PATTERN)
 
     @model_validator(mode="after")
     def rack_needs_both_sides(self) -> "CellarLocationUpdate":
@@ -58,6 +78,10 @@ class CellarLocationUpdate(BaseModel):
             self.rack_rows is None
         ) != (self.rack_columns is None):
             raise ValueError("A rack needs both rows and columns")
+        if self.rack_shape is not None:  # assigning marks the field as sent
+            self.rack_shape = _checked_rack_shape(
+                self.rack_rows, self.rack_columns, self.rack_shape
+            )
         return self
 
 
@@ -71,6 +95,7 @@ class CellarLocationResponse(BaseModel):
     rack_rows: int | None = None
     rack_columns: int | None = None
     rack_front_slots: int = 0
+    rack_shape: str | None = None
     bins: list[CellarBinResponse] = Field(default_factory=list)
 
 

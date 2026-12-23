@@ -40,6 +40,9 @@ class CellarLocation(Base):
     rack_rows: Mapped[int | None] = mapped_column(nullable=True)
     rack_columns: Mapped[int | None] = mapped_column(nullable=True)
     rack_front_slots: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Free-form rack: one centred line per shelf, "1" a slot and "0" a gap ("11/1111/1111/11").
+    # NULL is a full rows x columns rectangle; otherwise rows and columns are its bounding box.
+    rack_shape: Mapped[str | None] = mapped_column(String(929), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
 

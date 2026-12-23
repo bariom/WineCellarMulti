@@ -437,7 +437,7 @@
   font-size: var(--text-sm);
 }
 
-:is(.wine-storage-section, .cellar-rack-filler) .storage-stepper {
+:is(.wine-storage-section, .cellar-rack-filler, .cellar-rack-form) .storage-stepper {
   display: inline-grid;
   grid-template-columns: 44px 56px 44px;
   overflow: hidden;
@@ -446,7 +446,7 @@
   background: var(--surface);
 }
 
-:is(.wine-storage-section, .cellar-rack-filler) .storage-stepper > button {
+:is(.wine-storage-section, .cellar-rack-filler, .cellar-rack-form) .storage-stepper > button {
   min-height: 40px;
   padding: 0;
   border: 0;
@@ -456,12 +456,12 @@
   font-size: 1.15rem;
 }
 
-:is(.wine-storage-section, .cellar-rack-filler) .storage-stepper > button:disabled {
+:is(.wine-storage-section, .cellar-rack-filler, .cellar-rack-form) .storage-stepper > button:disabled {
   color: var(--text-muted);
   opacity: 0.45;
 }
 
-:is(.wine-storage-section, .cellar-rack-filler) .storage-stepper > input {
+:is(.wine-storage-section, .cellar-rack-filler, .cellar-rack-form) .storage-stepper > input {
   min-height: 40px;
   min-width: 0;
   padding: 0;
@@ -475,8 +475,8 @@
   -moz-appearance: textfield;
 }
 
-:is(.wine-storage-section, .cellar-rack-filler) .storage-stepper > input::-webkit-inner-spin-button,
-:is(.wine-storage-section, .cellar-rack-filler) .storage-stepper > input::-webkit-outer-spin-button {
+:is(.wine-storage-section, .cellar-rack-filler, .cellar-rack-form) .storage-stepper > input::-webkit-inner-spin-button,
+:is(.wine-storage-section, .cellar-rack-filler, .cellar-rack-form) .storage-stepper > input::-webkit-outer-spin-button {
   margin: 0;
   -webkit-appearance: none;
 }

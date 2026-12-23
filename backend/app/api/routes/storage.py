@@ -22,6 +22,8 @@ from app.services.free_tier import is_free_tier
 from app.services.storage import (
     allocation_responses_by_wine,
     clean_storage_name,
+    has_slot,
+    location_lines,
     normalized_storage_name,
     relocate_storage,
 )
@@ -101,6 +103,7 @@ def _location_responses(db: Session, context: CurrentContext) -> list[CellarLoca
             rack_rows=location.rack_rows,
             rack_columns=location.rack_columns,
             rack_front_slots=location.rack_front_slots or 0,
+            rack_shape=location.rack_shape,
             bins=[
                 CellarBinResponse(
                     id=item.id,
@@ -157,6 +160,7 @@ def create_location(
         rack_rows=payload.rack_rows,
         rack_columns=payload.rack_columns,
         rack_front_slots=payload.rack_front_slots if payload.rack_rows else 0,
+        rack_shape=payload.rack_shape,
     )
     db.add(location)
     db.commit()
@@ -199,6 +203,8 @@ def update_location(
         setattr(location, field, value.strip() if isinstance(value, str) else value)
     if not location.rack_rows:
         location.rack_front_slots = 0
+    if "rack_rows" in data and not data.get("rack_shape"):
+        location.rack_shape = None  # rows and columns alone draw a full rectangle
     _ensure_slots_fit(db, location)
     db.commit()
     return next(item for item in _location_responses(db, context) if item.id == location.id)
@@ -216,13 +222,9 @@ def _ensure_slots_fit(db: Session, location: CellarLocation) -> None:
             WineStorageAllocation.slot_row.is_not(None),
         )
     ).all()
-    rows, columns, front = (
-        location.rack_rows or 0,
-        location.rack_columns or 0,
-        location.rack_front_slots or 0,
-    )
+    lines = location_lines(location)
     for row, column, is_front in placed:
-        if row > rows or column > (front if is_front else columns):
+        if not has_slot(lines, location.rack_front_slots or 0, (row, column, bool(is_front))):
             raise HTTPException(
                 status_code=409, detail="Move the bottles out of the slots you are removing first"
             )
