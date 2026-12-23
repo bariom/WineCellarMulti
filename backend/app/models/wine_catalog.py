@@ -67,7 +67,7 @@ class WineCatalogAlias(Base):
         index=True,
     )
     alias: Mapped[str] = mapped_column(String(260), index=True)
-    normalized_alias: Mapped[str] = mapped_column(String(260), index=True)
+    normalized_alias: Mapped[str] = mapped_column(String(260), unique=True, index=True)
     source: Mapped[str] = mapped_column(String(40), default="manual")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 

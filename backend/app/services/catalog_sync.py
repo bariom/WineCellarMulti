@@ -1,18 +1,25 @@
 """Publish technical wine metadata as reviewable shared catalog entries."""
 
 import re
+from typing import Any
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import Wine, WineCatalogAlias, WineCatalogEntry
 from app.schemas.catalog import CatalogRecoveryResult
 
+# Alias source of a spelling an admin merged into another entry (services/catalog_duplicates.py).
+MERGE_ALIAS = "merge"
+
 
 def matching_catalog_entries(
     db: Session, name: str, producer: str, *, approved_only: bool = True
 ) -> list[WineCatalogEntry]:
-    """Find exact names/aliases without accepting a conflicting producer."""
+    """Find exact names/aliases without accepting a conflicting producer.
+
+    A producer and name an admin merged into another entry are that entry.
+    """
     from app.api.routes.catalog import normalize_catalog_text
 
     name_key = normalize_catalog_text(name)
@@ -32,7 +39,15 @@ def matching_catalog_entries(
     if approved_only:
         query = query.where(WineCatalogEntry.is_active.is_(True))
     if producer_key:
-        query = query.where(func.lower(func.trim(WineCatalogEntry.producer)) == producer_key)
+        query = query.where(
+            or_(
+                func.lower(func.trim(WineCatalogEntry.producer)) == producer_key,
+                and_(
+                    WineCatalogAlias.source == MERGE_ALIAS,
+                    WineCatalogAlias.normalized_alias == f"{producer_key} {name_key}",
+                ),
+            )
+        )
     return list(db.scalars(query))
 
 
@@ -41,6 +56,42 @@ def matching_catalog_entry(
 ) -> WineCatalogEntry | None:
     entries = matching_catalog_entries(db, name, producer, approved_only=approved_only)
     return entries[0] if len(entries) == 1 else None
+
+
+def merged_name(db: Session, name: str, producer: str) -> tuple[str, str] | None:
+    """The name and producer an admin kept for this spelling, when it was merged away."""
+    from app.api.routes.catalog import normalize_catalog_text
+
+    if not name.strip() or not producer.strip():
+        return None
+    row = db.execute(
+        select(WineCatalogEntry.name, WineCatalogEntry.producer)
+        .join(WineCatalogAlias, WineCatalogAlias.catalog_entry_id == WineCatalogEntry.id)
+        .where(
+            WineCatalogAlias.source == MERGE_ALIAS,
+            WineCatalogAlias.normalized_alias
+            == normalize_catalog_text(f"{producer.strip()} {name.strip()}"),
+        )
+    ).first()
+    return (row.name.strip(), row.producer.strip()) if row else None
+
+
+def follow_merge(db: Session, wine: Any) -> None:
+    """Give a wine, wishlist item or tasting written with a merged spelling its kept name.
+
+    Its shared data and photos are there: call this before resolving the shared identity.
+    """
+    kept = merged_name(db, wine.name or "", wine.producer or "")
+    if kept is not None:
+        wine.name, wine.producer = kept
+
+
+def follow_merge_data(db: Session, data: dict[str, Any]) -> dict[str, Any]:
+    """The same, in place, for a wine not built yet: an import must find the renamed position."""
+    kept = merged_name(db, str(data.get("name") or ""), str(data.get("producer") or ""))
+    if kept is not None:
+        data["name"], data["producer"] = kept
+    return data
 
 
 def inherit_catalog_metadata(db: Session, wine: Wine) -> None:
@@ -76,6 +127,7 @@ def propose_wine_catalog_entry(
     # Import locally: the catalog routes also depend on wine-domain services.
     from app.api.routes.catalog import ensure_catalog_entry_for_wine_data
 
+    follow_merge(db, wine)
     return ensure_catalog_entry_for_wine_data(
         db,
         {

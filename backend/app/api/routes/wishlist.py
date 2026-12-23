@@ -39,6 +39,7 @@ from app.schemas.wishlist import (
     WishlistTasteMatchPreview,
     WishlistUpdate,
 )
+from app.services.catalog_sync import follow_merge, follow_merge_data
 from app.services.free_tier import ensure_free_tier_label_capacity
 from app.services.grape_names import clean_grape_entries
 from app.services.merchants import get_or_create_merchant
@@ -912,6 +913,7 @@ def create_wishlist_item(
     data["wishlist_list_id"] = wishlist_list_id
     data["type"] = normalize_wine_type(data.get("type"))
     data["grapes"] = wishlist_grapes(data.get("grapes"))
+    data = follow_merge_data(db, data)
     item = WishlistItem(
         household_id=context.household.id,
         created_by_user_id=context.user.id,
@@ -948,6 +950,7 @@ def update_wishlist_item(
             updates.setdefault("grapes_source_title", "")
     for field, value in updates.items():
         setattr(item, field, value)
+    follow_merge(db, item)
     mark_wishlist_strategy_stale(
         db, context.household.id, [previous_list_id, item.wishlist_list_id]
     )
@@ -1027,6 +1030,7 @@ def save_external_tasting(
         tasting.memory_photo = process_memory_photo(payload.memory_photo)
         tasting.memory_photo_location = extract_photo_location(payload.memory_photo)
         tasting.memory_photo_version = uuid.uuid4().hex if tasting.memory_photo else ""
+    follow_merge(db, tasting)
     db.add(tasting)
     db.flush()
     # Shared sensory data is optional. Its absence never prevents the explicit
@@ -1070,6 +1074,7 @@ def update_wishlist_tasting(
     if payload.wine is not None:
         for field, value in payload.wine.model_dump().items():
             setattr(tasting, field, value)
+        follow_merge(db, tasting)
         resolve_shared_identity(db, tasting, create=True)
         mark_wine_for_sensory_enrichment(db, tasting)
     tasting.consumed_at = payload.consumed_at or tasting.consumed_at

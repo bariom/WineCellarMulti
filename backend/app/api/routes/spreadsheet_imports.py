@@ -47,6 +47,7 @@ from app.schemas.spreadsheet_import import (
     SpreadsheetNameSuggestion,
     SpreadsheetPreview,
 )
+from app.services.catalog_sync import follow_merge, follow_merge_data
 from app.services.free_tier import is_free_tier
 from app.services.openai_client import parse_json_response
 from app.services.spreadsheet_import.analysis import analyze_workbook
@@ -215,7 +216,7 @@ def plan_from_upload(
     context: CurrentContext,
 ) -> ImportPlan:
     workbook = read_workbook(content, filename)
-    return build_plan(
+    plan = build_plan(
         workbook,
         mapping,
         producers=known_producers(db, context.household.id),
@@ -225,6 +226,12 @@ def plan_from_upload(
             "created_by_user_id": context.user.id,
         },
     )
+    # Before anything is matched with the cellar, which holds the kept names only.
+    for data in [*(data for data, _ in plan.wines), *plan.wishlist]:
+        follow_merge_data(db, data)
+    for tasting in plan.tastings:
+        follow_merge(db, tasting)
+    return plan
 
 
 def wishlist_from_tastings(

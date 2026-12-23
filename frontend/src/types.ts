@@ -310,6 +310,13 @@ export type CatalogWine = {
   is_active?: boolean;
 };
 
+export type CatalogSummary = { total: number; approved: number; pending: number };
+/** wines: cellar positions written with this name and producer, across all cellars. */
+export type CatalogDuplicateEntry = CatalogWine & { wines: number };
+/** The entry most worth keeping comes first; same_name is false when the names are only alike. */
+export type CatalogDuplicates = { total: number; pairs: { entries: CatalogDuplicateEntry[]; same_name: boolean }[] };
+export type CatalogMergeResult = { entry: CatalogWine; wines: number; wishlist: number; tastings: number };
+
 /** A label read on an admin's catalog photo; boxes are ratios of that photo. */
 export type CatalogPhotoBottle = {
   name: string;

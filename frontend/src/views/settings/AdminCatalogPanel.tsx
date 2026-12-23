@@ -2,6 +2,7 @@ import AdminCatalogMetadataEditor from "../../components/AdminCatalogMetadataEdi
 import AdminCatalogPhotoEnrichment from "../../components/AdminCatalogPhotoEnrichment";
 import AdminCatalogBaselines from "../../components/AdminCatalogBaselines";
 import AdminCatalogCompletion from "../../components/AdminCatalogCompletion";
+import AdminCatalogDuplicates from "../../components/AdminCatalogDuplicates";
 import AdminCatalogExpansion from "../../components/AdminCatalogExpansion";
 import AdminCatalogRecovery from "../../components/AdminCatalogRecovery";
 import { translate, type TranslationKey } from "../../i18n";
@@ -15,6 +16,7 @@ type AdminCatalogPanelProps = {
   pendingEntries: CatalogWine[];
   onReloadPending: () => void;
   onRecovered: () => Promise<void>;
+  onMerged: () => Promise<unknown>;
   query: string;
   onQueryChange: (query: string) => void;
   onSearch: () => void;
@@ -32,6 +34,7 @@ export default function AdminCatalogPanel({
   pendingEntries,
   onReloadPending,
   onRecovered,
+  onMerged,
   query,
   onQueryChange,
   onSearch,
@@ -43,6 +46,7 @@ export default function AdminCatalogPanel({
   const t = (key: TranslationKey) => translate(locale, key);
   return (
     <>
+      <AdminCatalogDuplicates locale={locale} disabled={saving || !canWriteWine} entries={[pendingEntries, results]} onMerged={onMerged} />
       <details className="operations-disclosure"><summary>{locale === "it" ? "Arricchisci da foto o carta dei vini" : "Enrich from photos or a wine list"}<span>{locale === "it" ? "Leggi le etichette di uno scaffale o i vini di un link" : "Read the labels on a shelf or the wines behind a link"}</span></summary>
         <AdminCatalogPhotoEnrichment locale={locale} disabled={saving} />
       </details>

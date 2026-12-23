@@ -123,6 +123,8 @@ def user_activity_action(method: str, path: str) -> str | None:
             return "wine_share_offer_created" if method == "POST" else "wine_share_offer_removed"
         if path.endswith("/approve") and "/catalog/" in path:
             return "wine_catalog_approved"
+        if path.endswith("/merge") and "/catalog/" in path:
+            return "wine_catalog_merged"
         if path.endswith("/consume"):
             return "wine_consumed"
         if "/tastings/" in path:

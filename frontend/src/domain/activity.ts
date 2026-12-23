@@ -27,6 +27,7 @@ const ACTIVITY_LABELS: Record<string, [string, string]> = {
   ai_cellar_command_undone: ["Comando cantina AI annullato", "AI cellar command undone"],
   wine_label_recognition: ["Riconoscimento etichetta", "Label recognition"],
   wine_catalog_approved: ["Vino catalogo approvato", "Catalog wine approved"],
+  wine_catalog_merged: ["Schede del catalogo fuse", "Catalog entries merged"],
   wine_share_offer_created: ["Condivisione vino proposta", "Wine sharing offered"],
   wine_share_offer_accepted: ["Condivisione vino accettata", "Wine sharing accepted"],
   wine_share_offer_rejected: ["Condivisione vino rifiutata", "Wine sharing rejected"],

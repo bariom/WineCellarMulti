@@ -26,7 +26,11 @@ from app.models import (
     WineSensoryProfile,
 )
 from app.schemas.catalog import (
+    CatalogDuplicates,
+    CatalogMerge,
+    CatalogMergeResult,
     CatalogRecoveryResult,
+    CatalogSummary,
     CatalogWineCreate,
     CatalogWineMetadataUpdate,
     CatalogWineResponse,
@@ -375,6 +379,47 @@ def list_admin_wine_catalog_entries(
 ) -> list[CatalogWineResponse]:
     ensure_app_admin(context)
     return [catalog_response(entry) for entry in search_all_catalog_entries(db, q, limit)]
+
+
+@router.get("/catalog/summary", response_model=CatalogSummary)
+def summarize_wine_catalog(
+    db: Session = Depends(get_db),
+    context: CurrentContext = Depends(require_write_context),
+) -> CatalogSummary:
+    """How many wines the shared catalog holds."""
+    ensure_app_admin(context)
+    from app.services.catalog_duplicates import catalog_summary
+
+    ensure_catalog_seeded(db)
+    return catalog_summary(db)
+
+
+@router.get("/catalog/duplicates", response_model=CatalogDuplicates)
+def list_catalog_duplicates(
+    db: Session = Depends(get_db),
+    context: CurrentContext = Depends(require_write_context),
+) -> CatalogDuplicates:
+    """Entries that look like the same wine; nothing is changed."""
+    ensure_app_admin(context)
+    from app.services.catalog_duplicates import find_duplicates
+
+    return find_duplicates(db)
+
+
+@router.post("/catalog/{entry_id}/merge", response_model=CatalogMergeResult)
+def merge_catalog_duplicate(
+    entry_id: uuid.UUID,
+    payload: CatalogMerge,
+    db: Session = Depends(get_db),
+    context: CurrentContext = Depends(require_write_context),
+) -> CatalogMergeResult:
+    """Keep this entry, move the duplicate's cellar wines and history to it, delete the duplicate."""
+    ensure_app_admin(context)
+    from app.services.catalog_duplicates import merge_entries
+
+    result = merge_entries(db, entry_id, payload.duplicate_id, user_id=context.user.id)
+    db.commit()
+    return result
 
 
 @router.post("/catalog/recover", response_model=CatalogRecoveryResult)

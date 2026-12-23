@@ -30,6 +30,39 @@ class CatalogWineResponse(BaseModel):
     is_active: bool = True
 
 
+class CatalogSummary(BaseModel):
+    total: int
+    approved: int
+    pending: int
+
+
+class CatalogDuplicateEntry(CatalogWineResponse):
+    # Cellar positions written with this name and producer, across all households.
+    wines: int = 0
+
+
+class CatalogDuplicatePair(BaseModel):
+    entries: list[CatalogDuplicateEntry]
+    # False when the names are only alike (a typo, or two wines the admin must tell apart).
+    same_name: bool
+
+
+class CatalogDuplicates(BaseModel):
+    total: int
+    pairs: list[CatalogDuplicatePair]
+
+
+class CatalogMerge(BaseModel):
+    duplicate_id: UUID
+
+
+class CatalogMergeResult(BaseModel):
+    entry: CatalogWineResponse
+    wines: int
+    wishlist: int
+    tastings: int
+
+
 class CatalogWineCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     producer: str = ""

@@ -108,6 +108,7 @@ light/dark themes and desktop in the private-cellar theme.
 | Mobile checks at 375x812 for the homepage (IT/EN) and the static pricing pages: hero legibility, CTA above the fold, 44px tap targets, stacked plan cards, 16px form inputs, no sound autoplay | `npx playwright test e2e/mobile-375.spec.ts` |
 | Wine Detail, sensory signature, detail geometry and baseline | `npm run test:e2e:wine-detail` |
 | Admin shared catalog metadata editing and global catalog recovery | `npx playwright test e2e/admin-catalog-metadata.spec.ts` |
+| Admin catalog total, duplicate entries and their merge (IT/EN, 360/390/430/1440 px) | `npx playwright test e2e/admin-catalog-duplicates.spec.ts` |
 | AI analysis animation, IT/EN, mobile/desktop/landscape geometry, reduced motion, batch progress and error dismissal | `npx playwright test e2e/ai-generation.spec.ts` |
 | Collector composition, summaries, insights and scrolling | `npm run test:e2e:collector` |
 | Personal dashboard widgets, editor, memories album and drill-downs | `npm run test:e2e:personal-dashboard` |

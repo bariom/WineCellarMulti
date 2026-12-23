@@ -36,7 +36,7 @@ from app.models import (
     WishlistItem,
     WishlistList,
 )
-from app.services.catalog_sync import propose_wine_catalog_entry
+from app.services.catalog_sync import follow_merge_data, propose_wine_catalog_entry
 from app.services.free_tier import (
     ensure_free_tier_label_capacity,
     free_tier_label_limit,
@@ -996,7 +996,7 @@ def vinaris_preview_payload(
     wishlist_duplicates: list[str] = []
 
     for raw_wine in raw_wines:
-        data = legacy_wine_data(raw_wine, context)
+        data = follow_merge_data(db, legacy_wine_data(raw_wine, context))
         if existing_by_id_or_key(
             db, Wine, context.household.id, data, wine_duplicate_key(data), wine_keys
         ):
@@ -1009,7 +1009,7 @@ def vinaris_preview_payload(
         mapped_list_id = mapped_list_id or (
             default_wishlist_list.id if default_wishlist_list else UUID(int=0)
         )
-        data = legacy_wishlist_data(raw_item, context, mapped_list_id)
+        data = follow_merge_data(db, legacy_wishlist_data(raw_item, context, mapped_list_id))
         if existing_by_id_or_key(
             db,
             WishlistItem,
@@ -1078,7 +1078,7 @@ def import_vinaris_json_payload(
         return import_storage_destination(db, context, raw.get("location_name"), raw.get("bin_name"))
 
     for raw_wine in payload_list(payload, "wines") if "wines" in blocks else []:
-        data = legacy_wine_data(raw_wine, context)
+        data = follow_merge_data(db, legacy_wine_data(raw_wine, context))
         original_id = data["id"]
         key = wine_duplicate_key(data)
         existing = existing_by_id_or_key(db, Wine, context.household.id, data, key, wine_keys)
@@ -1254,7 +1254,7 @@ def import_vinaris_json_payload(
         if mapped_list_id is None and raw_list_name:
             mapped_list_id = wishlist_list_name_map.get(raw_list_name.strip().lower())
         mapped_list_id = mapped_list_id or default_wishlist_list.id
-        data = legacy_wishlist_data(raw_item, context, mapped_list_id)
+        data = follow_merge_data(db, legacy_wishlist_data(raw_item, context, mapped_list_id))
         original_id = data["id"]
         data["ai_market_price"] = as_optional_decimal(raw_item.get("ai_market_price"))
         data["ai_market_price_currency"] = as_str(raw_item.get("ai_market_price_currency"))
@@ -1488,7 +1488,7 @@ def preview_legacy_json(
     wishlist_duplicates = []
 
     for raw_wine in raw_wines:
-        data = legacy_wine_data(raw_wine, context)
+        data = follow_merge_data(db, legacy_wine_data(raw_wine, context))
         if existing_by_id_or_key(
             db, Wine, context.household.id, data, wine_duplicate_key(data), wine_keys
         ):
@@ -1497,6 +1497,7 @@ def preview_legacy_json(
         data = legacy_wishlist_data(
             raw_item, context, default_wishlist_list.id if default_wishlist_list else UUID(int=0)
         )
+        follow_merge_data(db, data)
         if existing_by_id_or_key(
             db,
             WishlistItem,
@@ -1541,7 +1542,7 @@ def preview_cellartracker_import(
     rows = cellartracker_rows(payload)
     wine_keys = existing_wine_keys(db, context)
     duplicates: list[str] = []
-    wines = [data for data, _ in cellartracker_wines(rows, context)]
+    wines = [follow_merge_data(db, data) for data, _ in cellartracker_wines(rows, context)]
     for data in wines:
         if wine_duplicate_key(data) in wine_keys:
             duplicates.append(data["name"])
@@ -1572,6 +1573,7 @@ def persist_imported_wines(
     """
     wine_keys = existing_wine_keys(db, context)
     for data, allocations in wines:
+        data = follow_merge_data(db, data)
         key = wine_duplicate_key(data)
         existing = wine_keys.get(key)
         if mode == "skip_duplicates" and existing is not None:
@@ -1645,7 +1647,7 @@ def import_legacy_json(
     default_wishlist_list = get_or_create_default_wishlist_list(db, context)
 
     for raw_wine in wines:
-        data = legacy_wine_data(raw_wine, context)
+        data = follow_merge_data(db, legacy_wine_data(raw_wine, context))
         key = wine_duplicate_key(data)
         existing = existing_by_id_or_key(db, Wine, context.household.id, data, key, wine_keys)
         if mode == "skip_duplicates" and existing is not None:
@@ -1676,7 +1678,7 @@ def import_legacy_json(
         result.wines_imported += 1
 
     for raw_item in wishlist:
-        data = legacy_wishlist_data(raw_item, context, default_wishlist_list.id)
+        data = follow_merge_data(db, legacy_wishlist_data(raw_item, context, default_wishlist_list.id))
         key = wishlist_duplicate_key(data)
         existing = existing_by_id_or_key(
             db, WishlistItem, context.household.id, data, key, wishlist_keys

@@ -81,7 +81,11 @@ from app.services.bottle_photo_ai import (
     process_bottle_photo,
     warm_bottle_photo_worker,
 )
-from app.services.catalog_sync import propose_wine_catalog_entry
+from app.services.catalog_sync import (
+    follow_merge,
+    follow_merge_data,
+    propose_wine_catalog_entry,
+)
 from app.services.cellar_assistant import share_pct
 from app.services.critic_scores import scores_for_display
 from app.services.free_tier import ensure_free_tier_label_capacity
@@ -1534,6 +1538,7 @@ def create_wine(
         data["grapes_not_applicable"] = False
     if data.get("current_value") is not None:
         data["value_not_found"] = False
+    data = follow_merge_data(db, data)
     wine = Wine(
         household_id=context.household.id,
         created_by_user_id=context.user.id,
@@ -2074,6 +2079,7 @@ def update_wine(
         wine.ai_value_estimated_at = None
         wine.ai_value_market_country = ""
     if identity_changed:
+        follow_merge(db, wine)
         wine.shared_data_features = []
         wine.shared_data_updated_at = None
         resolve_shared_identity(db, wine, create=False)

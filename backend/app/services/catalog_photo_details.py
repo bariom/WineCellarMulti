@@ -965,7 +965,7 @@ def store_bottle(
         catalog_response,
         validate_available_sensory_profiles_for_catalog_entry,
     )
-    from app.services.catalog_sync import matching_catalog_entries
+    from app.services.catalog_sync import matching_catalog_entries, merged_name
     from app.services.wine_photo_library import matching_reference_photos
 
     assert job.result is not None
@@ -984,6 +984,8 @@ def store_bottle(
                 status.HTTP_409_CONFLICT, "Several catalog entries match this wine: choose one"
             )
         entry = matches[0] if matches else None
+        # Found through a merged spelling, the entry keeps the name the admin chose.
+        name, producer = merged_name(db, name, producer) or (name, producer)
     now = datetime.now(UTC)
     source = "wine_list" if job.mode == "list" else "photo"
     if entry is None:

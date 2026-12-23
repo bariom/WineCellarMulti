@@ -13403,6 +13403,7 @@ export function App() {
                         pendingEntries={pendingCatalogEntries}
                         onReloadPending={() => loadPendingCatalogEntries(true).catch((nextError) => setError(nextError instanceof Error ? nextError.message : "Unable to load catalog entries"))}
                         onRecovered={async () => { await Promise.all([loadPendingCatalogEntries(), searchCatalogAdminEntries()]); }}
+                        onMerged={() => Promise.all([loadPendingCatalogEntries(), searchCatalogAdminEntries(), loadWines(), loadWishlist(), loadTastingArchiveOverview()])}
                         query={catalogAdminQuery}
                         onQueryChange={setCatalogAdminQuery}
                         onSearch={() => { searchCatalogAdminEntries().catch((nextError) => setError(nextError instanceof Error ? nextError.message : "Unable to search catalog")); }}

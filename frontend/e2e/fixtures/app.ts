@@ -359,6 +359,7 @@ export async function mockApi(
       else if (path.includes("/taste-profile/wines/")) body = { score: 0.86, confidence: 0.3, matching_traits: ["body", "tannin"], conflicting_traits: [] };
       else if (path.includes("/wines/tasting-archive")) body = fixtureTastingArchive;
       else if (path.endsWith("/wines/catalog/pending")) body = fixturePendingCatalog;
+      else if (path.endsWith("/wines/catalog/summary")) body = { total: 1250, approved: 1250, pending: 0 };
       else if (path.endsWith("/wines")) body = fixtureWines;
       else if (path.includes("/wines/wine-e2e-1")) body = fixtureWine;
       else if (path.includes("/wine-pulse")) body = { items: [], total: 0, offset: 0, limit: 3, has_more: false };
@@ -401,6 +402,7 @@ export async function mockApi(
     if (path.includes("/taste-profile/wines/")) return fulfillJson(route, { score: 0.86, confidence: 0.3, matching_traits: ["body", "tannin"], conflicting_traits: [] });
     if (path.includes("/wines/tasting-archive")) return fulfillJson(route, fixtureTastingArchive);
     if (path.endsWith("/wines/catalog/pending")) return fulfillJson(route, fixturePendingCatalog);
+    if (path.endsWith("/wines/catalog/summary")) return fulfillJson(route, { total: 1250, approved: 1250, pending: 0 });
     if (path.endsWith("/wines")) return fulfillJson(route, fixtureWines);
     if (path.includes("/wines/wine-e2e-1")) return fulfillJson(route, wine);
     if (path.includes("/wine-pulse")) return fulfillJson(route, { items: [], total: 0, offset: 0, limit: 3, has_more: false });

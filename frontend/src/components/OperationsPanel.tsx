@@ -164,6 +164,7 @@ function activityLabel(action: string, locale: Locale) {
     wine_photo_reused: ["Foto bottiglia riutilizzata", "Bottle photo reused"],
     wine_label_recognition: ["Riconoscimento etichetta", "Label recognition"],
     wine_catalog_approved: ["Vino catalogo approvato", "Catalog wine approved"],
+    wine_catalog_merged: ["Schede del catalogo fuse", "Catalog entries merged"],
     wine_share_offer_created: ["Condivisione vino proposta", "Wine sharing offered"],
     wine_share_offer_accepted: ["Condivisione vino accettata", "Wine sharing accepted"],
     wine_share_offer_rejected: ["Condivisione vino rifiutata", "Wine sharing rejected"],

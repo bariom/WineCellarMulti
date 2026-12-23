@@ -265,6 +265,18 @@ offers for any wine from *Impostazioni → Offerte*. The AI reads the pasted lis
 and new wines join and enrich the shared catalog. See
 [docs/WISHLIST_OFFERS.md](docs/WISHLIST_OFFERS.md).
 
+App admins see how many wines the central catalog holds in *Impostazioni → Operatività →
+Catalogo vini*. **Schede doppie / Duplicate entries** lists the entries that look like
+one wine: the same name under a producer written in two ways ("Cadenazzi", "Azienda
+Cadenazzi") or an almost identical name. Entries of different types or without a
+producer are not proposed. The admin chooses which entry to keep. The merge deletes the
+other one and gives the kept name and producer to its wines, wishlists and tastings in
+every cellar, and it cannot be undone. Quantities, notes and history are untouched; a
+cellar that held both spellings keeps two positions. Shared facts, sensory profiles,
+offers, bottle photos and label aging rules follow the kept wine. A wine saved or
+imported later with the deleted spelling takes the kept name, so it finds the same data
+and a repeated import does not double the position.
+
 ## Run Locally
 
 Generate local secrets first. This creates the root `.env` used by Docker and `backend/.env` used by Alembic/Uvicorn:
