@@ -159,7 +159,9 @@ def add_catalog_list_wines(
 ) -> CatalogPhotoScanStatus:
     """Add the chosen wines of a wine list to the catalog, without any further AI."""
     job = own_job(job_id, context)
-    catalog_photo_details.start_list_add(job, payload.bottles, locale=context.user.locale)
+    catalog_photo_details.start_list_add(
+        job, payload.bottles, locale=context.user.locale, reviewed=payload.reviewed
+    )
     return job.snapshot()
 
 

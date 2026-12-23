@@ -303,11 +303,15 @@ for (const locale of ["it", "en"] as const) {
       ...Array.from({ length: 12 }, (_, index) => listed(`Riserva ${index + 1}`, "Castello di Cantone", {})),
       listed("Piaz Bianco", "Azienda agricola Bianchi Bio", { confidence: "medium" }),
       listed("Solaia", "Marchesi Antinori", { status: "known", missing_fields: [], entry: { id: "solaia", name: "Solaia", producer: "Marchesi Antinori", region: "Toscana", appellation: "", type: "Red", format: "", is_active: true } }),
+      ...["Blu di Notte", "Sottocielo"].map((name) => listed(name, "Stevens", { status: "uncertain", candidates: [
+        { id: `${name}-1`, name: `${name} Riserva`, producer: "Agriloro Stevens", region: "Ticino", appellation: "", type: "Red", format: "", is_active: true },
+        { id: `${name}-2`, name, producer: "A. Stevens", region: "Ticino", appellation: "", type: "White", format: "", is_active: true },
+      ] })),
     ];
     await page.addInitScript((bottles) => {
       const original = window.fetch;
       let polls = 0;
-      let added = false;
+      const added = new Set<number>();
       window.fetch = async (input, init) => {
         const path = new URL(String(input), location.href).pathname;
         if (path.endsWith("/admin/operations/overview")) return Response.json(null);
@@ -322,14 +326,14 @@ for (const locale of ["it", "en"] as const) {
         }
         if (path.endsWith("/catalog-photos/scans/list-1/add")) {
           sessionStorage.setItem("catalog-list-add", String(init?.body));
-          added = true;
+          for (const position of JSON.parse(String(init?.body)).bottles) added.add(position);
           return Response.json({ ...base, status: "running", stage: "saving", sections_done: 0, bottles_found: 14 }, { status: 202 });
         }
         if (path.endsWith("/catalog-photos/scans/list-1")) {
           polls += 1;
           if (polls === 1) return Response.json({ ...base, status: "running", stage: "reading", sections_done: 4, bottles_found: 9 });
           return Response.json({ ...base, status: "done", stage: "done", sections_done: 9, bottles_found: 14,
-            result: { bottles: added ? bottles.map((bottle, index) => (index < 12 ? { ...bottle, status: "known", saved: true, auto: "saved", auto_reason: "" } : bottle)) : bottles,
+            result: { bottles: bottles.map((bottle, index) => (added.has(index) ? { ...bottle, status: "known", saved: true, auto: "saved", auto_reason: "", candidates: [] } : bottle)),
               photo_count: 0, unread_sections: 1, model: "gpt-6-luna", estimated_cost_usd: "0.031400", details_cost_usd: "0" } });
         }
         return original(input, init);
@@ -355,7 +359,7 @@ for (const locale of ["it", "en"] as const) {
     await read.click();
     await expect(section.getByRole("status")).toContainText(it ? "Parti del documento lette: 4 di 9 · 9 vini" : "Document parts read: 4 of 9 · 9 wines");
     const items = section.locator(".catalog-photo-list > li");
-    await expect(items).toHaveCount(14, { timeout: 10_000 });
+    await expect(items).toHaveCount(16, { timeout: 10_000 });
     expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem("catalog-list") || "null"))).toEqual({ url: "https://ristorante.example/carta.pdf" });
 
     await expect(section.locator(".catalog-photo-cost")).toHaveText(it ? "Costo AI dell'operazione: $0.031" : "AI cost of this operation: $0.031");
@@ -390,6 +394,36 @@ for (const locale of ["it", "en"] as const) {
     await section.getByRole("button", { name: it ? "Aggiungi al catalogo (12)" : "Add to the catalog (12)" }).click();
     await expect(items.nth(0)).toContainText(it ? "Salvato in automatico" : "Saved automatically", { timeout: 10_000 });
     expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem("catalog-list-add") || "null").bottles.length)).toBe(12);
+
+    // The group to check opens alone and is confirmed in one go, one wine matched to its entry.
+    const summary = section.getByRole("list", { name: it ? "Riepilogo" : "Summary" });
+    const toCheck = summary.getByRole("button", { name: it ? "2 da controllare" : "2 to check", exact: true });
+    await toCheck.click();
+    await expect(toCheck).toHaveAttribute("aria-pressed", "true");
+    await expect(items).toHaveCount(2);
+    await section.getByRole("button", { name: it ? "Spunta tutti (2)" : "Tick all (2)", exact: true }).click();
+    const all = section.getByLabel(it ? "I 2 spuntati da controllare sono" : "The 2 ticked to check are");
+    const match = (index: number) => items.nth(index).getByLabel(it ? "Nel catalogo è" : "In the catalog it is");
+    await expect(all).toHaveValue("new");
+    await all.selectOption("first");
+    await expect(match(1)).toHaveValue("Sottocielo-1");
+    await match(1).selectOption("");
+    await expect(all).toHaveValue("");
+    for (const [width, height] of [[360, 800], [390, 844], [430, 932], [1440, 900]]) {
+      await page.setViewportSize({ width, height });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      const bounds = (await section.boundingBox())!;
+      for (const control of await section.locator("button, input, select").all()) {
+        const box = (await control.boundingBox())!;
+        expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
+      }
+      if (it) await section.screenshot({ path: testInfo.outputPath(`admin-catalog-check-${width}.png`) });
+    }
+    await section.getByRole("button", { name: it ? "Convalida e aggiungi (2)" : "Confirm and add (2)", exact: true }).click();
+    // Nothing left to check: the whole list comes back.
+    await expect(items).toHaveCount(16, { timeout: 10_000 });
+    await expect(summary).toContainText(it ? "14 salvati" : "14 saved");
+    expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem("catalog-list-add") || "null"))).toEqual({ bottles: [14, 15], reviewed: { 14: "Blu di Notte-1", 15: null } });
     expect(pageErrors).toEqual([]);
   });
 }

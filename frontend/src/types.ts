@@ -341,7 +341,7 @@ export type CatalogPhotoBottle = {
   photo_saved: boolean;
   /** Outcome of the automatic saving, when the admin chose it for this wine. */
   auto: "" | "saved" | "review";
-  auto_reason: "" | "uncertain_reading" | "ambiguous" | "not_found" | "incomplete" | "failed";
+  auto_reason: "" | "uncertain_reading" | "ambiguous" | "not_found" | "incomplete" | "exists" | "failed";
 };
 
 /** Facts a web search found about a wine, already checked against the label and its sources. */

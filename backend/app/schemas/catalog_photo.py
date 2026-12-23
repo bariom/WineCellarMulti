@@ -19,7 +19,7 @@ CatalogPhotoIssue = Literal["", "uncertain", "cut", "small", "blurry", "dark", "
 
 # Why a wine chosen for automatic saving was left for review instead.
 CatalogPhotoAutoReason = Literal[
-    "", "uncertain_reading", "ambiguous", "not_found", "incomplete", "failed"
+    "", "uncertain_reading", "ambiguous", "not_found", "incomplete", "exists", "failed"
 ]
 
 
@@ -133,6 +133,8 @@ class CatalogListAddRequest(BaseModel):
     """The wines of a list (positions in the result) to add to the catalog as they are."""
 
     bottles: list[int] = Field(min_length=1, max_length=6000)
+    # Doubtful wines the admin checked: the catalog entry each one is, or null if none of them.
+    reviewed: dict[int, UUID | None] = Field(default_factory=dict, max_length=6000)
 
 
 class CatalogPhotoSave(BaseModel):

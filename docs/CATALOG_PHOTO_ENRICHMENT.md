@@ -144,6 +144,10 @@ pagina web e Vinaris ne estrae i vini. I prezzi e i formati non vengono estratti
   limite di 10. Valgono le regole del salvataggio automatico, tranne la fonte web: i vini
   letti senza piena sicurezza, senza produttore o ambigui restano da rivedere, le schede
   esistenti ricevono solo i campi vuoti. Origine delle schede nuove: `wine_list`.
+- I gruppi del riepilogo filtrano l'elenco. I vini da controllare si convalidano insieme:
+  per ognuno si indica se è nuovo o quale scheda è, poi si spuntano tutti. Il campo
+  `reviewed` della richiesta porta queste scelte. Un vino dichiarato nuovo ma con nome e
+  produttore uguali a una scheda scartata resta da rivedere.
 - Il costo AI totale (lettura più eventuale ricerca) è mostrato sopra l'elenco.
 - Test: `tests/test_catalog_list_scan.py` e `e2e/admin-catalog-photo.spec.ts`.
 

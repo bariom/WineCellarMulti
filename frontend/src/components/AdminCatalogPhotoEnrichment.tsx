@@ -49,6 +49,7 @@ const AUTO_REASONS: Record<CatalogPhotoBottle["auto_reason"], [string, string]> 
   ambiguous: ["nel catalogo ci sono più schede simili", "several similar catalog entries"],
   not_found: ["dati non trovati sul web con fonti verificate", "no details found on the web with verified sources"],
   incomplete: ["manca il produttore o il nome", "the producer or the name is missing"],
+  exists: ["nel catalogo c'è già una scheda con lo stesso nome e produttore", "the catalog already has an entry with the same name and producer"],
   failed: ["salvataggio non riuscito", "the save failed"],
 };
 
@@ -58,6 +59,16 @@ const SAVED_PHOTO: Record<CatalogPhotoSaveResult["photo"], [string, string]> = {
   failed: ["Non è stato possibile scontornare la bottiglia: foto non salvata.", "The bottle could not be cut out: photo not saved."],
   skipped: ["", ""],
 };
+
+/** The group a wine is counted, shown and filtered in. */
+function statusOf(bottle: CatalogPhotoBottle) {
+  if (bottle.saved) return "saved";
+  if (bottle.status !== "known") return bottle.status;
+  return bottle.missing_fields.length ? "incomplete" : "complete";
+}
+
+/** Wines the server adds only once the admin has checked them. */
+const doubtful = (bottle: CatalogPhotoBottle) => bottle.status === "uncertain" || bottle.confidence !== "high";
 
 /** Wines worth researching: not saved yet and without details already found. */
 const researchable = (bottle: CatalogPhotoBottle) => !bottle.saved && !bottle.details?.found;
@@ -144,6 +155,9 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
   const [result, setResult] = useState<CatalogPhotoScanResult | null>(null);
   const [jobId, setJobId] = useState("");
   const [selected, setSelected] = useState<number[]>([]);
+  const [filter, setFilter] = useState("");
+  // For a doubtful wine, the catalog entry it is; without a choice it is a new wine.
+  const [entries, setEntries] = useState<Record<number, string>>({});
   const [researching, setResearching] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
   const [savedPhotos, setSavedPhotos] = useState<Record<number, CatalogPhotoSaveResult["photo"]>>({});
@@ -169,6 +183,8 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
     setError("");
     setResult(null);
     setEditing(null);
+    setFilter("");
+    setEntries({});
     setSavedPhotos({});
     try {
       const scanned = list ? await runCatalogListScan(url.trim(), locale, setProgress) : await runCatalogPhotoScan(form, locale, setProgress);
@@ -192,10 +208,14 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
     setError("");
     setEditing(null);
     try {
-      const run = action === "add" ? runCatalogListAdd : automatic ? runCatalogPhotoAutoSave : runCatalogPhotoDetails;
-      const researched = await run(jobId, [...chosen].sort((a, b) => a - b), locale, setProgress);
+      const positions = [...chosen].sort((a, b) => a - b);
+      const reviewed = Object.fromEntries(positions.filter((index) => doubtful(bottles[index])).map((index) => [index, entries[index] || null]));
+      const researched = action === "add"
+        ? await runCatalogListAdd(jobId, positions, locale, setProgress, reviewed)
+        : await (automatic ? runCatalogPhotoAutoSave : runCatalogPhotoDetails)(jobId, positions, locale, setProgress);
       setResult(researched.result);
       setSelected([]);
+      setEntries({});
       if (researched.error) setError(researched.error);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
@@ -215,25 +235,30 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
   const working = busy || researching;
 
   const bottles = result?.bottles ?? [];
-  const open = bottles.filter((bottle) => !bottle.saved);
-  const counts = {
-    new: open.filter((bottle) => bottle.status === "new").length,
-    incomplete: open.filter((bottle) => bottle.status === "known" && bottle.missing_fields.length).length,
-    pending: open.filter((bottle) => bottle.status === "pending").length,
-    uncertain: open.filter((bottle) => bottle.status === "uncertain").length,
-    complete: open.filter((bottle) => bottle.status === "known" && !bottle.missing_fields.length).length,
-    saved: bottles.length - open.length,
-  };
+  const count = (key: string) => bottles.filter((bottle) => statusOf(bottle) === key).length;
   const summary: [number, string, string][] = [
-    [counts.new, it ? "nuovi" : "new", "new"],
-    [counts.incomplete, it ? "da completare" : "to complete", "incomplete"],
-    [counts.pending, it ? "da approvare" : "awaiting approval", "pending"],
-    [counts.uncertain, it ? "da controllare" : "to check", "uncertain"],
-    [counts.complete, it ? "già completi" : "already complete", "complete"],
-    [counts.saved, it ? "salvati" : "saved", "saved"],
+    [count("new"), it ? "nuovi" : "new", "new"],
+    [count("incomplete"), it ? "da completare" : "to complete", "incomplete"],
+    [count("pending"), it ? "da approvare" : "awaiting approval", "pending"],
+    [count("uncertain"), it ? "da controllare" : "to check", "uncertain"],
+    [count("complete"), it ? "già completi" : "already complete", "complete"],
+    [count("saved"), it ? "salvati" : "saved", "saved"],
   ];
+  // A group emptied by a save gives way to the whole list.
+  const shown = count(filter) ? filter : "";
+  const isShown = (index: number, key = shown) => !key || statusOf(bottles[index]) === key;
+  const chooseFilter = (key: string) => {
+    setFilter(key);
+    // Nothing out of sight stays ticked.
+    setSelected((current) => current.filter((index) => isShown(index, key)));
+    setEditing(null);
+  };
   const canResearch = bottles.some((bottle) => !bottle.saved);
-  const suggested = list ? listSelection(bottles) : [];
+  const suggested = !list ? [] : shown
+    ? bottles.flatMap((bottle, index) => (!bottle.saved && isShown(index) ? [index] : []))
+    : listSelection(bottles);
+  const checking = selected.filter((index) => bottles[index] && doubtful(bottles[index])).length;
+  const toMatch = selected.filter((index) => bottles[index]?.status === "uncertain" && bottles[index].candidates.length);
   const cost = (value: number) => `$${value.toFixed(3)}`;
   const readingCost = Number(result?.estimated_cost_usd ?? 0);
   const researchCost = Number(result?.details_cost_usd ?? 0);
@@ -334,9 +359,16 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
           {bottles.length ? (
             <>
               <ul className="catalog-photo-summary" aria-label={it ? "Riepilogo" : "Summary"}>
-                {summary.filter(([count]) => count).map(([count, label, key]) => (
-                  <li key={key} className={`is-${key}`}><strong>{count}</strong> {label}</li>
+                {summary.filter(([total]) => total).map(([total, label, key]) => (
+                  <li key={key}>
+                    <button type="button" className={`is-${key}`} aria-pressed={shown === key} onClick={() => chooseFilter(shown === key ? "" : key)} disabled={working}>
+                      <strong>{total}</strong> {label}
+                    </button>
+                  </li>
                 ))}
+                {shown ? (
+                  <li><button type="button" onClick={() => chooseFilter("")} disabled={working}>{it ? `Mostra tutti (${bottles.length})` : `Show all (${bottles.length})`}</button></li>
+                ) : null}
               </ul>
               {list ? (
                 <p className="catalog-photo-cost">
@@ -350,8 +382,13 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
                     <strong>{it ? "Aggiungi i vini al catalogo" : "Add the wines to the catalog"}</strong>
                     <span>
                       {it
-                        ? "I vini spuntati entrano subito nel catalogo, approvati, con i dati della carta e senza altri costi. Le schede esistenti ricevono solo i campi vuoti. Quelli dubbi restano da rivedere qui sotto."
-                        : "The ticked wines enter the catalog at once, approved, with the list's details and at no further cost. Existing entries only receive their empty fields. Doubtful ones stay below for review."}
+                        ? "I vini spuntati entrano subito nel catalogo, approvati, con i dati della carta e senza altri costi. Le schede esistenti ricevono solo i campi vuoti."
+                        : "The ticked wines enter the catalog at once, approved, with the list's details and at no further cost. Existing entries only receive their empty fields."}
+                    </span>
+                    <span>
+                      {it
+                        ? "Per convalidare insieme quelli da controllare, tocca il loro gruppo qui sopra, indica se sono vini nuovi o una scheda già presente e spuntali tutti."
+                        : "To confirm the ones to check together, tap their group above, say whether they are new wines or an existing entry, and tick them all."}
                     </span>
                     <span>
                       {it
@@ -361,15 +398,35 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
                   </div>
                   <div className="catalog-photo-research-actions">
                     <button type="button" className={!selected.length && !researching ? "is-empty" : ""} onClick={() => void research("add")} disabled={!selected.length || working || disabled}>
-                      <ButtonBusyContent busy={researching} idleLabel={it ? `Aggiungi al catalogo (${selected.length})` : `Add to the catalog (${selected.length})`} busyLabel={it ? "Lavoro…" : "Working…"} />
+                      <ButtonBusyContent busy={researching} idleLabel={checking ? (it ? `Convalida e aggiungi (${selected.length})` : `Confirm and add (${selected.length})`) : it ? `Aggiungi al catalogo (${selected.length})` : `Add to the catalog (${selected.length})`} busyLabel={it ? "Lavoro…" : "Working…"} />
                     </button>
                     <button type="button" className="secondary" onClick={() => void research("auto-save")} disabled={!selected.length || selected.length > MAX_RESEARCH || working || disabled}>
                       {it ? "Cerca sul web e salva" : "Research and save"}
                     </button>
                     {selected.length || suggested.length ? (
                       <button type="button" className="secondary" onClick={() => setSelected(selected.length ? [] : suggested)} disabled={working || disabled}>
-                        {selected.length ? (it ? "Togli le spunte" : "Untick all") : (it ? `Spunta i consigliati (${suggested.length})` : `Tick the suggested (${suggested.length})`)}
+                        {selected.length ? (it ? "Togli le spunte" : "Untick all")
+                          : shown ? (it ? `Spunta tutti (${suggested.length})` : `Tick all (${suggested.length})`)
+                          : (it ? `Spunta i consigliati (${suggested.length})` : `Tick the suggested (${suggested.length})`)}
                       </button>
+                    ) : null}
+                    {toMatch.length > 1 ? (
+                      <div className="catalog-photo-field catalog-photo-match-all">
+                        <label htmlFor="catalog-photo-match-all">{it ? `I ${toMatch.length} spuntati da controllare sono` : `The ${toMatch.length} ticked to check are`}</label>
+                        <select
+                          id="catalog-photo-match-all"
+                          value={toMatch.every((index) => !entries[index]) ? "new" : toMatch.every((index) => entries[index] === bottles[index].candidates[0].id) ? "first" : ""}
+                          onChange={(event) => {
+                            const first = event.target.value === "first";
+                            setEntries((current) => ({ ...current, ...Object.fromEntries(toMatch.map((index) => [index, first ? bottles[index].candidates[0].id ?? "" : ""])) }));
+                          }}
+                          disabled={working || disabled}
+                        >
+                          <option value="" disabled>{it ? "Scelti uno per uno" : "Chosen one by one"}</option>
+                          <option value="new">{it ? "Tutti vini nuovi" : "All new wines"}</option>
+                          <option value="first">{it ? "Tutti la prima scheda simile" : "All the first similar entry"}</option>
+                        </select>
+                      </div>
                     ) : null}
                   </div>
                 </div>
@@ -420,9 +477,10 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
               ) : null}
               <ol className="catalog-photo-list">
                 {bottles.map((bottle, index) => {
+                  if (!isShown(index)) return null;
                   const url = previews[bottle.image_index] ?? "";
-                  const complete = bottle.status === "known" && !bottle.missing_fields.length;
-                  const statusKey = bottle.saved ? "saved" : complete ? "complete" : bottle.status === "known" ? "incomplete" : bottle.status;
+                  const statusKey = statusOf(bottle);
+                  const complete = statusKey === "complete";
                   const photoOutcome = savedPhotos[index];
                   return (
                     <li key={index} className={`catalog-photo-item is-${statusKey}${list ? " is-text" : ""}`}>
@@ -451,7 +509,7 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
                         {!bottle.saved && bottle.status === "pending" && bottle.entry ? (
                           <span className="catalog-photo-note">{it ? "Scheda già proposta: " : "Entry already proposed: "}{wineTitle(bottle.entry)}</span>
                         ) : null}
-                        {bottle.status === "uncertain" && bottle.candidates.length ? (
+                        {!list && bottle.status === "uncertain" && bottle.candidates.length ? (
                           <span className="catalog-photo-note">{it ? "Forse: " : "Maybe: "}{bottle.candidates.map(wineTitle).join("; ")}</span>
                         ) : null}
                         {bottle.confidence === "low" && !bottle.saved ? (
@@ -481,6 +539,15 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
                           <span className="catalog-photo-note">{pick(SAVED_PHOTO[photoOutcome])}</span>
                         ) : null}
                       </div>
+                      {list && !bottle.saved && editing !== index && bottle.status === "uncertain" && bottle.candidates.length ? (
+                        <div className="catalog-photo-field catalog-photo-match">
+                          <label htmlFor={`catalog-photo-match-${index}`}>{it ? "Nel catalogo è" : "In the catalog it is"}</label>
+                          <select id={`catalog-photo-match-${index}`} value={entries[index] ?? ""} onChange={(event) => setEntries((current) => ({ ...current, [index]: event.target.value }))} disabled={working || disabled}>
+                            <option value="">{it ? "Un vino nuovo" : "A new wine"}</option>
+                            {bottle.candidates.map((candidate) => <option key={candidate.id} value={candidate.id ?? ""}>{wineTitle(candidate)}{TYPE_LABELS[candidate.type] ? ` (${pick(TYPE_LABELS[candidate.type])})` : ""}</option>)}
+                          </select>
+                        </div>
+                      ) : null}
                       {!bottle.saved && editing !== index ? (
                         <div className="catalog-photo-item-actions">
                           {!bottle.saved ? (

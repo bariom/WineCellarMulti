@@ -296,6 +296,83 @@ def test_wines_of_a_known_producer_are_never_mixed_up_or_duplicated(monkeypatch)
         assert entries["Château Lafite"].grapes_text == "Merlot"
 
 
+def test_doubtful_wines_are_confirmed_together(monkeypatch):
+    client = TestClient(app)
+    assert register(client).status_code == 201
+    with TestingSessionLocal() as db:
+        for name, wine_type in (("Tignanello Riserva", "Red"), ("Trebbiano", "Red")):
+            db.add(
+                WineCatalogEntry(
+                    name=name,
+                    producer="Marchesi Antinori",
+                    type=wine_type,
+                    search_text=name.lower(),
+                    is_active=True,
+                )
+            )
+        db.commit()
+    run_inline(
+        monkeypatch,
+        DocumentText(text="carta", status="readable"),
+        [
+            [
+                listed("Tignanello Riservato", "Marchesi Antinori", grapes=["Sangiovese"]),
+                listed("Tignanello Riserve", "Marchesi Antinori"),
+                listed("Trebbiano", "Marchesi Antinori", "White", grapes=["Trebbiano"]),
+                listed("Lunario", "Rovo", confidence="low"),
+                listed("Piaz", "Bianchi", confidence="medium"),
+            ]
+        ],
+    )
+    job = scan(client)
+    wines = {wine["name"]: index for index, wine in enumerate(job["result"]["bottles"])}
+    assert [job["result"]["bottles"][wines[name]]["status"] for name in list(wines)].count(
+        "uncertain"
+    ) == 3
+    url = f"/api/v1/catalog-photos/scans/{job['id']}/add"
+    entry_id = job["result"]["bottles"][wines["Tignanello Riservato"]]["candidates"][0]["id"]
+    # An entry that was not offered for that wine is refused, and so is a wine not chosen.
+    for bottles, reviewed in (
+        ([wines["Lunario"]], {wines["Lunario"]: entry_id}),
+        ([wines["Lunario"]], {wines["Piaz"]: None}),
+        ([wines["Lunario"]], {99: None}),
+    ):
+        refused = client.post(url, json={"bottles": bottles, "reviewed": reviewed})
+        assert refused.status_code == 422, refused.text
+    added = client.post(
+        url,
+        json={
+            "bottles": list(range(5)),
+            "reviewed": {
+                wines["Tignanello Riservato"]: entry_id,
+                wines["Tignanello Riserve"]: None,
+                wines["Trebbiano"]: None,
+                wines["Lunario"]: None,
+            },
+        },
+    )
+    assert added.status_code == 202, added.text
+    job = client.get(f"/api/v1/catalog-photos/scans/{job['id']}").json()
+    reasons = {wine["name"]: wine["auto_reason"] for wine in job["result"]["bottles"]}
+    assert reasons == {
+        "Tignanello Riservato": "",
+        "Tignanello Riserve": "",
+        "Trebbiano": "exists",
+        "Lunario": "",
+        "Piaz": "uncertain_reading",
+    }
+    with TestingSessionLocal() as db:
+        entries = {entry.name: entry for entry in db.scalars(select(WineCatalogEntry))}
+        assert sorted(entries) == [
+            "Lunario",
+            "Tignanello Riserva",
+            "Tignanello Riserve",
+            "Trebbiano",
+        ]
+        assert entries["Tignanello Riserva"].grapes_text == "Sangiovese"
+        assert entries["Trebbiano"].grapes_text == ""
+
+
 def test_the_cost_survives_a_failed_reading_and_late_parts_are_not_started(monkeypatch):
     client = TestClient(app)
     assert register(client).status_code == 201

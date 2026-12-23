@@ -96,15 +96,15 @@ export async function runCatalogListScan(
   return { jobId: status.id, result: status.result };
 }
 
-/** Add the chosen wines of a list to the catalog with what the list says, at no AI cost. */
+/** Add the chosen wines of a list at no AI cost; reviewed tells which entry each doubtful one is, or null for none. */
 export function runCatalogListAdd(
   jobId: string,
   positions: number[],
   locale: Locale,
   onProgress: (text: string) => void,
-  pollIntervalMs = POLL_INTERVAL_MS,
+  reviewed: Record<number, string | null> = {},
 ) {
-  return runCatalogPhotoStep("add", jobId, positions, locale, onProgress, pollIntervalMs);
+  return runCatalogPhotoStep("add", jobId, positions, locale, onProgress, POLL_INTERVAL_MS, reviewed);
 }
 
 /** Research the base facts of the chosen bottles; error is set when some groups did not answer. */
@@ -136,12 +136,13 @@ async function runCatalogPhotoStep(
   locale: Locale,
   onProgress: (text: string) => void,
   pollIntervalMs: number,
+  reviewed?: Record<number, string | null>,
 ): Promise<{ result: CatalogPhotoScanResult; error: string }> {
   const it = locale === "it";
   onProgress(step === "add" ? (it ? "Aggiungo i vini…" : "Adding the wines…") : it ? "Cerco i dati…" : "Researching…");
   const started = await api<CatalogPhotoScanStatus>(`/api/v1/catalog-photos/scans/${jobId}/${step}`, {
     method: "POST",
-    body: JSON.stringify({ bottles: positions }),
+    body: JSON.stringify({ bottles: positions, reviewed }),
   });
   const status = await followJob(started, locale, onProgress, pollIntervalMs);
   if (!status.result) throw new Error(status.error || (it ? "La ricerca non è riuscita." : "The research failed."));

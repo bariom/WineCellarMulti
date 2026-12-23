@@ -41,9 +41,11 @@
 
 .catalog-photo-result { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .catalog-photo-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.catalog-photo-summary li { padding: 6px 12px; border-radius: var(--radius-pill); border: 1px solid var(--border); font-size: var(--text-xs); background: var(--surface); }
-.catalog-photo-summary li strong { font-size: var(--text-md); }
-.catalog-photo-summary li.is-new, .catalog-photo-summary li.is-incomplete { border-color: color-mix(in srgb, var(--accent, #c9a45c) 65%, var(--border)); background: color-mix(in srgb, var(--accent, #c9a45c) 12%, var(--surface)); }
+.catalog-photo-summary button { min-height: 40px; padding: 6px 12px; border-radius: var(--radius-pill); border: 1px solid var(--border); font-size: var(--text-xs); font-weight: 400; color: var(--text); background: var(--surface); box-shadow: none; }
+.catalog-photo-summary button[aria-pressed="true"] { outline: 2px solid var(--primary); outline-offset: 1px; font-weight: 700; }
+.catalog-photo-summary button:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent, #c9a45c) 70%, transparent); outline-offset: 2px; }
+.catalog-photo-summary button strong { font-size: var(--text-md); }
+.catalog-photo-summary button.is-new, .catalog-photo-summary button.is-incomplete { border-color: color-mix(in srgb, var(--accent, #c9a45c) 65%, var(--border)); background: color-mix(in srgb, var(--accent, #c9a45c) 12%, var(--surface)); }
 
 .catalog-photo-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .catalog-photo-item { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: start; min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
@@ -79,6 +81,9 @@
 .catalog-photo-research > div { display: flex; flex-direction: column; gap: 4px; flex: 1 1 220px; min-width: 0; }
 .catalog-photo-research > div > span { font-size: var(--text-xs); line-height: 1.45; color: var(--text-muted); }
 .catalog-photo-research-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.catalog-photo-match-all { flex: 1 1 100%; }
+.catalog-photo-match { grid-column: 1 / -1; min-width: 0; max-width: 560px; }
+.catalog-photo-match select, .catalog-photo-match-all select { width: 100%; min-width: 0; min-height: 44px; }
 .catalog-photo-research > div > span.catalog-photo-research-hint { color: var(--text); font-weight: 600; }
 /* Nothing chosen yet: an outline that stays readable instead of a faded primary button. */
 .catalog-photo-research button.is-empty:disabled {
@@ -88,7 +93,7 @@
 .catalog-photo-note.is-found { color: var(--text); }
 .catalog-photo-item.is-saved { border-color: color-mix(in srgb, var(--success) 55%, var(--border)); }
 .catalog-photo-status.is-saved { color: var(--text); border-color: color-mix(in srgb, var(--success) 70%, var(--border)); background: color-mix(in srgb, var(--success) 16%, transparent); }
-.catalog-photo-summary li.is-saved { border-color: color-mix(in srgb, var(--success) 60%, var(--border)); }
+.catalog-photo-summary button.is-saved { border-color: color-mix(in srgb, var(--success) 60%, var(--border)); }
 
 .catalog-photo-item-actions { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--border); }
 .catalog-photo label.catalog-photo-pick { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }

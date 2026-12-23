@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 import math
+import uuid
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime
@@ -501,7 +502,13 @@ def start_auto_save(job: CatalogPhotoJob, positions: list[int], *, locale: str) 
     submit(run_auto_save, job, positions, locale)
 
 
-def start_list_add(job: CatalogPhotoJob, positions: list[int], *, locale: str) -> None:
+def start_list_add(
+    job: CatalogPhotoJob,
+    positions: list[int],
+    *,
+    locale: str,
+    reviewed: dict[int, uuid.UUID | None],
+) -> None:
     """Add the chosen wines of a wine list with what the list says, at no AI cost."""
     if job.mode != "list":
         raise HTTPException(status.HTTP_409_CONFLICT, "Only the wines of a list can be added")
@@ -510,19 +517,44 @@ def start_list_add(job: CatalogPhotoJob, positions: list[int], *, locale: str) -
     count = len(job.result.bottles)
     if len(set(positions)) != len(positions) or any(not 0 <= item < count for item in positions):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown bottle")
+    for position, entry_id in reviewed.items():
+        offered = job.result.bottles[position].candidates if position in positions else []
+        if position not in positions or (
+            entry_id is not None and entry_id not in {item.id for item in offered}
+        ):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown catalog entry")
     job.status = "running"
     job.stage = "saving"
     job.error = ""
     job.sections_total = len(positions)
     job.sections_done = 0
     job.phase_started_at = datetime.now(UTC)
-    submit(run_auto_save, job, positions, locale, False)
+    submit(run_auto_save, job, positions, locale, False, reviewed)
+
+
+def reviewed_bottle(
+    read: CatalogPhotoBottle, matched: CatalogPhotoBottle, entry_id: uuid.UUID | None
+) -> CatalogPhotoBottle:
+    """A doubtful wine as the admin settled it: one of the entries offered, or a new wine."""
+    update: dict[str, Any] = {"confidence": "high"}
+    if entry_id is not None:
+        entry = next(item for item in read.candidates if item.id == entry_id)
+        update |= {"status": "known", "entry": entry}
+    elif read.status == matched.status == "uncertain":
+        update |= {"status": "new", "entry": None}
+    return matched.model_copy(update=update)
 
 
 def run_auto_save(
-    job: CatalogPhotoJob, positions: list[int], locale: str, researched: bool = True
+    job: CatalogPhotoJob,
+    positions: list[int],
+    locale: str,
+    researched: bool = True,
+    reviewed: dict[int, uuid.UUID | None] | None = None,
 ) -> None:
     """Research the chosen wines, then save those without doubts; the others wait for review."""
+    from app.services.catalog_sync import matching_catalog_entries
+
     result = job.result
     assert result is not None
     try:
@@ -539,13 +571,26 @@ def run_auto_save(
 
                 index = CatalogIndex(db)
             for position in positions:
-                bottle = result.bottles[position]
+                read = bottle = result.bottles[position]
                 if bottle.saved:
                     continue
                 if index is not None:
                     # Look again: a wine saved a moment ago may be this one, spelled otherwise.
                     bottle = result.bottles[position] = index.match(bottle)
+                if reviewed and position in reviewed:
+                    bottle = reviewed_bottle(read, bottle, reviewed[position])
                 reason = auto_save_problem(db, bottle, researched=researched)
+                if not reason and bottle.entry is None and read.candidates:
+                    # Saving goes by name and producer: it would complete the entry the admin
+                    # said is another wine (the white of a red, for instance).
+                    rejected = {item.id for item in read.candidates}
+                    if any(
+                        entry.id in rejected
+                        for entry in matching_catalog_entries(
+                            db, bottle.name, bottle.producer, approved_only=False
+                        )
+                    ):
+                        reason = "exists"
                 if not reason:
                     try:
                         store_bottle(
