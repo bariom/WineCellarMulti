@@ -391,3 +391,7 @@
   :root .cellar-home-edition .cellar-home-hero h2 { margin-bottom: 2px; font-size: 2rem; }
   :root .cellar-home-edition .cellar-home-count { font-size: var(--text-xs); }
 }
+
+/* The tiles count wines, the panels below bottles: the unit sits next to the number. */
+.cellar-home-stat .cellar-home-stat-values:has(.cellar-home-stat-unit) { display: flex; align-items: baseline; gap: 6px; }
+.cellar-home-stat-unit { font-size: var(--text-sm); color: var(--text-muted); }

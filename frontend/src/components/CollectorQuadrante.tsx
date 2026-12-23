@@ -1,7 +1,7 @@
 import type * as React from "react";
 import { Children, cloneElement, isValidElement, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Locale, Wine } from "../types";
-import { formatBottleCount, formatPercentage, isToCollectWine, isWinePhysicallyInCellar, topWineBottleGroups } from "../domain/cellar";
+import { formatBottleCount, formatPercentage, isToCollectWine, isWinePhysicallyInCellar } from "../domain/cellar";
 import { KeyPositionBottleVisual } from "./KeyPositionCardParts";
 import { RiservaBanner } from "./RiservaBanner";
 import { ScrollGallery } from "./HorizontalScroll";
@@ -12,7 +12,7 @@ import { featuredCaption, featuredExplanation, type FeaturedWine } from "./Featu
 import { CollectorAtlas } from "./CollectorAtlas";
 import { CellarShowcase } from "./CellarShowcase";
 import "./CollectorQuadrante.css";
-import { localizeRegion } from "../domain/places";
+import { localizeRegion, regionKey } from "../domain/places";
 const CollectorEvolution = lazy(() => import("./CollectorEvolution"));
 
 type Lane = { key: "overdue" | "closing" | "ready" | "waiting" | "unknown"; label: string; items: Wine[] };
@@ -171,7 +171,7 @@ export function CollectorQuadrante({ children, wines, featured, recent, locale, 
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
   const bottles = (items: Wine[]) => items.reduce((sum, wine) => sum + wine.quantity, 0);
   const bott = it ? "bott." : "btl.";
-  const count = (items: Wine[]) => `${formatBottleCount(bottles(items), locale)} ${bott} · ${items.length} ${it ? (items.length === 1 ? "vino" : "vini") : (items.length === 1 ? "wine" : "wines")}`;
+  const wineCount = (items: Wine[]) => `${items.length} ${it ? (items.length === 1 ? "vino" : "vini") : (items.length === 1 ? "wine" : "wines")}`;
   const stock = wines.filter(wine => wine.quantity > 0);
   const available = stock.filter(isWinePhysicallyInCellar);
   const toCollect = stock.filter(wine => !isWinePhysicallyInCellar(wine)).filter(isToCollectWine);
@@ -201,7 +201,16 @@ export function CollectorQuadrante({ children, wines, featured, recent, locale, 
   const totalBottles = bottles(stock);
   const styles = [...toneBottles].sort(([, a], [, b]) => b - a).map(([tone, value]) => ({ tone, value, pct: totalBottles ? value / totalBottles * 100 : 0 }));
   let cumulative = 0;
-  const origins = topWineBottleGroups(stock, "region").slice(0, 4);
+  // One origin whatever language its name was written in; wines without a region are no origin.
+  const byRegion = new Map<string, { label: string; value: number }>();
+  for (const wine of stock) {
+    const key = regionKey(wine.region);
+    byRegion.set(key, { label: localizeRegion(wine.region, locale), value: (byRegion.get(key)?.value || 0) + wine.quantity });
+  }
+  const withoutRegion = byRegion.get("")?.value || 0;
+  byRegion.delete("");
+  const origins = [...byRegion.values()].sort((a, b) => b.value - a.value || a.label.localeCompare(b.label)).slice(0, 4);
+  const availableBottles = bottles(available);
 
   const slots = Children.toArray(children).filter(isValidElement);
   const atlasSlot = slots.find(slot => slot.type === CollectorAtlas);
@@ -217,17 +226,6 @@ export function CollectorQuadrante({ children, wines, featured, recent, locale, 
       <strong>{formatBottleCount(wine.quantity, locale)} {bott}</strong>
     </button>)}</div>;
   }
-  function attention(kind: "closing" | "overdue" | "collect", title: string, hint: string, items: Wine[]) {
-    return items.length ? <details className={`cq-attention cq-attention-${kind}`} key={kind}>
-      <summary><b>{formatBottleCount(bottles(items), locale)}</b><span><strong>{title}</strong><small>{hint} · {items.length} {it ? (items.length === 1 ? "vino" : "vini") : (items.length === 1 ? "wine" : "wines")}</small></span><i aria-hidden="true">›</i></summary>
-      {wineButtons(items)}
-    </details> : null;
-  }
-  const attentions = [
-    attention("closing", it ? `Finestra in chiusura nel ${year}` : `Window closing in ${year}`, it ? "Da non rimandare" : "Not to be postponed", closing),
-    attention("overdue", it ? "Finestra superata" : "Past the window", it ? "Da verificare" : "To review", overdue),
-    attention("collect", it ? "Da ritirare" : "To collect", it ? "In consegna" : "Awaiting collection", toCollect),
-  ].filter(Boolean);
 
   return <div className="cq">
     <div className="cq-board">
@@ -265,40 +263,7 @@ export function CollectorQuadrante({ children, wines, featured, recent, locale, 
       </section>
 
       <div className="cq-side">
-      <section className="cq-timeline" aria-label={it ? "Linea del tempo di maturità" : "Maturity timeline"}>
-        <h2>{it ? "Quando berle" : "When to drink"}</h2>
-        <p className="cq-note">{it ? "Solo le bottiglie presenti in cantina · finestre indicative" : "Physically present bottles only · indicative windows"}</p>
-        <div className="cq-panel cq-lanes">
-          <div className="cq-axis" aria-hidden="true">
-            <div className="cq-axis-ticks">{ticks.map(tick => <span key={tick}>{tick}</span>)}</div>
-            <span className="cq-today-mark" style={{ left: `${pos(year)}%` }}><b>{it ? "Oggi" : "Today"}</b></span>
-          </div>
-          {lanes.filter(lane => lane.items.length > 0).map(lane => {
-            const dates = lane.items.filter(hasWindow);
-            const from = dates.length ? Math.min(...dates.map(w => w.drink_from!)) : null;
-            const to = dates.length ? Math.max(...dates.map(w => w.drink_to!)) : null;
-            const left = from === null ? 0 : pos(from);
-            const width = from === null || to === null ? 100 : Math.max(2, pos(to + 1) - left);
-            return <details className="cq-lane" key={lane.key}>
-              <summary>
-                <span className="cq-lane-head"><strong>{lane.label}</strong><span><b>{formatBottleCount(bottles(lane.items), locale)}</b> <small>{bott} · {lane.items.length} {it ? "vini" : "wines"}</small></span></span>
-                <span className="cq-track" role="img" aria-label={from === null || to === null ? (it ? "Finestra non disponibile" : "Window unavailable") : `${from}–${to}`}>
-                  <span className={`cq-bar cq-bar-${lane.key}`} style={{ left: `${left}%`, width: `${width}%` }} />
-                  <span className="cq-needle" style={{ left: `${pos(year)}%` }} />
-                </span>
-              </summary>
-              {wineButtons(lane.items)}
-            </details>;
-          })}
-          {!available.length ? <p className="cq-empty">{it ? "Nessuna bottiglia presente in cantina." : "No bottles in the cellar."}</p> : null}
-        </div>
-      </section>
-      <section className="cq-follow" aria-label={it ? "Da seguire adesso" : "Follow up now"}>
-        <h2>{it ? "Da seguire adesso" : "Follow up now"}</h2>
-        {attentions.length ? attentions : <p className="cq-empty">{it ? "Nessuna attenzione da segnalare in base ai dati disponibili." : "Nothing to flag based on the available data."}</p>}
-        {overdue.length > 0 ? <p className="cq-note">{it ? "Una finestra superata invita a verificare il vino, non indica un deterioramento." : "A past window calls for a review, not an assumption of deterioration."}</p> : null}
-      </section>
-      <section aria-label={it ? "La collezione in numeri" : "The collection in numbers"}>
+      <section className="cq-board-numbers" aria-label={it ? "La collezione in numeri" : "The collection in numbers"}>
         <h2>{it ? "La collezione in numeri" : "The collection in numbers"}</h2>
         <div className="cq-numbers">
           <div className="cq-panel cq-styles">
@@ -315,9 +280,46 @@ export function CollectorQuadrante({ children, wines, featured, recent, locale, 
           <div className="cq-panel cq-origins">
             <div><strong>{it ? "Origini principali" : "Leading origins"}</strong><span>{it ? "per bottiglie" : "by bottles"}</span></div>
             {origins.map(o => <div key={o.label} className="cq-origin"><p><span>{o.label}</span><b>{formatBottleCount(o.value, locale)}</b></p><span className="cq-origin-bar"><i style={{ width: `${o.value / origins[0].value * 100}%` }} /></span></div>)}
+            {withoutRegion > 0 ? <p className="cq-origin-missing"><span>{it ? "Regione non indicata" : "Region not specified"}</span><span>{formatBottleCount(withoutRegion, locale)}</span></p> : null}
           </div>
         </div>
       </section>
+      <section className="cq-timeline" aria-label={it ? "Linea del tempo di maturità" : "Maturity timeline"}>
+        <h2>{it ? "Quando berle" : "When to drink"}</h2>
+        <p className="cq-note">{availableBottles === totalBottles
+          ? (it ? "Solo le bottiglie presenti in cantina · finestre indicative" : "Physically present bottles only · indicative windows")
+          : (it ? `${formatBottleCount(availableBottles, locale)} bottiglie presenti in cantina su ${formatBottleCount(totalBottles, locale)} · finestre indicative` : `${formatBottleCount(availableBottles, locale)} of ${formatBottleCount(totalBottles, locale)} bottles in the cellar · indicative windows`)}</p>
+        <div className="cq-panel cq-lanes">
+          <div className="cq-axis" aria-hidden="true">
+            <div className="cq-axis-ticks">{ticks.map(tick => <span key={tick}>{tick}</span>)}</div>
+            <span className="cq-today-mark" style={{ left: `${pos(year)}%` }}><b>{it ? "Oggi" : "Today"}</b></span>
+          </div>
+          {lanes.filter(lane => lane.items.length > 0).map(lane => {
+            const dates = lane.items.filter(hasWindow);
+            // Wines to wait for may already be drinkable: their bar starts at the ideal time they wait for.
+            const from = dates.length ? Math.min(...dates.map(w => (lane.key === "waiting" && w.drink_peak_from) || w.drink_from!)) : null;
+            const to = dates.length ? Math.max(...dates.map(w => w.drink_to!)) : null;
+            const left = from === null ? 0 : pos(from);
+            const width = from === null || to === null ? 100 : Math.max(2, pos(to + 1) - left);
+            return <details className={`cq-lane cq-lane-${lane.key}`} key={lane.key}>
+              <summary>
+                <span className="cq-lane-head"><strong>{lane.label}</strong><span><b>{formatBottleCount(bottles(lane.items), locale)}</b> <small>{bott} · {wineCount(lane.items)}</small><i aria-hidden="true">›</i></span></span>
+                <span className="cq-track" role="img" aria-label={from === null || to === null ? (it ? "Finestra non disponibile" : "Window unavailable") : `${from}–${to}`}>
+                  <span className={`cq-bar cq-bar-${lane.key}`} style={{ left: `${left}%`, width: `${width}%` }} />
+                  <span className="cq-needle" style={{ left: `${pos(year)}%` }} />
+                </span>
+              </summary>
+              {lane.key === "overdue" ? <p className="cq-note">{it ? "Una finestra superata invita a verificare il vino, non indica un deterioramento." : "A past window calls for a review, not an assumption of deterioration."}</p> : null}
+              {wineButtons(lane.items)}
+            </details>;
+          })}
+          {!available.length ? <p className="cq-empty">{it ? "Nessuna bottiglia presente in cantina." : "No bottles in the cellar."}</p> : null}
+        </div>
+      </section>
+      {toCollect.length ? <details className="cq-attention">
+        <summary><b>{formatBottleCount(bottles(toCollect), locale)}</b><span><strong>{it ? "Da ritirare" : "To collect"}</strong><small>{it ? "In consegna" : "Awaiting collection"} · {wineCount(toCollect)}</small></span><i aria-hidden="true">›</i></summary>
+        {wineButtons(toCollect)}
+      </details> : null}
       </div>
     </div>
 

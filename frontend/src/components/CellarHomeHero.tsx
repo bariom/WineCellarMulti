@@ -20,21 +20,22 @@ export function CellarHomeStats({ wines, readyCount, monitoringCount, locale, on
       totals.set(wine.currency, (totals.get(wine.currency) || 0) + value * wine.quantity);
     }
   }
-  function metric(icon: AppIconName, label: string, values: string[], note: string, focus: DashboardFocus, initialIndex = 0) {
+  function metric(icon: AppIconName, label: string, values: string[], note: string, focus: DashboardFocus, initialIndex = 0, unit = "") {
     return <article className="cellar-home-stat" tabIndex={0} aria-label={label} onClick={() => onNavigate?.(focus, initialIndex)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onNavigate?.(focus, initialIndex); } }}>
       <AppIcon name={icon} detailLevel="compact" />
       <h3>{label}</h3>
-      <div className="cellar-home-stat-values">{values.map(value => <strong key={value}>{value}</strong>)}</div>
+      <div className="cellar-home-stat-values">{values.map(value => <strong key={value}>{value}</strong>)}{unit ? <span className="cellar-home-stat-unit">{unit}</span> : null}</div>
       <p>{note}</p>
     </article>;
   }
+  const unit = (count: number) => it ? (count === 1 ? "vino" : "vini") : (count === 1 ? "wine" : "wines");
   return <div className="cellar-home-intro">
     <section className="cellar-home-stats" aria-label={it ? "Riepilogo cantina" : "Cellar summary"} tabIndex={0}>
       {metric("chart", it ? "Valore cantina" : "Cellar value",
         totals.size ? [...totals].sort(([a], [b]) => a.localeCompare(b)).map(([currency, value]) => formatMoney(value, currency, locale)) : ["—"],
         it ? `Valori disponibili · ${priced}/${stock.length} vini` : `Available values · ${priced}/${stock.length} wines`, "value")}
-      {metric("tasting", it ? "Pronti da bere" : "Ready to drink", [String(readyCount)], it ? "Vini disponibili in cantina" : "Available wines in your cellar", "readiness")}
-      {metric("bell", it ? "Da monitorare" : "To review", [String(monitoringCount)], it ? "Vini a fine finestra o oltre" : "Wines at or past their window", "readiness", 2)}
+      {metric("tasting", it ? "Pronti da bere" : "Ready to drink", [String(readyCount)], it ? "Disponibili in cantina" : "Available in your cellar", "readiness", 0, unit(readyCount))}
+      {metric("bell", it ? "Da monitorare" : "To review", [String(monitoringCount)], it ? "A fine finestra o oltre" : "At or past their window", "readiness", 2, unit(monitoringCount))}
     </section>
   </div>;
 }

@@ -38,22 +38,20 @@ for (const [width, height] of [[360, 800], [390, 844], [430, 932], [1440, 1000]]
     await page.setViewportSize({ width, height });
     await open(page, stock);
     await expect(page.getByRole("heading", { name: "La bottiglia del giorno" })).toBeVisible();
-    for (const name of ["Quando berle", "Da seguire adesso", "La collezione in numeri", "Ultimi arrivi"]) await expect(page.getByRole("heading", { name })).toBeVisible();
+    for (const name of ["La collezione in numeri", "Quando berle", "Ultimi arrivi"]) await expect(page.getByRole("heading", { name })).toBeVisible();
     expect(await noOverflow(page)).toBe(true);
     const top = async (name: string) => (await page.getByRole("heading", { name }).boundingBox())!;
-    const today = await top("La bottiglia del giorno"), timeline = await top("Quando berle"), follow = await top("Da seguire adesso"), numbers = await top("La collezione in numeri");
+    const today = await top("La bottiglia del giorno"), timeline = await top("Quando berle"), numbers = await top("La collezione in numeri");
     if (width <= 900) {
-      // Single column: today, timeline, follow-up, numbers, in that order.
-      expect(today.y).toBeLessThan(timeline.y);
-      expect(timeline.y).toBeLessThan(follow.y);
-      expect(follow.y).toBeLessThan(numbers.y);
+      // Single column: today, numbers, timeline, in that order.
+      expect(today.y).toBeLessThan(numbers.y);
+      expect(numbers.y).toBeLessThan(timeline.y);
     } else {
-      // Desktop: bottle card on the left, the other three stacked in the right column.
+      // Desktop: bottle card on the left, the other two stacked in the right column.
       expect(timeline.x).toBeGreaterThan(today.x + 300);
-      expect(Math.abs(timeline.x - follow.x)).toBeLessThan(2);
       expect(Math.abs(timeline.x - numbers.x)).toBeLessThan(2);
-      expect(timeline.y).toBeLessThan(follow.y);
-      expect(follow.y).toBeLessThan(numbers.y);
+      expect(Math.abs(numbers.y - today.y)).toBeLessThan(2);
+      expect(numbers.y).toBeLessThan(timeline.y);
     }
     // The bottle never overlaps the title or leaves its card.
     const stage = (await slides(page).first().locator(".cq-stage").boundingBox())!;
@@ -82,12 +80,17 @@ test("quadrante keeps the classic layout available and does not repeat maturity"
 test("quadrante timeline lanes count only bottles present, per maturity state", async ({ page }) => {
   await open(page, stock);
   const lane = (name: string) => page.locator(".cq-lane").filter({ hasText: name });
-  await expect(lane("Oltre la finestra")).toContainText(/5\s*bott\. · 1 vini/);
-  await expect(lane("In chiusura quest’anno")).toContainText(/4\s*bott\. · 1 vini/);
-  await expect(lane("Pronte da bere")).toContainText(/3\s*bott\. · 1 vini/);
-  await expect(lane("Da attendere")).toContainText(/6\s*bott\. · 1 vini/);
-  await expect(lane("Senza finestra")).toContainText(/8\s*bott\. · 1 vini/);
+  await expect(lane("Oltre la finestra")).toContainText(/5\s*bott\. · 1 vino/);
+  await expect(lane("In chiusura quest’anno")).toContainText(/4\s*bott\. · 1 vino/);
+  await expect(lane("Pronte da bere")).toContainText(/3\s*bott\. · 1 vino/);
+  await expect(lane("Da attendere")).toContainText(/6\s*bott\. · 1 vino/);
+  await expect(lane("Senza finestra")).toContainText(/8\s*bott\. · 1 vino/);
   await expect(page.locator(".cq-axis").getByText("Oggi")).toBeVisible();
+  // Waiting for 2030: the bar must not start before today's mark, although the wine can be drunk from 2026.
+  await expect(lane("Da attendere").locator(".cq-track")).toHaveAttribute("aria-label", "2030–2040");
+  await lane("Oltre la finestra").locator("summary").click();
+  await expect(lane("Oltre la finestra")).toContainText("non indica un deterioramento");
+  await expect(lane("Oltre la finestra").getByRole("button", { name: /Franciacorta/ })).toBeVisible();
   // A lane opens onto its wines, and a wine opens its detail.
   await lane("Da attendere").locator("summary").click();
   await lane("Da attendere").getByRole("button", { name: /Brunello/ }).click();
@@ -257,9 +260,36 @@ test("quadrante speaks English", async ({ page }) => {
   await open(page, stock, { locale: "en" });
   await expect(page.getByRole("heading", { name: "Bottle of the day" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "When to drink" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Follow up now" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The collection in numbers" })).toBeVisible();
   await expect(slides(page).first().locator(".cq-trend")).toContainText("How its value has changed");
 });
+
+for (const width of [390, 1100]) {
+  test(`the numbers add up, origins are grouped and bottles to collect stay visible ${width}`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, [
+      ...stock,
+      make("q-tuscany", "Chianti", 2, "20", "20", [2024, 2032], [null, null], { region: "Tuscany" }),
+      make("q-toscana", "Montepulciano", 9, "20", "20", [2024, 2032], [null, null], { region: "Toscana" }),
+      make("q-noregion", "Vino da tavola", 30, "5", "5", [2024, 2032], [null, null], { region: "" }),
+      make("q-collect", "Sassella", 7, "30", "30", [2024, 2032], [null, null], { status: "Ready for pickup" }),
+    ]);
+    const numbers = page.getByRole("region", { name: "La collezione in numeri" });
+    await expect(numbers.locator(".cq-origin").filter({ hasText: "Toscana" })).toContainText("11");
+    await expect(numbers.locator(".cq-origin").filter({ hasText: "Regione non indicata" })).toHaveCount(0);
+    await expect(numbers.locator(".cq-origin-missing")).toHaveText("Regione non indicata30");
+    await expect(numbers).not.toContainText(/Unknown|Tuscany/);
+    await expect(page.locator(".cq-timeline > .cq-note")).toHaveText("67 bottiglie presenti in cantina su 74 · finestre indicative");
+    const collect = page.locator(".cq-attention");
+    await expect(collect).toHaveCount(1);
+    await expect(collect).toContainText("Da ritirare");
+    await collect.locator("summary").click();
+    await expect(collect.getByRole("button", { name: /Sassella/ })).toBeVisible();
+    await expect(page.getByRole("article", { name: "Da monitorare" }).locator(".cellar-home-stat-unit")).toHaveText("vini");
+    expect(await noOverflow(page)).toBe(true);
+    await page.locator(".cq-board").screenshot({ path: testInfo.outputPath(`board-${width}.png`) });
+  });
+}
 
 test("the collection counts only the user's share of co-owned wines", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

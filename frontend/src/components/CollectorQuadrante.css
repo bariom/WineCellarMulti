@@ -91,11 +91,15 @@
   .cq-share-body svg { flex-basis: 96px; width: 96px; height: 96px; }
 }
 @media (min-width: 901px) {
+  .cq-today-actions .cq-primary { flex: 0 0 auto; padding: 0 32px; }
+}
+/* Narrow desktops: the card is only two fifths of the page, so long names need the room. */
+@media (min-width: 901px) and (max-width: 1279px) { .cq-stage-top { grid-template-columns: 110px minmax(0, 1fr); } .cq-stage-copy h3 { font-size: 1.7rem; } }
+@media (min-width: 1280px) {
   .cq-stage-top { grid-template-columns: 170px minmax(0, 1fr); gap: 26px; padding: 32px 32px 12px; }
   .cq .cq-bottle .key-position-bottle-visual, .cq .cq-bottle .key-position-bottle-visual img, .cq .cq-bottle .key-position-wine-illustration, .cq .cq-bottle .key-position-wine-illustration svg { height: 320px; max-height: 320px; min-height: 320px; }
   .cq-stage-copy h3 { font-size: 2.6rem; }
   .cq-year { font-size: 12rem; top: -26px; right: 14px; }
-  .cq-today-actions .cq-primary { flex: 0 0 auto; padding: 0 32px; }
 }
 
 /* Timeline */
@@ -111,6 +115,11 @@
 .cq-lane-head strong { color: var(--cq-strong); }
 .cq-lane-head b { font: normal 1.5rem var(--font-display); color: var(--cq-gold); }
 .cq-lane-head small { color: var(--cq-muted); font-size: var(--text-xs); }
+.cq-lane-head i { display: inline-block; margin-left: 8px; font-style: normal; font-size: 1.1rem; line-height: 1; color: var(--cq-gold); }
+.cq-lane[open] .cq-lane-head i { transform: rotate(90deg); }
+.cq-lane-overdue .cq-lane-head b { color: color-mix(in srgb, var(--phase-overdue) 70%, var(--text)); }
+.cq-lane-closing .cq-lane-head b { color: color-mix(in srgb, var(--phase-closing) 60%, var(--text)); }
+.cq-lane .cq-note { margin: 0 0 10px; }
 .cq-track { position: relative; display: block; height: 12px; border-radius: var(--radius-pill); background: var(--cq-track); overflow: hidden; }
 .cq-bar { position: absolute; top: 0; bottom: 0; border-radius: var(--radius-pill); }
 /* Glossy lanes: each phase sets --cq-lane from the shared --phase-* palette. */
@@ -135,8 +144,7 @@
 .cq-wines button strong { white-space: nowrap; font-size: var(--text-sm); color: var(--cq-gold); }
 
 /* Numbers */
-.cq-board-numbers, .cq-board.cq-board-numbers { grid-template-columns: minmax(0, 1fr); }
-.cq-board-numbers h2 { margin-bottom: 16px; }
+.cq-board-numbers h2 { margin-bottom: 14px; }
 .cq-numbers { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 .cq-styles { display: flex; gap: 20px; align-items: center; padding: 18px; }
 .cq-styles svg { flex: 0 0 132px; width: 132px; height: 132px; }
@@ -151,6 +159,7 @@
 .cq-origins > div:first-child span { font-size: var(--text-xs); color: var(--cq-muted); }
 .cq-origin p { margin: 0; display: flex; justify-content: space-between; font-size: var(--text-sm); }
 .cq-origin b { color: var(--cq-gold); font-weight: 600; }
+.cq-origin-missing { display: flex; justify-content: space-between; margin: 0; font-size: var(--text-sm); color: var(--cq-muted); }
 .cq-origin-bar { display: block; height: 6px; margin-top: 6px; border-radius: var(--radius-pill); background: var(--cq-track); overflow: hidden; }
 .cq-origin-bar i { display: block; height: 100%; border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--cq-gold-fill), #e8cc8a); }
 @media (min-width: 901px) {
@@ -160,9 +169,8 @@
   .cq-origins { padding: 24px; }
 }
 
-/* Attentions */
-.cq-follow h2 { margin-bottom: 14px; }
-.cq-attention { box-shadow: var(--cq-card-shadow); margin-bottom: 10px; border: 1px solid var(--cq-rule); border-radius: var(--radius-control); background: var(--cq-panel); }
+/* Bottles to collect */
+.cq-attention { box-shadow: var(--cq-card-shadow); border: 1px solid var(--cq-rule); border-radius: var(--radius-control); background: var(--cq-panel); }
 .cq-attention > summary { list-style: none; display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 16px; cursor: pointer; }
 .cq-attention > summary::-webkit-details-marker { display: none; }
 .cq-attention > summary b { min-width: 38px; text-align: center; font: normal 2rem/1 var(--font-display); color: var(--cq-gold); }
@@ -172,9 +180,6 @@
 .cq-attention > summary i { font-style: normal; font-size: 1.3rem; color: var(--cq-gold); }
 .cq-attention[open] > summary i { transform: rotate(90deg); }
 .cq-attention .cq-wines { padding: 0 10px 10px; }
-.cq-attention-closing { border-color: rgba(183, 121, 31, .65); background: linear-gradient(90deg, rgba(183, 121, 31, .22), var(--cq-panel)); }
-.cq-attention-overdue { border-color: rgba(201, 110, 90, .55); background: linear-gradient(90deg, rgba(140, 59, 42, .32), var(--cq-panel)); }
-.cq-attention-overdue > summary b { color: color-mix(in srgb, #c4604a 75%, var(--text)); }
 
 /* Recent arrivals */
 .cq-arrivals > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
@@ -239,8 +244,16 @@
   .cq-arrivals .collector-photo-rail { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); grid-auto-columns: unset; overflow-x: visible; }
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 901px) {
   .cq-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 901px) and (max-width: 1279px) {
+  .cq-numbers { gap: 14px; }
+  .cq-styles, .cq-origins { padding: 18px 16px; }
+  .cq-styles { gap: 14px; }
+  .cq-styles svg { flex: 0 1 92px; width: 92px; min-width: 64px; height: 92px; }
+  .cq-styles ul { min-width: max-content; }
+  .cq-styles li span { white-space: nowrap; }
 }
 
 /* Evolution panels with nothing to chart shrink to a single quiet line. */
