@@ -118,6 +118,7 @@ test("discovery glass reflects the proposed wine type", async ({ page }, testInf
       const {default: React} = await import('/node_modules/.vite/deps/react.js');
       const {default: ReactDOM} = await import('/node_modules/.vite/deps/react-dom_client.js');
       const {TasteOrigins} = await import('/src/components/TasteOrigins.tsx');
+      await import('/src/tokens.css');
       await import('/src/styles.css');
       const root = ReactDOM.createRoot(document.getElementById('root'));
       window.showWineType = type => root.render(React.createElement(TasteOrigins, {
@@ -130,10 +131,11 @@ test("discovery glass reflects the proposed wine type", async ({ page }, testInf
   await page.goto("/taste-glass-colors");
   const fill = page.locator(".taste-discovery-placeholder .key-position-wine-fill");
   await expect(fill).toBeAttached();
+  // The shared wine palette: --wine-* in src/tokens.css, light themes.
   for (const [type, rgb] of [
-    ["Red", [143, 32, 57]], ["White", [214, 180, 72]], ["Rose", [215, 131, 148]],
-    ["Sparkling", [185, 160, 93]], ["Sweet", [201, 130, 44]], ["", [120, 144, 134]],
-    ["Rosso", [143, 32, 57]], ["Bianco", [214, 180, 72]], ["Rosato", [215, 131, 148]],
+    ["Red", [143, 42, 64]], ["White", [212, 187, 99]], ["Rose", [207, 127, 143]],
+    ["Sparkling", [156, 159, 136]], ["Sweet", [194, 124, 44]], ["", [111, 125, 143]],
+    ["Rosso", [143, 42, 64]], ["Bianco", [212, 187, 99]], ["Rosato", [207, 127, 143]],
   ] as const) {
     await page.evaluate(type => (window as any).showWineType(type), type);
     await expect.poll(() => fill.evaluate((element, expected) => {
