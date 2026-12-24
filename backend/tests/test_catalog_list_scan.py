@@ -296,6 +296,54 @@ def test_wines_of_a_known_producer_are_never_mixed_up_or_duplicated(monkeypatch)
         assert entries["Château Lafite"].grapes_text == "Merlot"
 
 
+def test_a_vintage_in_the_name_or_a_shorter_producer_is_not_a_doubt(monkeypatch):
+    client = TestClient(app)
+    assert register(client).status_code == 201
+    with TestingSessionLocal() as db:
+        for name, producer in (
+            ("Sassi Grossi", "Gialdi Vini"),
+            ("Platinum 2018", "Gialdi Vini"),
+            ("Merlot", "Rossi"),
+            ("Merlot", "Cantina Rossi"),
+            ("Barolo", "Conterno"),
+        ):
+            db.add(WineCatalogEntry(name=name, producer=producer, type="Red", is_active=True))
+        db.commit()
+    run_inline(
+        monkeypatch,
+        DocumentText(text="carta", status="readable"),
+        [
+            [
+                listed("Sassi Grossi 2020", "Gialdi", grapes=["Merlot"]),
+                listed("Sassi Grossi", "Gialdi", vintage="2019"),
+                listed("Platinum", "Gialdi"),
+                listed("Merlot", "Rossi"),
+                listed("Merlot", "Azienda Rossi"),
+                listed("Barolo", "Giacomo Conterno"),
+            ]
+        ],
+    )
+    job = scan(client)
+    wines = {
+        (wine["name"], wine["producer"]): (wine["status"], wine["vintage"])
+        for wine in job["result"]["bottles"]
+    }
+    assert wines == {
+        ("Sassi Grossi", "Gialdi"): ("known", "2020"),
+        ("Platinum", "Gialdi"): ("known", ""),
+        ("Merlot", "Rossi"): ("known", ""),
+        ("Merlot", "Azienda Rossi"): ("known", ""),
+        ("Barolo", "Giacomo Conterno"): ("uncertain", ""),
+    }
+    client.post(f"/api/v1/catalog-photos/scans/{job['id']}/add", json={"bottles": [0, 1, 2, 3, 4]})
+    with TestingSessionLocal() as db:
+        entries = list(db.scalars(select(WineCatalogEntry)))
+        # Nothing doubled, and the entries keep the producer they had.
+        assert len(entries) == 5
+        [sassi] = [entry for entry in entries if entry.name == "Sassi Grossi"]
+        assert (sassi.producer, sassi.grapes_text) == ("Gialdi Vini", "Merlot")
+
+
 def test_doubtful_wines_are_confirmed_together(monkeypatch):
     client = TestClient(app)
     assert register(client).status_code == 201

@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentContext, get_current_context, require_write_context
 from app.core.config import settings
+from app.core.wine_names import split_vintage
 from app.core.wine_types import CANONICAL_WINE_TYPES, normalize_wine_type
 from app.db.session import get_db
 from app.models import (
@@ -240,6 +241,16 @@ def ensure_catalog_entry_for_wine_data(db: Session, data: dict, *, source: str =
     from app.services.catalog_sync import matching_catalog_entries
 
     matches = matching_catalog_entries(db, name, producer, approved_only=False)
+    undated = split_vintage(name, str(data.get("vintage") or "").strip())[0]
+    if not matches and undated != name:
+        # The catalog keeps no vintages; the spelling with the year stays as an alias.
+        name = undated
+        aliases |= {name, f"{producer} {name}".strip()}
+        matches = matching_catalog_entries(db, name, producer, approved_only=False)
+        if len(matches) == 1 and producer:
+            for alias in aliases:
+                if alias.casefold().startswith(producer.casefold()):
+                    add_catalog_alias_if_missing(db, matches[0], alias, source=source)
     if len(matches) > 1:
         return None
     existing = matches[0] if matches else None

@@ -24,6 +24,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.wine_names import split_vintage
 from app.core.wine_types import normalize_wine_type
 from app.db.session import SessionLocal
 from app.models import WineCatalogEntry
@@ -285,11 +286,12 @@ def section_bottles(
         if not bottle_top < center_y < bottle_bottom:
             bottle_top = bottle_bottom = 0.0
         whole = item.get("whole_bottle") is True and bottle_bottom > bottle_top
+        name, vintage = split_vintage(_text(item.get("name"), 180), _vintage(item.get("vintage")))
         bottles.append(
             CatalogPhotoBottle(
-                name=_text(item.get("name"), 180),
+                name=name,
                 producer=_text(item.get("producer"), 180),
-                vintage=_vintage(item.get("vintage")),
+                vintage=vintage,
                 wine_type=normalize_wine_type(_text(item.get("wine_type"), 40)),
                 region=_text(item.get("region"), 120),
                 appellation=_text(item.get("appellation"), 120),

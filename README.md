@@ -268,7 +268,8 @@ and new wines join and enrich the shared catalog. See
 App admins see how many wines the central catalog holds in *Impostazioni → Operatività →
 Catalogo vini*. **Schede doppie / Duplicate entries** lists the entries that look like
 one wine: the same name under a producer written in two ways ("Cadenazzi", "Azienda
-Cadenazzi") or an almost identical name. Entries of different types or without a
+Cadenazzi"), an almost identical name, or a vintage written in the name ("Sassi Grossi
+2020"; the year moves to the vintage of the wines that lack it). Entries of different types or without a
 producer are not proposed. The admin chooses which entry to keep. The merge deletes the
 other one and gives the kept name and producer to its wines, wishlists and tastings in
 every cellar, and it cannot be undone. Quantities, notes and history are untouched; a

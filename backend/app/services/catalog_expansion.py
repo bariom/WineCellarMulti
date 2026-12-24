@@ -23,6 +23,7 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.wine_names import split_vintage
 from app.core.wine_types import normalize_wine_type
 from app.db.session import SessionLocal
 from app.models import WineCatalogAlias, WineCatalogEntry
@@ -453,6 +454,7 @@ def research_producer(job: CatalogExpansionJob, producer: str) -> None:
     now = datetime.now(UTC)
     with SessionLocal() as db:
         for wine in wines:
+            wine["name"] = split_vintage(wine["name"])[0]
             if matching_catalog_entries(db, wine["name"], producer, approved_only=False):
                 existing += 1
                 continue

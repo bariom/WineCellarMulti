@@ -26,6 +26,7 @@ from PIL import Image, ImageFilter, ImageStat
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.wine_names import split_vintage
 from app.core.wine_types import normalize_wine_type
 from app.db.session import SessionLocal
 from app.models import WineCatalogEntry
@@ -444,7 +445,7 @@ def auto_payload(db: Session, bottle: CatalogPhotoBottle) -> CatalogPhotoSave:
 
     details = bottle.details or CatalogPhotoDetails()
     values = {
-        "name": details.name or bottle.name,
+        "name": split_vintage(details.name or bottle.name, bottle.vintage)[0],
         "producer": details.producer or bottle.producer,
         "appellation": details.appellation or bottle.appellation,
         "region": details.region or bottle.region,

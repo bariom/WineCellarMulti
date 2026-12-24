@@ -495,9 +495,9 @@ export default function AdminCatalogPhotoEnrichment({ locale, disabled = false }
                         <span className={`catalog-photo-status is-${statusKey}`}>
                           {bottle.saved ? (bottle.auto === "saved" ? (it ? "Salvato in automatico" : "Saved automatically") : (it ? "Salvato" : "Saved")) : complete ? (it ? "Completo" : "Complete") : pick(STATUS_LABELS[bottle.status])}
                         </span>
-                        <strong>{[wineTitle(bottle), bottle.vintage].filter(Boolean).join(" ")}</strong>
+                        <strong>{wineTitle(bottle)}</strong>
                         <span className="catalog-photo-meta">
-                          {[TYPE_LABELS[bottle.wine_type] ? pick(TYPE_LABELS[bottle.wine_type]) : bottle.wine_type, bottle.appellation, localizeRegion(bottle.region, locale), localizeCountry(bottle.country, locale), bottle.grapes_text].filter(Boolean).join(" · ")
+                          {[bottle.vintage && `${it ? "Annata" : "Vintage"} ${bottle.vintage}`, TYPE_LABELS[bottle.wine_type] ? pick(TYPE_LABELS[bottle.wine_type]) : bottle.wine_type, bottle.appellation, localizeRegion(bottle.region, locale), localizeCountry(bottle.country, locale), bottle.grapes_text].filter(Boolean).join(" · ")
                             || (it ? "Solo il nome è leggibile" : "Only the name is legible")}
                         </span>
                         {!bottle.saved && bottle.status === "known" && bottle.missing_fields.length ? (

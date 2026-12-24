@@ -365,6 +365,9 @@ for (const locale of ["it", "en"] as const) {
     await expect(section.locator(".catalog-photo-cost")).toHaveText(it ? "Costo AI dell'operazione: $0.031" : "AI cost of this operation: $0.031");
     await expect(section).toContainText(it ? "Parti del documento non lette: 1. L'elenco non è completo." : "Document parts not read: 1. The list is not complete.");
     await expect(items.nth(0)).toContainText("Merlot");
+    // The vintage is a fact of this bottle, not part of the wine name.
+    await expect(items.nth(0).locator("strong")).toHaveText("Castello di Cantone · Riserva 1");
+    await expect(items.nth(0)).toContainText(it ? "Annata 2022 · " : "Vintage 2022 · ");
     // Sure new wines are ticked, without the limit of the web research; doubtful and complete ones are not.
     const pick = (index: number) => items.nth(index).getByRole("checkbox", { name: it ? "Aggiungi" : "Add" });
     await expect(pick(11)).toBeChecked();

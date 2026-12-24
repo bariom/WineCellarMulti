@@ -139,6 +139,9 @@ pagina web e Vinaris ne estrae i vini. I prezzi e i formati non vengono estratti
 - Annate e formati dello stesso vino diventano una riga sola. Un bianco e un rosso con lo
   stesso nome restano due vini: il tipo si aggiunge al nome e vanno rivisti a mano. Una
   scheda del catalogo di un altro tipo è solo una possibile corrispondenza.
+- Il catalogo non tiene annate: un anno in fondo al nome ("Sassi Grossi 2020") passa nel
+  campo annata, tranne quando è il nome ("Cuvée 1955"). "Gialdi" e "Gialdi Vini" sono lo
+  stesso produttore, se il catalogo non ha entrambe le schede (`core/wine_names.py`).
 - `POST /api/v1/catalog-photos/scans/{id}/add` salva in blocco i vini scelti con i dati
   della carta (denominazione, regione, paese, tipo, vitigni), senza altra AI e senza
   limite di 10. Valgono le regole del salvataggio automatico, tranne la fonte web: i vini

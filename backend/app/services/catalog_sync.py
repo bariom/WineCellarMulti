@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.wine_names import split_vintage
 from app.models import Wine, WineCatalogAlias, WineCatalogEntry
 from app.schemas.catalog import CatalogRecoveryResult
 
@@ -83,6 +84,9 @@ def follow_merge(db: Session, wine: Any) -> None:
     """
     kept = merged_name(db, wine.name or "", wine.producer or "")
     if kept is not None:
+        if not split_vintage(kept[0])[1]:
+            # The year leaves the name: a wine that wrote it only there must not lose it.
+            wine.vintage = split_vintage(wine.name, wine.vintage or "")[1]
         wine.name, wine.producer = kept
 
 
@@ -90,6 +94,8 @@ def follow_merge_data(db: Session, data: dict[str, Any]) -> dict[str, Any]:
     """The same, in place, for a wine not built yet: an import must find the renamed position."""
     kept = merged_name(db, str(data.get("name") or ""), str(data.get("producer") or ""))
     if kept is not None:
+        if not split_vintage(kept[0])[1]:
+            data["vintage"] = split_vintage(str(data["name"]), str(data.get("vintage") or ""))[1]
         data["name"], data["producer"] = kept
     return data
 
@@ -133,6 +139,7 @@ def propose_wine_catalog_entry(
         {
             "name": wine.name,
             "producer": wine.producer,
+            "vintage": wine.vintage,
             "region": wine.region,
             "wine_zone": wine.wine_zone,
             "locality": wine.vineyard_locality,
@@ -159,6 +166,7 @@ def recover_global_catalog(db: Session) -> CatalogRecoveryResult:
         select(
             Wine.name,
             Wine.producer,
+            Wine.vintage,
             Wine.region,
             Wine.wine_zone,
             Wine.vineyard_locality.label("locality"),

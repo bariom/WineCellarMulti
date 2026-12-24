@@ -23,6 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.wine_names import producer_core, split_vintage
 from app.core.wine_types import CANONICAL_WINE_TYPES, normalize_wine_type
 from app.models import WineCatalogAlias, WineCatalogEntry
 from app.prompts.catalog_photo import catalog_list_prompt
@@ -151,11 +152,12 @@ def wines_from_answer(parsed: dict[str, Any]) -> list[CatalogPhotoBottle]:
                 grapes.setdefault(grape.casefold(), grape)
         wine_type = normalize_wine_type(_text(item.get("wine_type"), 40))
         confidence = str(item.get("confidence") or "")
+        name, vintage = split_vintage(_text(item.get("name"), 180), _vintage(item.get("vintage")))
         wines.append(
             CatalogPhotoBottle(
-                name=_text(item.get("name"), 180),
+                name=name,
                 producer=_text(item.get("producer"), 180),
-                vintage=_vintage(item.get("vintage")),
+                vintage=vintage,
                 wine_type=wine_type if wine_type in CANONICAL_WINE_TYPES else "",
                 region=_text(item.get("region"), 120),
                 appellation=_text(item.get("appellation"), 120),
@@ -252,8 +254,8 @@ class CatalogIndex:
 
     @staticmethod
     def _name(name: str, producer: str) -> str:
-        """The normalized wine name without the producer some entries repeat in it."""
-        full = normalize_identity_part(name)
+        """The normalized wine name without the producer or vintage some entries have in it."""
+        full = normalize_identity_part(split_vintage(name)[0])
         own = f" {full} ".replace(f" {normalize_identity_part(producer)} ", " ").strip()
         return own or full
 
@@ -263,12 +265,16 @@ class CatalogIndex:
         self.producers.setdefault(producer, {})[entry.id] = (entry, names)
 
     def match(self, wine: CatalogPhotoBottle) -> CatalogPhotoBottle:
-        """Known only for the same producer, name and type; anything close is for review."""
+        """Known only for the same producer, name and type; anything close is for review.
+
+        "Gialdi" and "Gialdi Vini" are the same producer, unless the catalog has both.
+        """
         from app.api.routes.catalog import catalog_response
 
         producer = normalize_identity_part(wine.producer)
         name = self._name(wine.name, wine.producer)
         same: list[WineCatalogEntry] = []
+        short: list[WineCatalogEntry] = []
         close: list[WineCatalogEntry] = []
         for other, entries in self.producers.items():
             if other and producer and not _same_producer(producer, other):
@@ -276,7 +282,14 @@ class CatalogIndex:
             for entry, names in entries.values():
                 if name in names:
                     clash = entry.type and wine.wine_type and entry.type != wine.wine_type
-                    (same if other == producer and producer and not clash else close).append(entry)
+                    if clash or not producer or not other:
+                        close.append(entry)
+                    elif other == producer:
+                        same.append(entry)
+                    elif producer_core(other) == producer_core(producer):
+                        short.append(entry)
+                    else:
+                        close.append(entry)
                 elif (
                     other
                     and producer
@@ -286,6 +299,8 @@ class CatalogIndex:
                     )
                 ):
                     close.append(entry)
+        close = [*short, *close]
+        same = same or short
         entry = same[0] if len(same) == 1 else None
         status: CatalogPhotoMatchStatus = "new"
         if entry is not None:
@@ -297,7 +312,7 @@ class CatalogIndex:
                 "status": status,
                 "entry": catalog_response(entry) if entry is not None else None,
                 "candidates": (
-                    [catalog_response(item) for item in [*same, *close][:3]]
+                    [catalog_response(item) for item in dict.fromkeys([*same, *close])][:3]
                     if entry is None
                     else []
                 ),

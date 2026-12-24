@@ -7,6 +7,7 @@ from sqlalchemy import event, func, select
 from test_catalog_sync import api as api  # noqa: F401
 from test_sensory_agent import setup as setup  # noqa: F401
 
+from app.core.wine_names import split_vintage
 from app.models import (
     ExternalWineTasting,
     Household,
@@ -27,6 +28,8 @@ from app.models import (
 )
 from app.services.catalog_duplicates import merge_entries
 from app.services.catalog_sync import (
+    follow_merge,
+    follow_merge_data,
     matching_catalog_entries,
     merged_name,
     propose_wine_catalog_entry,
@@ -97,6 +100,9 @@ def test_summary_counts_the_whole_catalog(api):
         (("Latour", "Château Latour"), ("Latour Martillac", "Château Latour Martillac"), False),
         (("Azienda Agricola Fratelli Cadenazzi", "Vino 1"), ("F.lli Cadenazzi", "Vino 1"), True),
         (("Fanagoria", "Саперави Reserve"), ("Fanagoria", "Мерло Reserve"), False),
+        (("Gialdi Vini", "Sassi Grossi"), ("Gialdi", "Sassi Grossi 2020"), True),
+        (("Gialdi", "Sassi Grossi 2019"), ("Gialdi", "Sassi Grossi 2020"), True),
+        (("Cantina Rossi", "Cuvée 1955"), ("Cantina Rossi", "Cuvée"), False),
         (("Фанагория", "Саперави"), ("Tenuta Фанагория", "Саперави"), True),
     ],
 )
@@ -356,6 +362,71 @@ def test_the_kept_entry_inherits_the_pairs_marked_as_two_wines(api):
         select(WineCatalogDistinctPair.first_id, WineCatalogDistinctPair.second_id)
     ).tuples()
     assert [set(pair) for pair in pairs] == [{keep.id, other.id}]
+
+
+@pytest.mark.parametrize(
+    ("name", "vintage", "expected"),
+    [
+        ("Sassi Grossi 2020", "", ("Sassi Grossi", "2020")),
+        ("Sassi Grossi (2020)", "2020", ("Sassi Grossi", "2020")),
+        ("Sassi Grossi, 2020", "", ("Sassi Grossi", "2020")),
+        ("Riserva 1955", "2020", ("Riserva 1955", "2020")),
+        ("Cuvée 1955", "", ("Cuvée 1955", "")),
+        ("Cuvée 1880", "", ("Cuvée 1880", "")),
+        ("Bin 2099", "", ("Bin 2099", "")),
+        ("Bin 28", "", ("Bin 28", "")),
+        ("2020", "", ("2020", "")),
+    ],
+)
+def test_only_a_plausible_vintage_leaves_the_name(name, vintage, expected):
+    assert split_vintage(name, vintage) == expected
+
+
+def test_the_vintage_in_a_name_is_kept_when_its_entry_is_merged(api):
+    client, db, context, _ = api
+    dated = add_entry(db, "Gialdi", "Sassi Grossi 2020")
+    add_wine(db, context.household, "Gialdi", "Sassi Grossi 2020", vintage="")
+    keep = add_entry(db, "Gialdi", "Sassi Grossi", active=False)
+    [pair] = client.get(DUPLICATES).json()["pairs"]
+    # The entry without the year is the one to keep, though the other has the wines.
+    assert (pair["entries"][0]["name"], pair["same_name"]) == ("Sassi Grossi", False)
+    other = add_wine(db, context.household, "Gialdi", "Sassi Grossi 2020", vintage="2019")
+    assert merge(client, keep, dated).json()["wines"] == 2
+    db.expire_all()
+    assert {(wine.name, wine.vintage) for wine in db.scalars(select(Wine))} == {
+        ("Sassi Grossi", "2020"),
+        ("Sassi Grossi", "2019"),
+    }
+    assert other.vintage == "2019"
+    # Written again the old way, by hand or by an import, the year is not lost either.
+    data = {"name": "Sassi Grossi 2020", "producer": "Gialdi", "vintage": ""}
+    wine = Wine(household_id=context.household.id, **data)
+    follow_merge(db, wine)
+    follow_merge_data(db, data)
+    assert (wine.name, wine.vintage) == (data["name"], data["vintage"]) == ("Sassi Grossi", "2020")
+
+
+def test_a_wine_saved_with_its_year_in_the_name_joins_the_undated_entry(api):
+    client, db, context, _ = api
+
+    def propose(name, vintage=""):
+        wine = Wine(
+            household_id=context.household.id, name=name, producer="Gialdi", vintage=vintage
+        )
+        db.add(wine)
+        db.flush()
+        return propose_wine_catalog_entry(db, wine)
+
+    entry = propose("Sassi Grossi 2020")
+    db.commit()
+    assert entry.name == "Sassi Grossi"
+    assert propose("Sassi Grossi 2021", "2021").id == entry.id
+    assert propose("Sassi Grossi").id == entry.id
+    db.commit()
+    # The cellar keeps its own wording and still finds the entry.
+    for name in ("Sassi Grossi 2020", "Sassi Grossi 2021"):
+        assert matching_catalog_entries(db, name, "Gialdi", approved_only=False) == [entry]
+    assert propose("Riserva 1955", "2020").name == "Riserva 1955"
 
 
 def test_a_failed_merge_changes_nothing(api, monkeypatch):

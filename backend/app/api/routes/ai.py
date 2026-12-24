@@ -6655,6 +6655,7 @@ def explain_quick_look_wine(
         {
             "name": wine.name,
             "producer": wine.producer,
+            "vintage": wine.vintage,
             "region": wine.region,
             "appellation": wine.appellation,
             "type": wine.type,

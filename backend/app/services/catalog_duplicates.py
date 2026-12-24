@@ -19,6 +19,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import CursorResult, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
+from app.core.wine_names import GENERIC_WORDS, producer_core, split_vintage
 from app.core.wine_types import normalize_wine_type
 from app.models import (
     ExternalWineTasting,
@@ -50,13 +51,6 @@ from app.services.wine_photo_library import normalize_photo_identity
 
 # More pairs than an admin reviews in one go; the response still says how many there are.
 MAX_PAIRS = 100
-# What a producer is, not who: "Azienda Cadenazzi" and "Cantina Cadenazzi" are one name.
-GENERIC_WORDS = set(
-    "azienda aziende agricola agricole agr az vitivinicola vitivinicole vinicola vini vino "
-    "cantina cantine tenuta tenute fattoria podere poderi societa soc srl sagl spa sa snc sas "
-    "winery estate weingut chateau domaine domaines bodega bodegas cave caves "
-    "fratelli flli lli figli di del della dei de du des la le les e et and the".split()
-)
 # Filled on the kept entry when it lacks them and the removed one knows them.
 MERGED_FIELDS = (
     "region",
@@ -110,23 +104,17 @@ def wine_key(name: str, producer: str) -> WineKey:
     return producer, _without(_text(name), producer)
 
 
-def _is_generic(word: str) -> bool:
-    return len(word) == 1 or word in GENERIC_WORDS
-
-
-def _core(producer: str) -> str:
-    return " ".join(word for word in producer.split() if not _is_generic(word)) or producer
-
-
 def _loose_name(name: str, producer: str) -> str:
     """For the search only: "Château Petrus" and "Petrus" by Petrus are the estate's wine."""
-    own = _without(wine_key(name, producer)[1], _core(_text(producer)))
+    own = _without(wine_key(name, producer)[1], producer_core(_text(producer)))
     words = own.split()
     # A lone letter or number is a name ("Vino X", "36"), an estate word is not.
-    return _core(_text(producer)) if all(word in GENERIC_WORDS for word in words) else own
+    return producer_core(_text(producer)) if all(word in GENERIC_WORDS for word in words) else own
 
 
 def _similar(name: str, others: set[str]) -> bool:
+    # "Sassi Grossi 2020" is a vintage of "Sassi Grossi": the catalog keeps one entry.
+    name, others = split_vintage(name)[0], {split_vintage(other)[0] for other in others}
     # "Bin 28" and "Bin 128" are two wines however alike they are written.
     numbers = re.findall(r"\d+", name)
     same_numbers = [other for other in others if re.findall(r"\d+", other) == numbers]
@@ -154,7 +142,7 @@ def find_duplicates(db: Session) -> CatalogDuplicates:
         names = {
             _loose_name(name, entry.producer) for name in (entry.name, *aliases.get(entry.id, []))
         }
-        producers.setdefault(_core(_text(entry.producer)), {})[entry.id] = (entry, names)
+        producers.setdefault(producer_core(_text(entry.producer)), {})[entry.id] = (entry, names)
     by_word: dict[str, set[str]] = {}
     for core in producers:
         for word in core.split():
@@ -200,9 +188,10 @@ def find_duplicates(db: Session) -> CatalogDuplicates:
             wines=wines[wine_key(entry.name, entry.producer)],
         )
 
-    def worth(entry: CatalogDuplicateEntry) -> tuple[bool, int, int]:
+    def worth(entry: CatalogDuplicateEntry) -> tuple[bool, bool, int, int]:
         filled = sum(bool(value) for value in entry.model_dump().values())
-        return entry.is_active, entry.wines, filled
+        undated = not split_vintage(entry.name)[1]
+        return undated, entry.is_active, entry.wines, filled
 
     pairs = [
         CatalogDuplicatePair(
@@ -268,6 +257,18 @@ def _rename(db: Session, model: Any, old: WineKey, name: str, producer: str) -> 
     for row in db.execute(select(model.name, model.producer).distinct()).all():
         if wine_key(row.name, row.producer) != old or tuple(row) == (name, producer):
             continue
+        year = split_vintage(row.name)[1]
+        if year and hasattr(model, "vintage") and not split_vintage(name)[1]:
+            # The year leaves the name: a row that wrote it only there must not lose it.
+            db.execute(
+                update(model)
+                .where(
+                    model.name == row.name,
+                    model.producer == row.producer,
+                    func.trim(model.vintage) == "",
+                )
+                .values(vintage=year)
+            )
         result = db.execute(
             update(model)
             .where(model.name == row.name, model.producer == row.producer)
