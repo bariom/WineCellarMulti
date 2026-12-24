@@ -305,9 +305,9 @@ export default function PairingView({
     <section className="pairing-card">
       <div className="card-heading pairing-page-heading">
         <div className="pairing-page-title">
-          <span className="pairing-page-icon"><FeatureIcon name="glass-sparkle" variant="ai" tone="accent" /></span>
+          <span className="pairing-page-icon"><AppIcon name="glass-sparkle" variant="ai" tone="accent" detailLevel="rich" /></span>
           <div>
-            <span>{t("pairing")}</span>
+            <span className="eyebrow">{t("pairing")}</span>
             <h2>{t("pairingSubmit")}</h2>
           </div>
         </div>

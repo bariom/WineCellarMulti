@@ -27,7 +27,7 @@ export default function EventWelcomeView({ locale, event, wines, onOpen, onKeep,
   const bottleCount = wines.reduce((total, wine) => total + (wine.quantity || 0), 0);
   const catalogue: Record<EventFeature, { icon: AppIconName; title: string; body: string; action: string }> = {
     restaurant_wine_list: {
-      icon: "tasting",
+      icon: "restaurant",
       title: it ? "Scegli dalla carta dei vini" : "Choose from the wine list",
       body: it ? "Fotografa la carta, di’ cosa mangi e quanto vuoi spendere: il sommelier legge le voci e ti indica le bottiglie giuste, con il perché." : "Photograph the list, say what you are eating and how much you want to spend: the sommelier reads it and points to the right bottles, with the reasons.",
       action: it ? "Fotografa la carta" : "Photograph the list",

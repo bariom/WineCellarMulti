@@ -1,6 +1,7 @@
 /* Keep the same desktop navigation position when leaving Home. */
 @media (min-width: 1100px) {
-  :root .authenticated-app-shell:not(.cellar-home-edition) .workspace:not(.settings-workspace) {
+  /* :where() keeps this reset below the column gaps and widths that follow. */
+  :root .authenticated-app-shell:not(.cellar-home-edition) .workspace:where(:not(.settings-workspace)) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;
     gap: 0;
@@ -17,7 +18,7 @@
 
   /* Keep the cellar detail column steady as a wine is opened or closed. */
   :root .authenticated-app-shell:not(.cellar-home-edition) .cellar-workspace {
-    grid-template-columns: minmax(0, 1fr) minmax(480px, clamp(480px, 42vw, 680px)) !important;
+    grid-template-columns: minmax(0, 1fr) minmax(462px, clamp(462px, 42vw, 680px)) !important;
   }
 
   :root .authenticated-app-shell:not(.cellar-home-edition) .workspace:not(.settings-workspace) > .view-tabs {
@@ -70,14 +71,6 @@
     font: 500 .85rem/1.4 var(--font-ui);
   }
 
-  :root .authenticated-app-shell:not(.cellar-home-edition) .view-tabs-navigation > button:not(.secondary) {
-    color: var(--text);
-    background: color-mix(in srgb, var(--primary) 10%, var(--surface));
-    font-weight: 650;
-    box-shadow: inset 0 -2px var(--accent);
-  }
-
-  :root .authenticated-app-shell:not(.cellar-home-edition) .view-tabs-navigation > button .app-icon { display: none; }
   :root .authenticated-app-shell:not(.cellar-home-edition) .view-tabs-navigation .help-context-trigger { width: auto; margin: 0 0 0 auto; }
 
   :root .authenticated-app-shell:not(.cellar-home-edition) .home-workspace > :not(.view-tabs) {
@@ -85,11 +78,12 @@
     grid-row: 2;
     min-width: 0;
     margin-right: 0;
+    margin-top: 14px;
   }
 
   :root .authenticated-app-shell:not(.cellar-home-edition) .home-workspace > .cellar-intelligence {
     max-width: none;
-    margin: 0;
+    margin: 14px 0 0;
   }
 
   :root .authenticated-app-shell:not(.cellar-home-edition) .content-workspace > .wine-list {
@@ -105,6 +99,8 @@
 
   :root .authenticated-app-shell:not(.cellar-home-edition).collection-workspace-shell .wine-side-panel {
     top: 88px;
+    padding-right: 0;
+    scrollbar-gutter: auto;
   }
 }
 
@@ -118,8 +114,8 @@
   padding: 8px 16px 8px 12px;
   border: 0;
   border-radius: var(--radius-pill);
-  background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 78%, var(--accent)));
-  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--primary) 70%, transparent);
+  background: var(--primary);
+  box-shadow: none;
   /* Each theme's text colour for its primary, readable on gold as on green. */
   color: var(--primary-contrast, #fffaf1);
   font: 700 .85rem/1 var(--font-ui);
@@ -150,11 +146,39 @@
 }
 :root .app-shell .view-tabs-navigation > button.help-context-trigger.is-active { color: var(--text); }
 
-/* Each item of the phone menu says what it holds. */
+/* Phone and tablet menu: one list with hairlines; each item says what it holds. */
+.mobile-navigation-sheet button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 10px 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-align: left;
+}
+.mobile-navigation-sheet button + button { border-top: 1px solid var(--border); }
+.mobile-navigation-sheet button .app-icon { margin: 0; color: var(--accent-text); font-size: 1.15rem; }
+.mobile-navigation-sheet .mobile-navigation-item strong { font-weight: 600; }
 .mobile-navigation-sheet .mobile-navigation-item { display: grid; gap: 1px; min-width: 0; }
 .mobile-navigation-sheet .mobile-navigation-item small { color: var(--text-muted); font-size: var(--text-xs); font-weight: 500; line-height: 1.3; }
 
-/* Main sections: gold icon, count badge, the open one as a dark green pill. */
+/* Account menu: gold icons, except the red "Esci". */
+.mobile-account-menu .app-icon { color: var(--accent-text); font-size: 1.15rem; }
+.mobile-account-menu .mobile-account-menu-logout .app-icon { color: currentColor; }
+
+/* Bottom bar: gold marks where you are, so the other icons stay in the text colour. */
+.mobile-bottom-navigation button .app-icon { margin: 0; color: currentColor; }
+/* While the menu is open, only "Menu" is marked. */
+.mobile-bottom-navigation:has(> button[aria-expanded="true"]) > button.active:not([aria-expanded]) { color: var(--text-muted); }
+.mobile-bottom-navigation:has(> button[aria-expanded="true"]) > button.active:not([aria-expanded])::before { display: none; }
+
+/* Main sections: gold icon, count badge, the open one in a quiet gold tint: "Aggiungi" is the only filled pill. */
 @media (min-width: 1100px) {
   :root .app-shell.authenticated-app-shell .view-tabs-navigation > button.view-tab {
     display: inline-flex;
@@ -175,7 +199,8 @@
     place-items: center;
     width: 1.15rem;
     height: 1.15rem;
-    color: #b8964c;
+    margin: 0;
+    color: var(--accent-text);
     font-size: 1.15rem;
   }
   :root .app-shell.authenticated-app-shell .view-tabs-navigation > button.view-tab:hover {
@@ -183,12 +208,11 @@
     color: var(--text);
   }
   :root .app-shell.authenticated-app-shell .view-tabs-navigation > button.view-tab:not(.secondary) {
-    background: linear-gradient(135deg, #183c31, #24493c) #183c31;
-    box-shadow: 0 8px 18px -12px color-mix(in srgb, #0f1c17 80%, transparent);
-    color: #f6efe2;
+    background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+    box-shadow: inset 0 0 0 1px var(--hairline-gold);
+    color: var(--text);
     font-weight: 650;
   }
-  :root .app-shell.authenticated-app-shell .view-tabs-navigation > button.view-tab:not(.secondary) .app-icon { color: #e6c27a; }
   :root .app-shell.authenticated-app-shell .view-tabs-navigation > button.view-tab .view-tab-count {
     min-width: 20px;
     padding: 3px 7px;
@@ -201,8 +225,8 @@
     text-align: center;
   }
   :root .app-shell.authenticated-app-shell .view-tabs-navigation > button.view-tab:not(.secondary) .view-tab-count {
-    background: color-mix(in srgb, #e6c27a 22%, transparent);
-    color: #f3dfb1;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: var(--text);
   }
 }
 

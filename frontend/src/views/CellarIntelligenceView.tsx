@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { XCircle } from "@phosphor-icons/react/dist/csr/XCircle";
 
+import { AppIcon } from "../components/AppIcon";
 import { AiGenerationOverlay } from "../components/AppUi";
 import { translate } from "../i18n";
 import type { CellarIntelligencePlan, CellarIntelligencePreferences, CellarIntelligenceSnapshot, CellarIntelligenceWine, Locale, Wine, WineStrategyPurpose } from "../types";
@@ -505,7 +506,7 @@ export default function CellarIntelligenceView({
       </section> : null}
 
       <details className="intelligence-preferences">
-        <summary><div><span className="intelligence-kicker">{it ? "OBIETTIVI PERSONALI" : "PERSONAL GOALS"}</span><h2>{it ? "Imposta la strategia della cantina" : "Set your cellar strategy"}</h2></div><span>{it ? "Consumo, capitale e orizzonte" : "Drinking, capital and horizon"}</span></summary>
+        <summary><div><span className="intelligence-kicker">{it ? "OBIETTIVI PERSONALI" : "PERSONAL GOALS"}</span><h2>{it ? "Imposta la strategia della cantina" : "Set your cellar strategy"}</h2></div><span>{it ? "Consumo, capitale e orizzonte" : "Drinking, capital and horizon"}</span><AppIcon name="chevron-right" /></summary>
         <div className="intelligence-preferences-body">
           <label><span>{it ? "Bottiglie da bere all’anno" : "Bottles to drink per year"}</span><input type="number" min="0" max="10000" value={preferences.annual_drink_target} onChange={(event) => setPreferences((current) => ({ ...current, annual_drink_target: Math.max(0, Number(event.target.value) || 0) }))} /></label>
           <label><span>{it ? "Capitale da proteggere" : "Capital to protect"}</span><span className="intelligence-input-suffix"><input type="number" min="0" max="100" value={preferences.protected_capital_pct} onChange={(event) => setPreferences((current) => ({ ...current, protected_capital_pct: Math.min(100, Math.max(0, Number(event.target.value) || 0)) }))} /><b>%</b></span></label>
@@ -522,7 +523,7 @@ export default function CellarIntelligenceView({
           <div><span className="intelligence-kicker">VINARIS AI</span><h2>{it ? "Piano d’azione" : "Action plan"}</h2></div>
           <span className="plan-action-count">{plan.recommendations.length} {it ? "azioni proposte" : "suggested actions"}</span>
         </header>
-        {plan.stale ? <div className="intelligence-plan-stale"><div><strong>{it ? "Il piano riflette dati precedenti" : "This plan reflects previous data"}</strong><span>{plan.stale_reasons.includes("cellar_data_changed") ? (it ? "Hai applicato o modificato dati della cantina. Puoi continuare con le azioni visibili oppure ricalcolare ora le priorità." : "You applied advice or changed cellar data. You can continue with visible actions or recalculate priorities now.") : (it ? "È trascorso l’intervallo di revisione scelto: ricalcola le priorità quando vuoi una nuova lettura della cantina." : "Your selected review interval has elapsed: recalculate priorities when you want a fresh cellar assessment.")}</span></div><button type="button" disabled={disabled || generating} onClick={() => void generatePlan()}>{it ? "Ricalcola priorità" : "Recalculate priorities"}</button></div> : null}
+        {plan.stale ? <div className="intelligence-plan-stale"><div><strong>{it ? "Il piano riflette dati precedenti" : "This plan reflects previous data"}</strong><span>{plan.stale_reasons.includes("cellar_data_changed") ? (it ? "Hai applicato o modificato dati della cantina. Puoi continuare con le azioni visibili oppure ricalcolare ora le priorità." : "You applied advice or changed cellar data. You can continue with visible actions or recalculate priorities now.") : (it ? "È trascorso l’intervallo di revisione scelto: ricalcola le priorità quando vuoi una nuova lettura della cantina." : "Your selected review interval has elapsed: recalculate priorities when you want a fresh cellar assessment.")}</span></div><button type="button" className="secondary" disabled={disabled || generating} onClick={() => void generatePlan()}>{it ? "Ricalcola priorità" : "Recalculate priorities"}</button></div> : null}
         <section className="plan-first-action">
           <span className="plan-step-number">1</span>
           <div><small>{it ? "DA FARE ADESSO" : "DO THIS NOW"}</small><strong>{displayPlanText(plan.immediate_action)}</strong></div>
@@ -590,7 +591,7 @@ export default function CellarIntelligenceView({
       <details className="intelligence-selection">
         <summary>
           <div><span className="intelligence-kicker">{it ? "AZIONI DI GRUPPO" : "GROUP ACTIONS"}</span><h2>{it ? "Seleziona e gestisci più vini" : "Select and manage multiple wines"}</h2><p>{it ? "Filtra per produttore, regione, tipologia o obiettivo; poi analizza, assegna le bottiglie libere o sposta un obiettivo esistente." : "Filter by producer, region, type or purpose; then analyse, assign unallocated bottles, or move an existing purpose."}</p></div>
-          <span className="intelligence-selection-summary"><strong>{selectedWineIds.size} {it ? "selezionati" : "selected"}</strong><span aria-hidden="true">⌄</span></span>
+          <span className="intelligence-selection-summary"><strong>{selectedWineIds.size} {it ? "selezionati" : "selected"}</strong><AppIcon name="chevron-right" /></span>
         </summary>
         <div className="intelligence-selection-body">
           <div className="intelligence-selection-controls">
@@ -647,7 +648,7 @@ export default function CellarIntelligenceView({
                 </span>
               </span>
             </button>
-            <button type="button" onClick={() => beginEdit(wine)}>{it ? "Definisci" : "Define"}</button>
+            <button type="button" className="secondary" onClick={() => beginEdit(wine)}>{it ? "Definisci" : "Define"}</button>
           </div>) : <p className="intelligence-empty">{it ? "Tutte le bottiglie hanno un obiettivo." : "Every bottle has a purpose."}</p>}
         </article>
       </div>

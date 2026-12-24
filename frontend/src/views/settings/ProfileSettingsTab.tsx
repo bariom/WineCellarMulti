@@ -255,7 +255,7 @@ export default function ProfileSettingsTab({
         </div>
         {session?.is_ambassador ? <AmbassadorCard until={session.ambassador_until || ""} credit={billingStatus?.ambassador_ai_credit_balance_usd || 0} locale={locale} /> : null}
         {billingStatus?.has_active_entitlement && !session?.is_ambassador ? (
-          <p className="empty-state">{billingStatus.valid_until ? `${t("membershipValidity")}: ${it ? "fino al" : "until"} ${formatDisplayDate(billingStatus.valid_until)}` : (it ? "Abbonamento attivo" : "Subscription active")}</p>
+          <p className="settings-status-active">{billingStatus.valid_until ? `${t("membershipValidity")}: ${it ? "fino al" : "until"} ${formatDisplayDate(billingStatus.valid_until)}` : (it ? "Abbonamento attivo" : "Subscription active")}</p>
         ) : billingStatus?.has_active_entitlement ? null : freeTierAtLabelLimit ? (
           <aside className="free-tier-limit-notice" role="status">
             <strong>{locale === "it" ? "Hai raggiunto il limite del piano gratuito" : "You reached the free-plan limit"}</strong>

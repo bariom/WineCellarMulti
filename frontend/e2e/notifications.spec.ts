@@ -181,7 +181,6 @@ test("separates archivable notifications from operational reminders", async ({ p
 
   const reminderSection = page.getByRole("region", { name: "Promemoria operativi" });
   await expect(reminderSection.getByText(/Derivano dallo stato della cantina/)).toBeVisible();
-  await expect(reminderSection.getByText("Non è una notifica da archiviare").first()).toBeVisible();
   await expect(reminderSection.getByRole("button", { name: "Rimanda di 14 giorni" }).first()).toBeVisible();
   await expect(reminderSection.getByRole("button", { name: "Archivia" })).toHaveCount(0);
 

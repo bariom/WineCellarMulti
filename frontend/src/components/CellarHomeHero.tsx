@@ -47,7 +47,6 @@ export function CellarHomeHero({ wines, locale, stats }: { wines: Wine[]; locale
   const it = locale === "it";
   const bottles = wines.reduce((sum, wine) => sum + wine.quantity, 0);
   return <section className="cellar-home-hero" aria-label={it ? "La mia cantina" : "My cellar"}>
-    <p className="cellar-home-kicker">{it ? "Una collezione, una passione." : "A collection. A passion."}</p>
     <h2>{it ? "La mia cantina" : "My cellar"}</h2>
     {stats?.length ? <dl className="cellar-home-hero-stats">
       {stats.map((stat) => <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>)}

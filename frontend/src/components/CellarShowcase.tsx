@@ -3,6 +3,7 @@ import { ScrollControls, useHorizontalScroll } from "./HorizontalScroll";
 import type { Locale, Wine } from "../types";
 import { formatMoney, wineTone } from "./panelSupport";
 import { KeyPositionBottleVisual } from "./KeyPositionCardParts";
+import { ProducerVintage } from "./ProducerVintage";
 import "./CellarShowcase.css";
 
 const SHOWCASE_SIZE = 5;
@@ -106,7 +107,7 @@ function CellarShowcaseRail({ showcase, locale, onOpenWine }: { showcase: Wine[]
             </span>
             <span className="cellar-showcase-copy">
               <strong>{wine.name}</strong>
-              <small>{[wine.producer, wine.vintage].filter(Boolean).join(" · ")}</small>
+              <small><ProducerVintage wine={wine} /></small>
               {value ? <em>{formatMoney(String(value), wine.currency, locale)}</em> : null}
             </span>
           </button>

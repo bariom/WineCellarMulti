@@ -1,5 +1,6 @@
 import type { EventFeature, Locale } from "../types";
 import { AppIcon, type AppIconName } from "../components/AppIcon";
+import { CellarHomeBackdrop } from "../components/CellarHomeBackdrop";
 import "./SommelierHubView.css";
 
 export type SommelierDestination = "assistant" | "pairing-home" | "pairing-restaurant" | "shelf" | "buying" | "strategy";
@@ -45,7 +46,7 @@ export default function SommelierHubView({ locale, showAssistant, assistantLocke
       body: it ? "Dimmi il piatto: scelgo le bottiglie giuste dalla tua cantina. O parti da un vino e trova il piatto." : "Tell me the dish and I pick the right bottles from your cellar. Or start from a wine and find the dish.",
     },
     {
-      id: "pairing-restaurant", icon: "tasting",
+      id: "pairing-restaurant", icon: "restaurant",
       title: it ? "Al ristorante" : "At the restaurant",
       body: it ? "Fotografa la carta dei vini e scopri cosa ordinare per il tuo gusto e il tuo budget." : "Photograph the wine list and find what to order for your taste and budget.",
     },
@@ -74,6 +75,7 @@ export default function SommelierHubView({ locale, showAssistant, assistantLocke
 
   return <section className="sommelier-hub" aria-labelledby="sommelier-hub-title">
     <header className="sommelier-hub-header">
+      <CellarHomeBackdrop />
       <p>{eventFeatures ? (it ? `Il sommelier di stasera${eventName ? ` · ${eventName}` : ""}` : `Tonight's sommelier${eventName ? ` · ${eventName}` : ""}`) : (it ? "Il tuo sommelier personale" : "Your personal sommelier")}</p>
       <h1 id="sommelier-hub-title">Sommelier AI</h1>
       <span>{eventFeatures

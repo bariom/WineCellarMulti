@@ -178,23 +178,24 @@ export function ownedBottleCount(wine: Wine, session: Session | null) {
 export function wineQuantityLabel(
   wine: Wine,
   session: Session | null,
-  bottlesLabel: string,
   locale: Locale,
   restaurantMode = false,
 ) {
   if (restaurantMode && wine.open_bottle_ml > 0) {
     const sealedBottles = Math.max(Number(wine.quantity || 0) - 1, 0);
     const availableGlasses = Math.floor(Number(wine.open_bottle_ml || 0) / Math.max(Number(wine.pour_size_ml || 100), 1));
-    const glassesLabel = locale === "it" ? "calici" : "glasses";
+    const glassesLabel = locale === "it" ? (availableGlasses === 1 ? "calice" : "calici") : availableGlasses === 1 ? "glass" : "glasses";
     if (availableGlasses > 0) {
-      return `${formatBottleCount(sealedBottles, locale)} ${bottlesLabel} + ${formatBottleCount(availableGlasses, locale)} ${glassesLabel}`;
+      return `${bottleCountLabel(sealedBottles, locale)} + ${formatBottleCount(availableGlasses, locale)} ${glassesLabel}`;
     }
-    return `${formatBottleCount(sealedBottles, locale)} ${bottlesLabel} + ${locale === "it" ? "bottiglia aperta" : "open bottle"}`;
+    return `${bottleCountLabel(sealedBottles, locale)} + ${locale === "it" ? "bottiglia aperta" : "open bottle"}`;
   }
   const owned = ownedBottleCount(wine, session);
   const isShared = wine.owners.length > 0 || currentUserSharePct(wine, session) < 100;
-  if (isShared) return `${formatBottleCount(owned, locale)} ${bottlesLabel} di ${formatBottleCount(wine.quantity, locale)} condivise`;
-  return `${formatBottleCount(wine.quantity, locale)} ${bottlesLabel}`;
+  if (isShared) return locale === "it"
+    ? `${bottleCountLabel(owned, locale)} di ${formatBottleCount(wine.quantity, locale)} ${wine.quantity === 1 ? "condivisa" : "condivise"}`
+    : `${bottleCountLabel(owned, locale)} of ${formatBottleCount(wine.quantity, locale)} shared`;
+  return bottleCountLabel(wine.quantity, locale);
 }
 
 export function ownershipStats(items: Wine[], session: Session | null) {
@@ -268,6 +269,16 @@ export function formatBottleCount(value: number, locale: Locale) {
     useGrouping: true,
     maximumFractionDigits: 0,
   }).format(Math.round(value));
+}
+
+/** "1 bottiglia", "6 bottiglie": the number with its word in the right form. */
+export function bottleCountLabel(count: number, locale: Locale) {
+  const one = Math.round(count) === 1;
+  return `${formatBottleCount(count, locale)} ${locale === "it" ? (one ? "bottiglia" : "bottiglie") : one ? "bottle" : "bottles"}`;
+}
+
+export function wineCountLabel(count: number, locale: Locale) {
+  return `${formatBottleCount(count, locale)} ${locale === "it" ? (count === 1 ? "vino" : "vini") : count === 1 ? "wine" : "wines"}`;
 }
 
 export function formatPercentage(value: number, locale: Locale, maximumFractionDigits = 0) {

@@ -90,12 +90,7 @@ test.describe("Wine Detail compact/mobile", () => {
       });
       await page.goto("/");
 
-      if (viewport.width >= 1000) {
-        await page.getByRole("button", { name: /^Cantina \(/ }).click();
-        await page.getByRole("button", { name: "Aggiungi vino", exact: true }).click();
-      } else {
-        await page.getByRole("button", { name: "Aggiungi", exact: true }).click();
-      }
+      await page.getByRole("button", { name: "Aggiungi", exact: true }).click();
       await page.getByRole("dialog", { name: "Cosa vuoi aggiungere?" }).getByRole("button", { name: /^Inserimento dettagliato/ }).click();
       const editor = page.locator(".wine-editor-form");
       await editor.getByRole("button", { name: "Aggiungi vino da foto", exact: true }).click();

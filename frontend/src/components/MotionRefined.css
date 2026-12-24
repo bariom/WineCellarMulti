@@ -70,8 +70,8 @@ summary:focus-visible,
   left: 3px;
   width: calc(50% - 4.5px);
   border-radius: var(--radius-pill);
-  background: var(--primary);
-  box-shadow: 0 4px 10px color-mix(in srgb, var(--primary) 22%, transparent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--hairline-gold);
   transition: transform var(--dur-slow) var(--ease-spring);
 }
 
@@ -80,6 +80,7 @@ summary:focus-visible,
 }
 
 .wine-grouping-switch button.active {
+  color: var(--text);
   background: transparent;
   box-shadow: none;
 }

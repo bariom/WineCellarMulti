@@ -20,7 +20,7 @@ for (const [index, scene] of scenes.entries()) {
     await expect(image).toHaveAttribute("src", src);
     await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(1000);
     const pictureBox = (await image.boundingBox())!;
-    const headingBox = (await page.getByRole("heading", { name: "Nessun elemento selezionato" }).boundingBox())!;
+    const headingBox = (await page.getByRole("heading", { name: "Scegli una bottiglia" }).boundingBox())!;
     expect(pictureBox.y + pictureBox.height).toBeLessThanOrEqual(headingBox.y);
     for (const [width, height] of [[1440, 800], [1440, 1000], [1920, 900]]) {
       await page.setViewportSize({ width, height });
@@ -82,5 +82,5 @@ test("cellar illustration falls back safely when images and storage are unavaila
   await page.reload();
   await page.getByRole("button", { name: /^Cantina/ }).first().click();
   await expect(image).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Nessun elemento selezionato" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Scegli una bottiglia" })).toBeVisible();
 });

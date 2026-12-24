@@ -40,7 +40,7 @@
 
 /* Match the assistant workspace to the pairing workspace: one enclosing card
    with the form on the left and the AI visual in a contained side panel. */
-.cellar-assistant-view{width:min(1240px,100%)}
+.cellar-assistant-view{width:100%}
 .cellar-assistant-card{display:grid;gap:16px;padding:18px;border:1px solid var(--ai-panel-border);border-radius:var(--radius-xl);background:var(--ai-panel-bg);box-shadow:var(--ai-panel-shadow)}
 .cellar-assistant-layout{grid-template-columns:minmax(0,1.25fr) minmax(280px,360px);gap:18px;align-items:start}
 .cellar-assistant-main{gap:16px}
@@ -55,9 +55,9 @@
 .cellar-assistant-sidekick-illustration .cellar-assistant-hero-illustration{display:block;width:100%;height:auto;max-height:none;object-fit:contain}
 
 @media(min-width:1024px){
-  .cellar-assistant-view{padding:1rem}
+  .cellar-assistant-view{padding:0}
   .cellar-assistant-card{gap:10px;padding:14px}
-  .cellar-assistant-layout{grid-template-columns:minmax(0,1.35fr) minmax(250px,300px);gap:14px}
+  .cellar-assistant-layout{grid-template-columns:minmax(0,1fr) minmax(260px,360px);gap:14px}
   .cellar-assistant-main{gap:10px}
   .cellar-assistant-hero{padding-bottom:10px}
   .cellar-assistant-composer{gap:8px}

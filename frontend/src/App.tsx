@@ -28,7 +28,7 @@ import type { WineSaleDraft } from "./types";
 import { canonicalWineTypes, normalizeWineType } from "./domain/wineTypes";
 import { initializeTabletLayout, isTabletDevice, saveTabletLayout } from "./domain/tabletLayout";
 import { localizedNotification } from "./domain/notifications";
-import { uniqueSorted, numberLocale, wineGroupValue, isWishlistReadyToBuy, wineUnitValue, hasVintageForDrinkWindow, isFutureDeliveryWine, isMissedDeliveryWine, isToCollectWine, sumWineValue, sumWineBottles, currentUserSharePct, ownedBottleCount, wineQuantityLabel, ownershipStats, cellarValueSplit, topWineValueGroups, topWineBottleGroups, topWineCountGroups, topProducerGroups, formatBottleCount, formatPercentage, maturityBuckets, isWineAtMaturityPeak, isWineInExplicitIdealWindow, daysUntil, needsValueRefresh, wineSearchText, matchesWineCollectionFilters, compareWines, wishlistSearchText, isWineReadyToPrioritize, isWinePhysicallyInCellar, isWineWindowToMonitor, isWineIdealSoon, wineIdealWindowStart, winePriorityDrinkEnd } from "./domain/cellar";
+import { uniqueSorted, numberLocale, wineGroupValue, isWishlistReadyToBuy, wineUnitValue, hasVintageForDrinkWindow, isFutureDeliveryWine, isMissedDeliveryWine, isToCollectWine, sumWineValue, sumWineBottles, currentUserSharePct, ownedBottleCount, bottleCountLabel, wineCountLabel, wineQuantityLabel, ownershipStats, cellarValueSplit, topWineValueGroups, topWineBottleGroups, topWineCountGroups, topProducerGroups, formatBottleCount, formatPercentage, maturityBuckets, isWineAtMaturityPeak, isWineInExplicitIdealWindow, daysUntil, needsValueRefresh, wineSearchText, matchesWineCollectionFilters, compareWines, wishlistSearchText, isWineReadyToPrioritize, isWinePhysicallyInCellar, isWineWindowToMonitor, isWineIdealSoon, wineIdealWindowStart, winePriorityDrinkEnd } from "./domain/cellar";
 import { api, extractApiErrorText, formatUserErrorMessage, isConnectivityError } from "./services/api";
 import { runWineShelfScan } from "./services/wineShelfScan";
 import type { BatchAiItem, BatchAiRun } from "./components/BatchAiReport";
@@ -49,6 +49,7 @@ import type { WishlistLiveTasteScan } from "./components/WishlistLiveTasteScanne
 import { quickLookIdentity } from "./domain/quickLook";
 import { useChartReveal } from "./components/chartMotion";
 import { PortfolioValueSparkline, dashboardStatSvgIcon } from "./components/dashboardGraphics";
+import { ProducerVintage } from "./components/ProducerVintage";
 import { CollectorReadyWines } from "./components/CollectorReadyWines";
 import { CollectorCardGroup } from "./components/CollectorCardGroup";
 import { CollectorAtlas } from "./components/CollectorAtlas";
@@ -86,6 +87,7 @@ import "./components/MotionRefined.css";
 import "./components/TypographyRefined.css";
 import "./components/SurfacesRefined.css";
 import "./views/DiaryRefined.css";
+import "./components/SectionsRefined.css";
 import { installPointerLight } from "./components/pointerLight";
 import { CollectorMaturity } from "./components/CollectorMaturity";
 import { highFetchPriority } from "./utils/fetchPriority";
@@ -6485,6 +6487,16 @@ export function App() {
     return () => { active = false; };
   }, [sensoryDataNeeded, session?.authenticated, session?.active_household_id, offlineMode, wines.length]);
   const filteredWineBottleCount = filteredWines.reduce((sum, wine) => sum + Math.max(Number(wine.quantity || 0), 0), 0);
+  // "18 vini · 71 bottiglie" in the cellar, "5 di 18 vini" while filters hide some.
+  const collectionCountLabel = () => {
+    const tastings = activeView === "history" && historySection === "tastings";
+    const total = tastings ? tastingArchiveTotalCount : isWineCollectionView ? activeWineCollection.length : wishlist.length;
+    if (activeView === "cellar" && (maturityFilter || visibleCount === total)) return `${wineCountLabel(visibleCount, locale)} · ${bottleCountLabel(filteredWineBottleCount, locale)}`;
+    const label = tastings
+      ? `${formatBottleCount(total, locale)} ${locale === "it" ? (total === 1 ? "degustazione" : "degustazioni") : total === 1 ? "tasting" : "tastings"}`
+      : wineCountLabel(total, locale);
+    return visibleCount === total ? label : `${formatBottleCount(visibleCount, locale)} ${locale === "it" ? "di" : "of"} ${label}`;
+  };
 
   useEffect(() => {
     window.sessionStorage.setItem("vinaris-wine-grouping", wineGroupingMode);
@@ -6507,6 +6519,12 @@ export function App() {
     rail.addEventListener("wheel", handleWheel, { passive: false });
     return () => rail.removeEventListener("wheel", handleWheel);
   }, [activeView, wineGroupingMode]);
+
+  // The chosen group spells out its count, so bring the wider pill back into view.
+  useEffect(() => {
+    const active = wineCategoryRailRef.current?.querySelector<HTMLElement>("button.active");
+    if (active) wineCategoryRailRef.current?.scrollTo({ left: active.offsetLeft - 32 });
+  }, [wineGroupSelection]);
 
   useEffect(() => {
     if (wineGroupSelection === "all" || groupedFilteredWines.some((group) => group.key === wineGroupSelection)) return;
@@ -7139,12 +7157,7 @@ export function App() {
   const cellarHeroBottleCount = ownedCellarWines.reduce((sum, wine) => sum + Math.max(Number(wine.quantity || 0), 0), 0);
   // Hero figures complement each view's own KPI cards instead of repeating them;
   // the collector and insight views keep the plain bottle/wine line.
-  const homeHeroStats: CellarHomeHeroStat[] | undefined = dashboardFocus === "balanced" ? [
-      { value: formatBottleCount(cellarWines.length, locale), label: locale === "it" ? "vini" : "wines" },
-      { value: `${balancedCoreStyleCoverage}/4`, label: locale === "it" ? "stili coperti" : "styles covered" },
-      { value: formatPercentage(balancedLeadingTonePct, locale), label: (balancedLeadingTone?.label || (locale === "it" ? "stile prevalente" : "leading style")).toLowerCase() },
-    ]
-    : dashboardFocus === "daily" ? [
+  const homeHeroStats: CellarHomeHeroStat[] | undefined = dashboardFocus === "balanced" || dashboardFocus === "daily" ? [
       { value: formatBottleCount(cellarWines.length, locale), label: locale === "it" ? "vini" : "wines" },
       { value: formatBottleCount(monitoringWines.length, locale), label: locale === "it" ? "da monitorare" : "to review" },
     ]
@@ -8782,7 +8795,7 @@ export function App() {
                           </span>
                           <span className="top-value-showcase-copy">
                             <strong>{wine.name}</strong>
-                            <small>{[wine.producer, wine.vintage].filter(Boolean).join(" · ") || displayValue(wine.type, locale, "type")}</small>
+                            <small>{wine.producer || wine.vintage ? <ProducerVintage wine={wine} /> : displayValue(wine.type, locale, "type")}</small>
                             <em>{[localizeRegion(wine.region, locale), wine.appellation].filter(Boolean).join(" · ")}</em>
                           </span>
                           <span className="top-value-showcase-value">
@@ -8806,7 +8819,6 @@ export function App() {
                         <span>{t("balancedOverviewEyebrow")}</span>
                         <h2>{t("balancedOverviewTitle")}</h2>
                       </div>
-                      <strong>{formatBottleCount(balancedAvailableBottleCount, locale)}</strong>
                     </div>
                     {stockedToneRows.length ? (
                       <div
@@ -9931,7 +9943,7 @@ export function App() {
                             onClick={() => selectNotificationTab(category)}
                           >
                             <span>{label}</span>
-                            <b>{category === "all" ? allNotificationTabCount : notificationCategoryCounts[category]}</b>
+                            {(category === "all" ? allNotificationTabCount : notificationCategoryCounts[category]) ? <b>{category === "all" ? allNotificationTabCount : notificationCategoryCounts[category]}</b> : null}
                           </button>
                         );
                       })}
@@ -10052,10 +10064,6 @@ export function App() {
                         </div>
                     {activeOperationalItems.map((item) => (
                       <div className="notification-item operational-action-item" key={`operational:${item.id}`}>
-                        <div className="operational-action-meta">
-                          <span>{locale === "it" ? "Promemoria" : "Reminder"}</span>
-                          <small>{locale === "it" ? "Non è una notifica da archiviare" : "Not an archivable notification"}</small>
-                        </div>
                         <button type="button" className="operational-action-open" onClick={item.onOpen}>
                           <strong className="notification-title">
                             <i className="notification-icon" aria-hidden="true">{notificationSvgIcon(item.kind)}</i>
@@ -10127,11 +10135,11 @@ export function App() {
                   {t("settings")}
                 </button> : null}
                 {!eventGuest ? <button type="button" role="menuitem" onClick={() => { setMobileAccountMenuOpen(false); openHelp(); }}>
-                  <AppIcon name="grapes" variant="premium" detailLevel="compact" />
+                  <AppIcon name="help" variant="action" detailLevel="compact" />
                   {t("help")}
                 </button> : null}
                 {!offlineMode ? <button type="button" role="menuitem" className={newsUnread ? "has-news" : undefined} onClick={() => { setMobileAccountMenuOpen(false); openNews(true, true); }}>
-                  <AppIcon name="glass-sparkle" variant="premium" detailLevel="compact" />
+                  <AppIcon name="newspaper" variant="action" detailLevel="compact" />
                   {locale === "it" ? "Novità" : "What’s new"}
                 </button> : null}
                 <button type="button" role="menuitem" className="mobile-account-menu-logout" onClick={() => { setMobileAccountMenuOpen(false); void logout().catch((nextError) => setError(nextError instanceof Error ? nextError.message : "Unable to logout")); }}>
@@ -10339,7 +10347,7 @@ export function App() {
               Sommelier AI
             </button>
             <button type="button" className={`view-tab${activeView === "pulse" ? "" : " secondary"}`} onClick={() => { leaveHelpFor("pulse"); setWineFormOpen(false); setWishlistFormOpen(false); clearFilters("pulse"); }}>
-              <AppIcon name="pulse" variant="premium" detailLevel="rich" />
+              <AppIcon name="pulse" variant="navigation" detailLevel="rich" />
               Wine Pulse{newBadge(newSince.news, "news")}
             </button>
             {canWriteWine ? <button type="button" className="secondary view-tabs-add" aria-haspopup="dialog" onClick={startAddWineFromAnywhere}>
@@ -10395,7 +10403,7 @@ export function App() {
                   ...(!isRestaurant && !offlineMode ? [{ key: "moments", icon: "camera" as const, label: locale === "it" ? "Momenti" : "Moments", description: locale === "it" ? "I ricordi delle tue bevute, in polaroid" : "Memories of your tastings, as polaroids", open: () => { openView("history"); setHistorySection("moments"); } }] : []),
                   { key: "pulse", icon: "pulse" as const, label: "Wine Pulse", description: locale === "it" ? "Le notizie dal mondo del vino" : "News from the wine world", open: () => openView("pulse"), fresh: newSince.news, what: "news" as const },
                   { key: "search", icon: "search" as const, label: t("search"), description: locale === "it" ? "Un vino della tua cantina" : "A wine in your cellar", open: () => setMobileSearchOpen(true) },
-                  { key: "help", icon: "grapes" as const, label: t("help"), description: locale === "it" ? "Come funziona ogni pagina" : "How each page works", open: () => openHelp() },
+                  { key: "help", icon: "help" as const, label: t("help"), description: locale === "it" ? "Come funziona ogni pagina" : "How each page works", open: () => openHelp() },
                   { key: "settings", icon: "settings" as const, label: t("settings"), description: locale === "it" ? "Profilo, abbonamento, AI, cantine e dati" : "Profile, plan, AI, cellars and data", open: () => toggleSettingsView() },
                 ].map((item) => {
                   const fresh = "fresh" in item && item.fresh ? item.fresh : 0;
@@ -11301,7 +11309,7 @@ export function App() {
                     title={wineDetailExpanded ? (locale === "it" ? "Riduci dettaglio" : "Reduce detail") : (locale === "it" ? "Espandi dettaglio" : "Expand detail")}
                     onClick={toggleWineDetailFocus}
                   >
-                    <span aria-hidden="true">{wineDetailExpanded ? "↙" : "↗"}</span>
+                    <span className="action-icon" aria-hidden="true">{appActionSvgIcon(wineDetailExpanded ? "collapse" : "expand")}</span>
                   </button>
                   ) : null}
                   {selectedVisibleWine && !wineFormOpen ? (
@@ -11321,25 +11329,7 @@ export function App() {
                 </div>
               </div>
               ) : null
-            ) : (
-              <div className="side-panel-actions">
-                <div className="side-panel-action-buttons">
-                  <button type="button" className="side-panel-add-button" onClick={startAddWishlistItem} disabled={!canWriteWine}>
-                    {t("addWishlist")}
-                  </button>
-                  {selectedWishlistItem && !wishlistFormOpen ? (
-                  <>
-                    <button type="button" className="secondary" onClick={() => startEditWishlistItem(selectedWishlistItem)} disabled={!canWriteWine}>
-                      {t("editSelected")}
-                    </button>
-                    <button type="button" onClick={() => startWishlistConversion(selectedWishlistItem)} disabled={!canWriteWine || saving}>
-                      {t("convert")}
-                    </button>
-                  </>
-                  ) : null}
-                </div>
-              </div>
-            )}
+            ) : null}
             {isWineCollectionView && wineFormOpen ? (
               <form className={`wine-form wine-editor-form ${editingId ? "is-editing" : "is-creating"} ${wineEditorExpanded ? "is-expanded" : ""} ${Object.values(openWineEditorSections).some(Boolean) ? "has-expanded-section" : ""}`} onSubmit={submitWine}>
                 <div className="wine-editor-scroll" ref={wineEditorScrollRef}>
@@ -11589,7 +11579,7 @@ export function App() {
                 </div>
                 <label>
                   <span>{t("rating")}</span>
-                  <RatingInput value={draft.rating} disabled={!canWriteWine} label={t("rating")} hint={locale === "it" ? "Tieni premuta una stella per il mezzo punto" : "Hold a star for a half point"} onChange={(value) => setDraft({ ...draft, rating: value })} />
+                  <RatingInput value={draft.rating} disabled={!canWriteWine} label={t("rating")} clearLabel={locale === "it" ? "Togli valutazione" : "Clear rating"} hint={locale === "it" ? "Tieni premuta una stella per il mezzo punto" : "Hold a star for a half point"} onChange={(value) => setDraft({ ...draft, rating: value })} />
                 </label>
                 <div className="drink-window-editor">
                   <div className="drink-window-editor-heading">
@@ -12086,7 +12076,7 @@ export function App() {
                   t={t}
                   locale={locale}
                 />
-            ) : activeView === "wishlist" ? (visibleWishlistPortfolioStrategy || wishlistPortfolioStrategyOpen ? (
+            ) : activeView === "wishlist" && (visibleWishlistPortfolioStrategy || wishlistPortfolioStrategyOpen) ? (
                 <WishlistPortfolioStrategyPanel
                   strategy={visibleWishlistPortfolioStrategy}
                   canGenerate={canGenerateAi && wishlist.length > 0}
@@ -12098,12 +12088,12 @@ export function App() {
                   onUseTasteProfileChange={setWishlistUseTasteProfile}
                   t={t}
                 />
-            ) : null) : (
+            ) : (
               <div className="wine-detail empty-detail">
                 <CellarEmptyImage />
                 <div className="empty-detail-copy">
-                  <h2>{t("noItemSelected")}</h2>
-                  <p>{t("selectItemHelp")}</p>
+                  <h2>{t(activeView === "cellar" ? "noWineSelected" : "noItemSelected")}</h2>
+                  <p>{t(activeView === "cellar" ? "selectWineHelp" : "selectItemHelp")}</p>
                 </div>
                 {activeView === "cellar" ? (
                   <div className="empty-detail-kpis">
@@ -12539,17 +12529,7 @@ export function App() {
                       : t("wines")}
               </h2>
               {activeView === "history" && historySection === "tastings" && usingPagedTastingArchive && visibleTastingEntries.length ? renderTastingPager("top") : <span>
-                {activeView === "cellar" && maturityFilter
-                  ? <>{formatBottleCount(visibleCount, locale)} {t("winesLabel")} · {formatBottleCount(filteredWineBottleCount, locale)} {t("bottles").toLowerCase()}</>
-                  : activeView === "cellar" && visibleCount === activeWineCollection.length
-                    ? <>{formatBottleCount(visibleCount, locale)} {visibleCount === 1 ? (locale === "it" ? "vino" : "wine") : t("winesLabel")} · {formatBottleCount(filteredWineBottleCount, locale)} {t("bottles").toLowerCase()}</>
-                  : <>{visibleCount} / {
-                  activeView === "history" && historySection === "tastings"
-                    ? tastingArchiveTotalCount
-                    : isWineCollectionView
-                      ? activeWineCollection.length
-                      : wishlist.length
-                  } {t("records")}</>}
+                {collectionCountLabel()}
               </span>}
               {activeView === "cellar" ? (
                 <button
@@ -12567,11 +12547,6 @@ export function App() {
                   <span className="cellar-filter-trigger-label-short">{locale === "it" ? "Filtri" : "Filters"}</span>
                   <span className="cellar-filter-trigger-label-wide">{locale === "it" ? "Ricerca e filtri" : "Search and filters"}</span>
                   {activeCollectionFilterChips.length ? <small>{activeCollectionFilterChips.length}</small> : null}
-                </button>
-              ) : null}
-              {activeView === "cellar" ? (
-                <button type="button" className="desktop-cellar-add-button" onClick={chooseAddWine} disabled={!canWriteWine}>
-                  {t("addWine")}<span aria-hidden="true">+</span>
                 </button>
               ) : null}
             </div> : null}
@@ -12676,11 +12651,9 @@ export function App() {
             {isWineCollectionView && !(activeView === "history" && historySection === "tastings") && groupedFilteredWines.length ? (
               <div className="wine-tone-groups">
                 <div className={`list-header list-header-inline wine-grouping-header${activeView === "cellar" ? " cellar-wine-grouping-header" : ""}`}>
-                  <strong>{activeView === "cellar"
-                    ? (locale === "it" ? "Raggruppati per" : "Grouped by")
-                    : wineGroupingMode === "color"
-                      ? t("groupedByColor")
-                      : (locale === "it" ? "Raggruppati per regione" : "Grouped by region")}</strong>
+                  {activeView === "cellar" ? null : <strong>{wineGroupingMode === "color"
+                    ? t("groupedByColor")
+                    : (locale === "it" ? "Raggruppati per regione" : "Grouped by region")}</strong>}
                   <div className="wine-grouping-switch" role="group" aria-label={locale === "it" ? "Raggruppamento vini" : "Wine grouping"}>
                     <button type="button" className={wineGroupingMode === "color" ? "active" : ""} aria-pressed={wineGroupingMode === "color"} onClick={() => setWineGroupingMode("color")}>
                       {locale === "it" ? "Colore" : "Color"}
@@ -12744,12 +12717,11 @@ export function App() {
                     <small>{formatBottleCount(filteredWines.length, locale)}</small>
                   </button>
                   {groupedFilteredWines.map((group) => (
-                    <button type="button" role="tab" key={group.key} className={wineGroupSelection === group.key ? "active" : ""} aria-selected={wineGroupSelection === group.key} onClick={() => setWineGroupSelection(group.key)}>
+                    <button type="button" role="tab" key={group.key} className={wineGroupSelection === group.key ? "active" : ""} aria-selected={wineGroupSelection === group.key} title={`${wineCountLabel(group.wineCount, locale)} · ${bottleCountLabel(group.bottleCount, locale)}`} onClick={() => setWineGroupSelection(group.key)}>
                       <i className={`wine-dot tone-${group.tone}`} aria-hidden="true" />
-                      <span>
-                        <span className="wine-category-name">{group.label}</span>
-                        <small>{formatBottleCount(group.wineCount, locale)} {t("winesLabel")} · {formatBottleCount(group.bottleCount, locale)} {t("bottles").toLowerCase()}</small>
-                      </span>
+                      <span className="wine-category-name">{group.label}</span>
+                      <small aria-hidden="true">{formatBottleCount(group.wineCount, locale)}</small>
+                      <small className="wine-category-words">{wineCountLabel(group.wineCount, locale)} · {bottleCountLabel(group.bottleCount, locale)}</small>
                     </button>
                   ))}
                 </div> : null}
@@ -12768,7 +12740,7 @@ export function App() {
                     >
                       <span className={wineGroupingMode === "color" ? `wine-tone-pill tone-${group.tone}` : "wine-tone-pill wine-region-pill"}>{group.label}</span>
                       <span className="wine-tone-group-summary">
-                        {formatBottleCount(group.wineCount, locale)} {group.wineCount === 1 ? (locale === "it" ? "vino" : "wine") : t("winesLabel")}{activeView === "history" ? null : <> • {formatBottleCount(group.bottleCount, locale)} {t("bottles").toLowerCase()}</>}
+                        {wineCountLabel(group.wineCount, locale)}{activeView === "history" ? null : <> • {bottleCountLabel(group.bottleCount, locale)}</>}
                       </span>
                       <span className="wine-tone-group-chevron" aria-hidden="true">›</span>
                     </button>
@@ -12797,13 +12769,13 @@ export function App() {
                     </h3>
                     <p className="row-primary">
                       <span className="wine-producer">{wine.producer || t("noProducer")}</span>
-                      <span className="wine-quantity">{wineQuantityLabel(wine, session, t("bottles").toLowerCase(), locale, isRestaurant)}</span>
+                      <span className="wine-quantity">{wineQuantityLabel(wine, session, locale, isRestaurant)}</span>
                       {activeView === "history" ? null : <WineStatusBadge status={wine.status} locale={locale} compact />}
                       {activeView === "cellar" ? null : renderWineRowChips(wine)}
                     </p>
                     <p className="row-secondary">
                       {(activeView === "cellar"
-                        // The glass and dot already show the type; the standard bottle needs no mention.
+                        // The bottle and the coloured edge already show the type; the standard bottle needs no mention.
                         ? [wine.format && wine.format !== "750ml" ? displayValue(wine.format, locale, "format") : "", wine.region, wine.appellation]
                         : [displayValue(wine.format, locale, "format"), displayValue(wine.type, locale, "type"), wine.region, wine.appellation])
                         .filter(Boolean)
@@ -12817,7 +12789,8 @@ export function App() {
                     {/* Tags say what the bottle is for: their own line, right under its identity. */}
                     {wine.tags.length ? (
                       <div className="row-tags">
-                        {wine.tags.slice(0, 3).map((tag) => <span className="row-chip row-tag-chip" key={tag} style={tagColorStyle(tag, userTags)}>{tag}</span>)}
+                        {wine.tags.slice(0, 3).map((tag) => <span className="row-chip row-tag-chip" key={tag} style={{ "--tag-color": userTags.find((item) => item.name === tag)?.color || undefined } as CSSProperties}>{tag}</span>)}
+                        {wine.tags.length > 3 ? <span className="row-chip row-tag-more" title={wine.tags.slice(3).join(", ")} aria-label={`${locale === "it" ? "Altri tag" : "More tags"}: ${wine.tags.slice(3).join(", ")}`}>+{wine.tags.length - 3}</span> : null}
                       </div>
                     ) : null}
                     <div className="row-footer">
@@ -12853,37 +12826,38 @@ export function App() {
                   <DrinkWindowMini wine={wine} locale={locale} />
                   <div className="row-price-block" aria-label={isRestaurant
                     ? `${locale === "it" ? "Prezzo di vendita" : "Sale price"}, ${locale === "it" ? "Valore a listino" : "List value"}`
-                    : `${locale === "it" ? "Per bottiglia" : "Per bottle"}, ${locale === "it" ? "Totale" : "Total"}`}>
+                    : `${locale === "it" ? "Per bottiglia" : "Per bottle"}${wine.quantity === 1 ? "" : `, ${locale === "it" ? "Totale" : "Total"}`}`}>
                     <div>
                       <span>{isRestaurant ? (locale === "it" ? "Prezzo di vendita" : "Sale price") : (locale === "it" ? "Per bottiglia" : "Per bottle")}</span>
                       <strong>{isRestaurant
                         ? wine.sale_price ? formatMoney(wine.sale_price, wine.currency, locale) : t("notSpecified")
                         : formatMoney(wine.current_value || wine.price, wine.currency, locale)}</strong>
                     </div>
-                    <div>
+                    {/* One bottle: the total would repeat the price above it. */}
+                    {isRestaurant || wine.quantity !== 1 ? <div className="row-price-total">
                       <span>{isRestaurant ? (locale === "it" ? "Valore a listino" : "List value") : (locale === "it" ? "Totale" : "Total")}</span>
                       <strong>{isRestaurant
                         ? wine.sale_price
                           ? formatMoney(Number(wine.sale_price) * Math.max(Number(wine.quantity || 0), 0), wine.currency, locale)
                           : t("notSpecified")
                         : formatMoney(wineUnitValue(wine) * Math.max(Number(wine.quantity || 0), 0), wine.currency, locale)}</strong>
-                    </div>
+                    </div> : null}
                   </div>
                   <div className="row-actions">
                     {canGenerateAi ? (
-                      <button type="button" className="secondary" onClick={(event) => { event.stopPropagation(); openDishPairingForWine(wine); }}>
+                      <button type="button" className="secondary" title={t("pairing")} onClick={(event) => { event.stopPropagation(); openDishPairingForWine(wine); }}>
                         <AppIcon name="glass-sparkle" variant="ai" />
                         <span className="action-label">{t("pairing")}</span>
                       </button>
                     ) : null}
-                    {isRestaurant ? <button type="button" className="secondary" disabled={!canWriteWine || wine.quantity <= 0} onClick={(event) => { event.stopPropagation(); openWineSalePanel(wine); }}>
+                    {isRestaurant ? <button type="button" className="secondary" title={locale === "it" ? "Venduta" : "Sold"} disabled={!canWriteWine || wine.quantity <= 0} onClick={(event) => { event.stopPropagation(); openWineSalePanel(wine); }}>
                       <span className="action-icon" aria-hidden="true">−1</span>
                       <span className="action-label">{locale === "it" ? "Venduta" : "Sold"}</span>
-                    </button> : <button type="button" className={compareWineIds.includes(wine.id) ? "" : "secondary"} onClick={(event) => { event.stopPropagation(); toggleCompareWine(wine); }}>
+                    </button> : <button type="button" className={compareWineIds.includes(wine.id) ? "" : "secondary"} title={t("compare")} aria-pressed={compareWineIds.includes(wine.id)} onClick={(event) => { event.stopPropagation(); toggleCompareWine(wine); }}>
                       <span className="action-icon" aria-hidden="true">{appActionSvgIcon("compare")}</span>
                       <span className="action-label">{t("compare")}</span>
                     </button>}
-                    <button type="button" className="secondary" disabled={!canWriteWine} onClick={(event) => { event.stopPropagation(); startEditWine(wine); }}>
+                    <button type="button" className="secondary" title={t("edit")} disabled={!canWriteWine} onClick={(event) => { event.stopPropagation(); startEditWine(wine); }}>
                       <span className="action-icon" aria-hidden="true">{appActionSvgIcon("edit")}</span>
                       <span className="action-label">{t("edit")}</span>
                     </button>
@@ -12967,10 +12941,10 @@ export function App() {
                         <small>{t("priority")}</small>
                         {displayValue(item.priority, locale, "priority")}
                       </span>
-                      <span className={`status-chip${readyToBuy ? " status-chip-buy" : ""}`}>
+                      {item.status && item.status !== "Wishlist" ? <span className={`status-chip${readyToBuy ? " status-chip-buy" : ""}`}>
                         <small>{t("status")}</small>
                         {displayValue(item.status, locale, "status")}
-                      </span>
+                      </span> : null}
                       {opportunity?.is_opportunity ? (
                         <span className="wishlist-opportunity-chip">
                           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l1.9 4 4.4.5-3.3 3 .9 4.4L8 11.2l-3.9 2.2.9-4.4-3.3-3 4.4-.5z" /></svg>
@@ -13031,13 +13005,13 @@ export function App() {
                       <span className="action-icon">{wishlistActionSvgIcon("edit")}</span>
                       <span className="action-label">{t("edit")}</span>
                     </button>
-                    <button type="button" className="wishlist-action-button" disabled={!canWriteWine || saving} onClick={(event) => { event.stopPropagation(); startWishlistConversion(item); }} aria-label={t("convert")} title={t("convert")}>
-                      <span className="action-icon">{wishlistActionSvgIcon("convert")}</span>
-                      <span className="action-label">{t("convert")}</span>
-                    </button>
                     <button type="button" className="danger wishlist-action-button" disabled={!canAdmin} onClick={(event) => { event.stopPropagation(); deleteWishlistItem(item).catch((nextError) => setError(nextError instanceof Error ? nextError.message : "Unable to delete wishlist item")); }} aria-label={t("delete")} title={t("delete")}>
                       <span className="action-icon">{wishlistActionSvgIcon("delete")}</span>
                       <span className="action-label">{t("delete")}</span>
+                    </button>
+                    <button type="button" className="secondary wishlist-action-button wishlist-convert-button" disabled={!canWriteWine || saving} onClick={(event) => { event.stopPropagation(); startWishlistConversion(item); }} aria-label={t("convert")} title={t("convert")}>
+                      <span className="action-icon">{wishlistActionSvgIcon("convert")}</span>
+                      <span className="action-label">{t("convert")}</span>
                     </button>
                   </div>
                 </article>

@@ -26,7 +26,7 @@
 }
 .authenticated-app-shell .home-dashboard-editorial .focus-switcher-primary button[aria-selected="true"] {
   background: transparent; box-shadow: none;
-  border-bottom-color: var(--primary); color: var(--text);
+  border-bottom-color: var(--accent); color: var(--text);
 }
 .home-dashboard-editorial .dashboard-analysis-switcher > summary { border: 0; background: transparent; box-shadow: none; }
 .collector-editorial-masthead {
@@ -100,6 +100,8 @@
 .home-dashboard-editorial .collector-ready-controls { border-top: 1px solid var(--editorial-rule); padding-top: 12px; }
 .home-dashboard-editorial .collector-ready-controls button { border-radius: 50%; background: transparent; }
 .home-dashboard-editorial .priority-next-heading button { box-shadow: none; background: transparent; border-radius: 0; text-decoration: underline; text-underline-offset: 4px; }
+/* A wine name wraps instead of being cut. */
+.home-dashboard-editorial .action-row span { white-space: normal; }
 .home-dashboard-editorial .priority-next-list .action-row { background: transparent; border-radius: 0; box-shadow: none; }
 .home-dashboard-editorial .collector-wine-stage > .recent-wines-card { border-top: 1px solid var(--editorial-rule); padding: 26px 0 0; }
 .home-dashboard-editorial .recent-wines-card .card-heading h2 { font: normal 1.8rem var(--font-display); }

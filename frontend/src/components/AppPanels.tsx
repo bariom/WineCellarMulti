@@ -1289,6 +1289,8 @@ export function WineDetail({
   const arcHeightAt = (progress: number) => 122 - 88 * Math.sin((progress / 100) * Math.PI);
   const currentArcTop = arcHeightAt(currentYearLeft);
   const peakArcTop = arcHeightAt(peakCenter);
+  // The detail is mounted twice (side panel and phone sheet): one gradient id per instance.
+  const curveGradientId = `maturity-curve-${useId().replace(/:/g, "")}`;
   const maturityPhaseLabel = currentYear < drinkStart
     ? t("youngWine")
     : currentYear > drinkEnd
@@ -1342,7 +1344,7 @@ export function WineDetail({
       : null,
   ].filter((signal): signal is { key: string; label: string } => signal !== null);
   const originPreview = (wine.vineyard_latitude !== null && wine.vineyard_longitude !== null) || wine.region || wine.appellation ? <button type="button" className="wine-origin-preview" onClick={() => setOriginMapOpenRequest((current) => current + 1)}>
-    <span aria-hidden="true">⌖</span>
+    <AppIcon name="location" />
     <span>{locale === "it" ? "Origine" : "Origin"}</span>
   </button> : null;
   const photoOriginActions = photoActions || originPreview ? <div className="detail-photo-actions detail-photo-origin-actions">{photoActions}{originPreview}</div> : null;
@@ -1468,15 +1470,14 @@ export function WineDetail({
           <div>
             <p className="eyebrow detail-wine-origin">{[wine.appellation, localizeRegion(wine.region, locale)].filter(Boolean).join(" · ") || t("wineDetail")}</p>
             <h2 className={`detail-wine-name ${wine.name.length > 34 ? "detail-wine-name--long" : wine.name.length > 20 ? "detail-wine-name--medium" : "detail-wine-name--short"}`}>
-              <i className={`wine-dot tone-${wineTone(wine.type)}`} />
-              <span>{wine.name}</span>
+              <span>{wine.name}</span>{" "}
               {wine.vintage ? <span className="detail-wine-vintage" aria-hidden="true">{wine.vintage}</span> : null}
             </h2>
             {!restaurantMode ? canWrite ? (
               <RatingInput
                 value={String(wine.rating || 0)}
                 disabled={saving}
-                label={t("rating")} hint={locale === "it" ? "Tieni premuta una stella per il mezzo punto" : "Hold a star for a half point"}
+                label={t("rating")} clearLabel={locale === "it" ? "Togli valutazione" : "Clear rating"} hint={locale === "it" ? "Tieni premuta una stella per il mezzo punto" : "Hold a star for a half point"}
                 onChange={(rating) => { void onUpdateRating(rating); }}
               />
             ) : wine.rating ? <StarRating value={wine.rating} label={t("rating")} /> : null : null}
@@ -1529,7 +1530,7 @@ export function WineDetail({
         </Suspense>
 
         <details className="wine-ai-tools" open={aiToolsOpen} onToggle={(event) => setAiToolsOpen(event.currentTarget.open)}>
-          <summary>{restaurantMode ? (locale === "it" ? "Completa i dati del vino con l’AI" : "Complete wine data with AI") : (locale === "it" ? "Sommelier AI per questo vino" : "Sommelier AI for this wine")}</summary>
+          <summary><AppIcon name="glass-sparkle" variant="ai" />{restaurantMode ? (locale === "it" ? "Completa i dati del vino con l’AI" : "Complete wine data with AI") : (locale === "it" ? "Sommelier AI per questo vino" : "Sommelier AI for this wine")}</summary>
           {wine.shared_data_features.length ? (
             <div className="shared-wine-data-notice">
               <strong>{locale === "it" ? "Dati Vinaris riutilizzati gratuitamente" : "Vinaris data reused at no cost"}</strong>
@@ -1607,7 +1608,7 @@ export function WineDetail({
           </div>
           <div className="detail-hero-metric">
             <span>{t("quantity")}</span>
-            <strong>{wineQuantityLabel(wine, session, t("bottles").toLowerCase(), locale, restaurantMode)}</strong>
+            <strong>{wineQuantityLabel(wine, session, locale, restaurantMode)}</strong>
           </div>
           {!restaurantMode ? <div className="detail-hero-place"><WinePlace allocations={wine.storage_allocations} locale={locale} showLabel={locale === "it" ? "Mostra nel rack" : "Show in the rack"} onShow={inRack ? () => setStorageFocus((current) => (current || 0) + 1) : undefined} /></div> : null}
       </div>
@@ -1647,6 +1648,7 @@ export function WineDetail({
               <h3>{t("drinkingWindow")}</h3>
               <span>{drinkStart}-{drinkEnd}</span>
             </div>
+            <p className="maturity-horizon-status" aria-hidden="true">{maturityPhaseLabel} · {currentYear}</p>
             <div
               className={`maturity-horizon${currentYearInWindow ? " is-active" : ""}`}
               role="img"
@@ -1660,14 +1662,10 @@ export function WineDetail({
                 "--peak-top": `${(peakArcTop / 170) * 100}%`,
               } as CSSProperties}
             >
-              <div className="maturity-horizon-status">
-                <span>{maturityPhaseLabel}</span>
-                <strong>{currentYear}</strong>
-              </div>
               <div className="maturity-horizon-peak-zone" aria-hidden="true" />
               <svg className="maturity-horizon-curve" viewBox="0 0 520 170" preserveAspectRatio="none" aria-hidden="true">
                 <defs>
-                  <linearGradient id={`maturity-curve-${wine.id}`} x1="0" y1="0" x2="1" y2="0">
+                  <linearGradient id={curveGradientId} x1="0" y1="0" x2="1" y2="0">
                     <stop offset="0%" stopColor="var(--drink-young)" />
                     <stop offset={`${peakLeft}%`} stopColor="var(--drink-young)" />
                     <stop offset={`${Math.min(peakLeft + Math.min(peakWidth, peakRightBound) / 2, 100)}%`} stopColor="var(--drink-ideal)" />
@@ -1676,7 +1674,7 @@ export function WineDetail({
                   </linearGradient>
                 </defs>
                 <path className="maturity-horizon-shadow" d="M18 122 C100 116 136 28 260 25 C384 28 420 116 502 122" />
-                <path className="maturity-horizon-line" pathLength={1} d="M18 122 C100 116 136 28 260 25 C384 28 420 116 502 122" stroke={`url(#maturity-curve-${wine.id})`} />
+                <path className="maturity-horizon-line" pathLength={1} d="M18 122 C100 116 136 28 260 25 C384 28 420 116 502 122" stroke={`url(#${curveGradientId})`} />
               </svg>
               <span className="maturity-horizon-peak" aria-hidden="true"><i /></span>
               <span className="maturity-horizon-current" aria-hidden="true"><i /></span>

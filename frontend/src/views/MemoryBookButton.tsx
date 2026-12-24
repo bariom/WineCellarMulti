@@ -17,12 +17,11 @@ export default function MemoryBookButton({ locale, home = false, onRecord, canAc
   return <section className={home ? "home-moments-entry" : "tasting-memory-book-entry"} aria-label={it ? "Momenti" : "Moments"}>
     {home ? <>
       <div className="home-moments-copy">
-        <p className="home-moments-kicker">{it ? "Vino, amici e storie" : "Wine, friends and stories"}</p>
         <h2>{it ? "Momenti" : "Moments"}</h2>
         <p>{it ? "Ogni bevuta ha una storia. Conservala con una foto, le persone e l’occasione." : "Every tasting has a story. Keep it with a photo, the people and the occasion."}</p>
       </div>
       <div className="home-moments-actions">
-        {onRecord ? <button type="button" aria-haspopup="dialog" onClick={onRecord}><AppIcon name="tasting" />{it ? "Registra una bevuta" : "Record a tasting"}</button> : null}
+        {onRecord ? <button type="button" className="secondary" aria-haspopup="dialog" onClick={onRecord}><AppIcon name="tasting" />{it ? "Registra una bevuta" : "Record a tasting"}</button> : null}
         {browse}
       </div>
     </> : browse}

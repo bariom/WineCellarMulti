@@ -672,7 +672,7 @@ test("personal stars set half points by holding a star and reset across responsi
   // Arrow keys step by half a point for keyboard users.
   await star(6).press("ArrowLeft");
   await expect(input).toHaveAttribute("aria-label", /: 5\.5\/6$/);
-  await input.getByRole("button", { name: "0", exact: true }).click();
+  await input.getByRole("button", { name: "Togli valutazione", exact: true }).click();
   await expect(input).toHaveAttribute("aria-label", /: 0\/6$/);
   await expect(input.locator("button.filled, button.half-filled")).toHaveCount(0);
 });

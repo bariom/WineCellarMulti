@@ -2,6 +2,7 @@
 .help-hero, .help-article { display: grid; gap: 12px; padding: 26px; border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border)); border-radius: var(--radius-xl); background: linear-gradient(135deg, color-mix(in srgb, var(--surface) 96%, var(--accent)) 0%, var(--hero-bg) 100%); box-shadow: var(--shadow-soft); }
 .help-hero { position: relative; padding-right: 68px; }
 .help-hero h2, .help-center h3, .help-article h2 { margin: 0; color: var(--text); }
+.help-hero h2, .help-article h2 { font: 500 var(--title-lg)/1.1 var(--font-display); letter-spacing: -.01em; }
 .help-hero p, .help-card small, .help-card span, .help-summary, .help-article li, .help-article > small { color: var(--text-muted); line-height: 1.5; }
 .help-search input { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); color: var(--text); }
 .help-categories, .help-toolbar, .help-feedback, .help-related { display: flex; flex-wrap: wrap; gap: 8px; }

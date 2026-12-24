@@ -81,13 +81,13 @@
   }
 
   :root .authenticated-app-shell.cellar-home-edition .home-dashboard-editorial .focus-switcher-primary button[aria-selected="true"] {
-    border-color: var(--primary);
-    background: var(--primary);
-    color: var(--primary-contrast);
-    --icon-primary: currentColor;
-    --icon-secondary: currentColor;
-    --icon-accent: currentColor;
-    --icon-muted: currentColor;
+    border-color: var(--hairline-gold);
+    background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+    color: var(--text);
+  }
+
+  :root .authenticated-app-shell.cellar-home-edition .home-dashboard-editorial .focus-switcher-primary button[aria-selected="true"] .app-icon {
+    color: var(--accent-text);
   }
 
   :root .authenticated-app-shell.cellar-home-edition .home-dashboard-editorial .dashboard-analysis-switcher > summary {

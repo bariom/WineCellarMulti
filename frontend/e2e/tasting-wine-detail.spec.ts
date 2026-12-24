@@ -19,7 +19,9 @@ for (const [width, locale] of [[390, "it"], [1440, "en"]] as const) {
     await expect(unlinkedEntry.getByRole("button", { name: /Scheda vino|Wine details/ })).toHaveCount(0);
     const head = (await linkedEntry.locator(".tasting-archive-head").boundingBox())!;
     const action = (await link.boundingBox())!;
-    expect(action.y).toBeGreaterThanOrEqual(head.y + head.height);
+    // Phones: below the entry. Wide screens: an icon in its own column on the right.
+    if (width === 390) expect(action.y).toBeGreaterThanOrEqual(head.y + head.height);
+    else expect(action.x).toBeGreaterThanOrEqual(head.x + head.width);
     expect(action.x + action.width).toBeLessThanOrEqual(width);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await link.scrollIntoViewIfNeeded();

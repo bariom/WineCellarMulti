@@ -19,6 +19,8 @@
   border-radius: var(--radius-pill);
 }
 
+.cellar-assistant-microphone .app-icon { color: currentColor; }
+
 .cellar-assistant-microphone.is-listening {
   border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
   color: var(--danger-text);

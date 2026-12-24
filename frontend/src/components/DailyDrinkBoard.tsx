@@ -1,6 +1,7 @@
 import { ReactNode, useState } from "react";
 import { AppIcon } from "./AppIcon";
 import { KeyPositionBottleVisual } from "./KeyPositionCardParts";
+import { ProducerVintage } from "./ProducerVintage";
 import { wineTone } from "./panelSupport";
 import type { Locale, Wine } from "../types";
 import "./DailyDrinkBoard.css";
@@ -47,7 +48,6 @@ export default function DailyDrinkBoard({
     sizes={sizes}
     tone={wineTone(wine.type)}
   />;
-  const identity = (wine: Wine) => [wine.producer, wine.vintage].filter(Boolean).join(" · ");
   const budgetNote = budgetChf ? (it ? `entro il tuo budget di CHF ${budgetChf}` : `within your CHF ${budgetChf} budget`) : "";
 
   return <section className="daily-board" aria-label={t("dailyFocus")}>
@@ -56,7 +56,7 @@ export default function DailyDrinkBoard({
       <div className="daily-board-pick-copy">
         <span className="daily-board-eyebrow"><AppIcon name="glass-sparkle" />{it ? "Stasera ti consiglio" : "Tonight I suggest"}</span>
         <h2>{pick.name}</h2>
-        {identity(pick) ? <p className="daily-board-identity">{identity(pick)}</p> : null}
+        {pick.producer || pick.vintage ? <p className="daily-board-identity"><ProducerVintage wine={pick} /></p> : null}
         <p className="daily-board-reason">{reason(pick)}</p>
         <div className="daily-board-chips">
           <span><i className={`wine-dot tone-${wineTone(pick.type)}`} />{available.find((group) => group.wines.some((wine) => wine.id === pick.id))?.label}</span>
@@ -91,7 +91,7 @@ export default function DailyDrinkBoard({
             <span className="daily-board-card-visual">{visual(wine, "90px")}</span>
             <span className="daily-board-card-copy">
               <strong>{wine.name}</strong>
-              <span>{identity(wine)}</span>
+              <span><ProducerVintage wine={wine} /></span>
               <em>{reason(wine)}</em>
               <span className="daily-board-card-meta"><span><AppIcon name="calendar" />{windowLabel(wine)}</span>{price(wine) ? <b>{price(wine)}</b> : null}</span>
             </span>
@@ -111,7 +111,7 @@ export default function DailyDrinkBoard({
             <span className="daily-board-card-visual">{visual(wine, "90px")}</span>
             <span className="daily-board-card-copy">
               <strong>{wine.name}</strong>
-              <span>{identity(wine)}</span>
+              <span><ProducerVintage wine={wine} /></span>
               <span className="daily-board-card-meta"><span><AppIcon name="calendar" />{windowLabel(wine)}</span>{price(wine) ? <b>{price(wine)}</b> : null}</span>
             </span>
           </button>

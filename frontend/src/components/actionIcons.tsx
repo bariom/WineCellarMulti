@@ -29,8 +29,15 @@ export function wishlistActionSvgIcon(kind: "edit" | "convert" | "delete") {
   );
 }
 
-export function appActionSvgIcon(kind: "compare" | "edit" | "import" | "export" | "delete") {
+export function appActionSvgIcon(kind: "compare" | "edit" | "import" | "export" | "delete" | "expand" | "collapse") {
   if (kind === "edit") return wishlistActionSvgIcon("edit");
+  if (kind === "expand" || kind === "collapse") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={kind === "expand" ? "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" : "M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"} />
+      </svg>
+    );
+  }
   if (kind === "delete") return wishlistActionSvgIcon("delete");
   if (kind === "compare") {
     return (

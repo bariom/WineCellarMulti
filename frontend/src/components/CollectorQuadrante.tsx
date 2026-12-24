@@ -3,6 +3,7 @@ import { Children, cloneElement, isValidElement, lazy, Suspense, useEffect, useR
 import type { Locale, Wine } from "../types";
 import { formatBottleCount, formatPercentage, isToCollectWine, isWinePhysicallyInCellar } from "../domain/cellar";
 import { KeyPositionBottleVisual } from "./KeyPositionCardParts";
+import { ProducerVintage } from "./ProducerVintage";
 import { RiservaBanner } from "./RiservaBanner";
 import { ScrollGallery } from "./HorizontalScroll";
 import { formatMoney, wineTone, wineToneColor } from "./panelSupport";
@@ -235,7 +236,6 @@ export function CollectorQuadrante({ children, wines, featured, recent, locale, 
           <div className="cq-rail" ref={rail} onScroll={followScroll} tabIndex={0} role="group" aria-roledescription="carousel" aria-label={it ? "Bottiglie in evidenza" : "Highlighted bottles"}>
             {featured.map((item, slideIndex) => <div className="cq-slide" key={item.wine.id} role="group" aria-roledescription="slide" aria-label={`${slideIndex + 1} / ${featured.length}`}>
             <div className="cq-stage">
-              {item.wine.vintage ? <span className="cq-year" aria-hidden="true">{item.wine.vintage}</span> : null}
               <div className="cq-stage-top">
                 <div className="cq-bottle">
                   <KeyPositionBottleVisual photoUrl={canShowPhotos ? item.wine.photo_thumbnail_url || item.wine.photo_detail_url : ""} detailUrl={canShowPhotos ? item.wine.photo_detail_url : undefined} sizes="(max-width: 900px) 140px, 220px" tone={wineTone(item.wine.type)} />
@@ -243,7 +243,7 @@ export function CollectorQuadrante({ children, wines, featured, recent, locale, 
                 <div className="cq-stage-copy">
                   <p className="cq-kicker">{[item.wine.appellation || localizeRegion(item.wine.region, locale), item.highlight].filter(Boolean).join(" · ")}</p>
                   <h3>{item.wine.name}</h3>
-                  <p className="cq-producer">{[item.wine.producer, item.wine.vintage].filter(Boolean).join(" · ")}</p>
+                  <p className="cq-producer"><ProducerVintage wine={item.wine} /></p>
                   <p className="cq-why">{featuredExplanation(item, locale)}</p>
                   <p className="cq-meta">{featuredCaption(item, locale).label}: {featuredCaption(item, locale).metric} · {formatBottleCount(item.wine.quantity * item.sharePct / 100, locale)} {bott}{hasWindow(item.wine) ? ` · ${it ? "finestra" : "window"} ${item.wine.drink_from}–${item.wine.drink_to}` : ""}</p>
                 </div>
@@ -332,7 +332,7 @@ export function CollectorQuadrante({ children, wines, featured, recent, locale, 
         <button type="button" onClick={() => onOpen(wine)}>
           <KeyPositionBottleVisual photoUrl={canShowPhotos ? wine.photo_thumbnail_url || wine.photo_detail_url : ""} detailUrl={canShowPhotos ? wine.photo_detail_url : undefined} sizes="160px" tone={wineTone(wine.type)} />
           <strong>{wine.name}</strong>
-          <span>{[wine.producer, wine.vintage].filter(Boolean).join(" · ")}</span>
+          <span><ProducerVintage wine={wine} /></span>
           <small>{wine.created_at ? new Intl.DateTimeFormat(it ? "it-CH" : "en-GB").format(new Date(wine.created_at)) : `${formatBottleCount(wine.quantity, locale)} ${bott}`}</small>
         </button>
       </div>)}

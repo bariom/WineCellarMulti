@@ -349,19 +349,20 @@ export default function TastingArchiveSection({
               <div className="tasting-archive-title">
                 <strong>
                   <i className={`wine-dot tone-${wineTone(entry.wine.type)}`} aria-hidden="true" />
-                  {entry.wine.name}
+                  <span className="tasting-archive-name">{entry.wine.name}</span>{" "}
+                  {entry.wine.vintage ? <span className="vintage-label">{entry.wine.vintage}</span> : null}
                   {entry.memory_photo_url ? (
                     <span className="tasting-archive-memory-indicator" role="img" aria-label={locale === "it" ? "Ricordo con fotografia" : "Memory with photograph"} title={locale === "it" ? "Ricordo con fotografia" : "Memory with photograph"}>
                       <AppIcon name="camera" variant="feature" detailLevel="compact" />
                     </span>
                   ) : null}
                 </strong>
-                <span>{[entry.wine.producer, entry.wine.vintage, localizeRegion(entry.wine.region, locale)].filter(Boolean).join(" - ")}</span>
+                <span>{[entry.wine.producer, localizeRegion(entry.wine.region, locale)].filter(Boolean).join(" · ")}</span>
                 {!entry.wine.type.trim() ? <small className="tasting-archive-unspecified-color">{locale === "it" ? "Colore non specificato" : "Wine color unspecified"}</small> : null}
               </div>
               <div className="tasting-archive-summary">
                 <span>{formatDisplayDate(entry.consumed_at)}</span>
-                <small className="external-tasting-badge">{entry.source === "external_tasting" ? (locale === "it" ? "Extra cantina" : "Outside the cellar") : (locale === "it" ? "Dalla cantina" : "From the cellar")}</small>
+                {entry.source === "external_tasting" ? <small className="external-tasting-badge">{locale === "it" ? "Extra cantina" : "Outside the cellar"}</small> : null}
                 {entry.sommelier_pairing_score !== null ? <strong className="tasting-archive-ai-score"><small>AI</small>{entry.sommelier_pairing_score}/10</strong> : null}
                 {entry.source !== "external_tasting" && canGenerateAi && entry.pairing && !entry.sommelier_feedback ? (
                   <button
@@ -387,13 +388,13 @@ export default function TastingArchiveSection({
               </div>
             </div>
             {canOpenWine(entry.wine.id) ? <div className="tasting-archive-wine-link">
-              <button type="button" className="secondary compact" onClick={(event) => {
+              <button type="button" className="secondary compact" title={locale === "it" ? "Scheda vino" : "Wine details"} onClick={(event) => {
                 event.preventDefault();
                 event.stopPropagation();
                 onOpenWine(entry.wine.id);
               }}>
-                <AppIcon name="cellar" variant="navigation" detailLevel="compact" />
-                {locale === "it" ? "Scheda vino" : "Wine details"}
+                <AppIcon name="bottle" />
+                <span>{locale === "it" ? "Scheda vino" : "Wine details"}</span>
               </button>
             </div> : null}
           </summary>

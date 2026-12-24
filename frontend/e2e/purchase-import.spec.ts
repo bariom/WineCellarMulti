@@ -46,10 +46,7 @@ async function openPurchase(page: Page, locale: "it" | "en" = "it", empty = fals
     };
   }, { wine, empty, access });
   await page.goto("/");
-  if ((page.viewportSize()?.width || 0) >= 1000) {
-    await page.getByRole("button", { name: it ? /^Cantina \(/ : /^Cellar \(/ }).click();
-    await page.getByRole("button", { name: it ? "Aggiungi vino" : "Add wine", exact: true }).click();
-  } else await page.getByRole("button", { name: it ? "Aggiungi" : "Add", exact: true }).click();
+  await page.getByRole("button", { name: it ? "Aggiungi" : "Add", exact: true }).click();
   await page.getByRole("dialog", { name: it ? "Cosa vuoi aggiungere?" : "What do you want to add?" }).getByRole("button", { name: it ? /^Inserimento dettagliato/ : /^Detailed entry/ }).click();
   await page.getByRole("button", { name: it ? "Aggiungi un acquisto da ricevuta o fattura" : "Add a purchase from receipt or invoice", exact: true }).click();
   return page.getByRole("dialog", { name: it ? "Aggiungi un acquisto" : "Add a purchase", exact: true });

@@ -21,7 +21,7 @@ const FEATURES: Feature[] = [
   { id: "wishlist-add", icon: "wishlist", it: ["Aggiungi alla wishlist", "Un vino da comprare"], en: ["Add to the wishlist", "A wine to buy"], keywords: "wishlist desideri comprare lista add wish buy list" },
   { id: "assistant", icon: "assistant", it: ["Chiedi alla tua cantina", "L'assistente AI, anche a voce"], en: ["Ask your cellar", "The AI assistant, by voice too"], keywords: "assistente chiedi domanda voce parla chat ai assistant ask question voice talk" },
   { id: "pairing-home", icon: "glass-sparkle", it: ["Abbinamento a casa", "Il vino giusto per il piatto"], en: ["Pairing at home", "The right wine for the dish"], keywords: "abbinamento abbina piatto cena cibo mangiare sommelier pairing pair dish dinner food" },
-  { id: "pairing-restaurant", icon: "tasting", it: ["Al ristorante", "Analizza la carta dei vini"], en: ["At the restaurant", "Analyse the wine list"], keywords: "ristorante carta vini menu ordinare restaurant wine list order" },
+  { id: "pairing-restaurant", icon: "restaurant", it: ["Al ristorante", "Analizza la carta dei vini"], en: ["At the restaurant", "Analyse the wine list"], keywords: "ristorante carta vini menu ordinare restaurant wine list order" },
   { id: "shelf", icon: "camera", it: ["Scaffale AI", "In enoteca: quale comprare"], en: ["Shelf scanner", "At the shop: which to buy"], keywords: "scaffale enoteca negozio supermercato scegliere shelf shop store scanner" },
   { id: "buying", icon: "buying", it: ["Cosa comprare", "Consigli d'acquisto"], en: ["What to buy", "Buying advice"], keywords: "comprare acquistare consiglio acquisti spesa buy buying advice shopping" },
   { id: "strategy", icon: "dashboard-cards", it: ["Strategia della cantina", "Obiettivi e piano d'azione"], en: ["Cellar strategy", "Goals and action plan"], keywords: "strategia piano obiettivi intelligence gestione strategy plan goals" },
@@ -42,7 +42,7 @@ const FEATURES: Feature[] = [
   { id: "tags", icon: "edit", it: ["Tag", "Le tue etichette"], en: ["Tags", "Your labels"], keywords: "tag etichette categorie tags labels" },
   { id: "cellars", icon: "users", it: ["Cantine e membri", "Inviti e comproprietà"], en: ["Cellars and members", "Invites and co-ownership"], keywords: "cantine membri invita condividi comproprietà famiglia cellars members invite share co-ownership" },
   { id: "data", icon: "export", it: ["Esporta o importa", "Backup e CellarTracker"], en: ["Export or import", "Backup and CellarTracker"], keywords: "esporta importa backup dati cellartracker json export import" },
-  { id: "help", icon: "grapes", it: ["Guida", "Come funziona Vinaris"], en: ["Guide", "How Vinaris works"], keywords: "guida aiuto come funziona help guide" },
+  { id: "help", icon: "help", it: ["Guida", "Come funziona Vinaris"], en: ["Guide", "How Vinaris works"], keywords: "guida aiuto come funziona help guide" },
   { id: "news", icon: "newspaper", it: ["Novità", "Le ultime funzioni"], en: ["What's new", "The latest features"], keywords: "novità aggiornamenti nuove funzioni new updates features" },
 ];
 

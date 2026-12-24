@@ -1,8 +1,10 @@
 .personal-dashboard { display: grid; gap: 12px; min-width: 0; }
 .personal-dashboard-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; }
 .personal-dashboard-header > div:first-child { display: grid; gap: 4px; min-width: 0; }
-.personal-dashboard-header h2 { margin: 0; }
+.personal-dashboard-header h2 { margin: 0; font: 500 var(--title-lg)/1.1 var(--font-display); letter-spacing: -.01em; }
 .personal-dashboard-header p { margin: 0; max-width: 65ch; }
+.personal-dashboard-header .eyebrow { font-weight: 500; }
+.personal-dashboard-header p:last-child { color: var(--text-muted); font-size: var(--text-sm); }
 :root .cellar-home-edition .home-workspace > .home-dashboard:has(> .personal-dashboard) { gap: 16px; }
 .personal-dashboard-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .personal-dashboard button, .personal-dashboard select { min-height: 44px; }
@@ -57,4 +59,5 @@
   .personal-widget-catalogue { grid-template-columns: minmax(0, 1fr); }
   .personal-widget-picker { padding: 12px; }
   .personal-dashboard-header { align-items: start; }
+  .personal-dashboard-header h2 { font-size: var(--title-md); }
 }

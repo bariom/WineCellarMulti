@@ -4,10 +4,6 @@
  * the title with its pager, then the entries.
  */
 
-.history-workspace .history-section-tabs {
-  margin-bottom: 10px;
-}
-
 /* Tasting origin: one segmented row instead of a labelled select. */
 .history-workspace .diary-origin {
   display: inline-grid;
@@ -16,11 +12,7 @@
   gap: 3px;
   width: fit-content;
   max-width: 100%;
-  margin: 0 0 10px;
-  padding: 3px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--surface-muted) 74%, var(--surface));
+  margin: 0;
 }
 
 .history-workspace .diary-origin button {
@@ -36,21 +28,34 @@
 }
 
 .history-workspace .diary-origin button.is-active {
-  color: var(--primary-contrast);
-  background: var(--primary);
-  box-shadow: 0 4px 10px color-mix(in srgb, var(--primary) 22%, transparent);
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--hairline-gold);
 }
 
-/* Summary: one line of figures instead of a panel of four large cards. */
+/* Summary: one line of figures, straight on the page. */
 .history-workspace .diary-summary {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 22px;
-  margin: 0 0 12px;
-  padding: 12px 16px;
-  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
-  border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--surface) 92%, var(--surface-raised));
+  gap: 6px 24px;
+  margin: 0;
+  padding: 0 4px;
+}
+
+/* Wide lists: origin and figures share one line. */
+@media (min-width: 1400px) {
+  .history-workspace .wine-list:has(> .diary-origin + .diary-summary) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .history-workspace .wine-list > :not(.diary-origin, .diary-summary) {
+    grid-column: 1 / -1;
+  }
+
+  .history-workspace .diary-origin + .diary-summary {
+    justify-content: flex-end;
+    align-self: center;
+  }
 }
 
 .history-workspace .diary-summary > div {
@@ -117,7 +122,6 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px 12px;
-    padding: 10px 12px;
   }
 
   .authenticated-app-shell .history-workspace .diary-summary dd {
@@ -126,15 +130,142 @@
 }
 
 /* Closed search panel and profile: one slim row each. */
-.history-workspace .filter-panel:not([open]) {
+.operational-workspace:not(.cellar-workspace) .filter-panel:not([open]) {
   padding-block: 4px;
 }
 
+.history-workspace :is(details.tasting-archive-insights, .tasting-archive-entry):not([open]) {
+  gap: 0;
+}
+
 .history-workspace details.tasting-archive-insights {
-  margin-bottom: 10px;
+  margin: 0;
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+/* Tastings: one surface with hairlines, as in the cellar; the wine name leads. */
+.history-workspace .tasting-archive-list {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.history-workspace .tasting-archive-entry {
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.history-workspace .tasting-archive-entry + .tasting-archive-entry {
+  border-top: 1px solid var(--border);
+}
+
+.history-workspace .tasting-archive-entry:hover {
+  background: var(--surface-muted);
+}
+
+.history-workspace .tasting-archive-title strong {
+  font: 500 1.125rem/1.2 var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.history-workspace .tasting-archive-title > strong > :is(.tasting-archive-name, .vintage-label) {
+  color: var(--text);
+}
+
+.history-workspace .tasting-archive-title > span {
+  font-size: var(--text-sm);
+}
+
+.history-workspace .tasting-archive-summary {
+  gap: 12px;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.history-workspace .tasting-archive-summary > strong {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 500 1.125rem/1 var(--font-display);
+}
+
+.history-workspace .tasting-archive-summary .tasting-archive-ai-trigger {
+  padding-inline: 8px;
+  border-color: transparent;
+  background: none;
+  font-weight: 600;
+}
+
+.history-workspace .tasting-archive-wine-link button {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--text-muted);
+  font: 600 var(--text-sm)/1.2 var(--font-ui);
+}
+
+.history-workspace .tasting-archive-wine-link button .app-icon {
+  color: inherit;
+}
+
+.history-workspace .tasting-archive-summary .tasting-enjoyment-badge {
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* Wide rows: the wine card is a quiet icon at the end of the line. */
+@media (min-width: 901px) {
+  .history-workspace .tasting-archive-entry-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 36px;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .history-workspace .tasting-archive-wine-link button {
+    justify-content: center;
+    width: 36px;
+    min-height: 36px;
+    padding: 0;
+  }
+
+  .history-workspace .tasting-archive-wine-link button > span:not(.app-icon) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Narrow column beside the panel: date, AI and score go under the name. */
+@media (min-width: 901px) and (max-width: 1239px) {
+  .history-workspace .tasting-archive-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .history-workspace .tasting-archive-summary {
+    justify-content: flex-start;
+  }
 }
 
 @media (max-width: 900px) {
+  .history-workspace .tasting-archive-wine-link button {
+    min-height: 44px;
+  }
+
   /* All four sections on one row. */
   .authenticated-app-shell .history-workspace .history-section-tabs {
     display: grid;

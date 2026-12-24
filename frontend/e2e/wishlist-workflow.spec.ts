@@ -40,14 +40,14 @@ for (const width of [360, 390, 430, 1440]) {
     await expect(overview.getByRole("heading", { name: "Vini da scoprire e da scegliere" })).toBeVisible();
     await expect(overview.getByRole("button", { name: "Crea lista", exact: true })).toBeHidden();
     const actions = overview.locator(".wishlist-start-actions > button");
-    let previousBottom = 0;
+    let previous: { x: number; y: number; width: number; height: number } | null = null;
     for (const action of await actions.all()) {
       const box = (await action.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(width);
       expect(box.height).toBeGreaterThanOrEqual(44);
-      if (width < 1100) expect(box.y).toBeGreaterThanOrEqual(previousBottom);
-      previousBottom = box.y + box.height;
+      if (width < 1100 && previous) expect(box.y >= previous.y + previous.height || box.x >= previous.x + previous.width).toBe(true);
+      previous = box;
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await expect(page.locator(".wishlist-portfolio-panel")).toHaveCount(0);

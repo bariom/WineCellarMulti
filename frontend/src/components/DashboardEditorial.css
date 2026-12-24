@@ -1,7 +1,7 @@
 /* Shared private-cellar editions. Keep each dashboard's grids, charts and actions. */
 .home-dashboard.home-dashboard-secondary .hero-panel {
-  background: transparent; border: 0; border-bottom: 1px solid var(--editorial-rule);
-  border-radius: 0; box-shadow: none; padding: 12px 0 18px; gap: 18px;
+  background: transparent; border: 0;
+  border-radius: 0; box-shadow: none; padding: 0; gap: 18px 32px; align-items: start; min-height: 0;
 }
 .home-dashboard.home-dashboard-secondary .hero-panel::before,
 .home-dashboard.home-dashboard-secondary .hero-panel::after,
@@ -9,51 +9,61 @@
 .home-dashboard.home-dashboard-secondary .hero-kpi::after,
 .home-dashboard.home-dashboard-secondary .dashboard-card::before,
 .home-dashboard.home-dashboard-secondary .dashboard-card::after { display: none; }
-.home-dashboard.home-dashboard-secondary .hero-copy h2 { font: normal 1.75rem/1.15 var(--font-display); letter-spacing: -.025em; margin: 6px 0 0; }
-.home-dashboard.home-dashboard-secondary .hero-copy .eyebrow { font-size: var(--text-xs); font-weight: 500; letter-spacing: .14em; }
-.home-dashboard.home-dashboard-secondary .hero-kpis { gap: 16px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.home-dashboard.home-dashboard-secondary .hero-copy { padding: 0; }
+.home-dashboard.home-dashboard-secondary .hero-copy h2 { font: 500 var(--title-lg)/1.1 var(--font-display); letter-spacing: -.01em; margin: 0; }
+.home-dashboard.home-dashboard-secondary .hero-kpis { gap: 32px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .home-dashboard.home-dashboard-secondary .hero-kpi + .hero-kpi { border: 0; border-top: 1px solid var(--editorial-rule); }
 .home-dashboard.home-dashboard-secondary .hero-kpi {
+  /* Label, figure and caption share one left edge. */
+  grid-template-columns: minmax(0, 1fr); align-content: start; gap: 6px;
   background: transparent; border: 0; border-top: 1px solid var(--editorial-rule);
-  border-radius: 0; box-shadow: none; padding: 12px 0; min-height: 0;
+  border-radius: 0; box-shadow: none; padding: 14px 0 0; min-height: 0;
 }
-.home-dashboard.home-dashboard-secondary .hero-kpi > span { font-size: var(--text-xs); font-weight: 500; letter-spacing: .035em; }
-.home-dashboard.home-dashboard-secondary .hero-kpi > strong { font: normal 1.65rem/1.2 var(--font-display); letter-spacing: -.02em; }
-.home-dashboard.home-dashboard-secondary .hero-kpi p { font-size: var(--text-xs); margin-top: 4px; }
+.home-dashboard.home-dashboard-secondary .hero-kpi > span { color: var(--text-muted); font-size: var(--text-sm); font-weight: 400; line-height: 1.3; letter-spacing: 0; }
+.home-dashboard.home-dashboard-secondary .hero-kpi > strong { font: 500 clamp(1.6rem, 2.3vw, 2.25rem)/1.1 var(--font-display); letter-spacing: -.01em; }
+.home-dashboard.home-dashboard-secondary .hero-kpi p { justify-self: start; color: var(--text-muted); font-size: var(--text-xs); font-weight: 400; line-height: 1.4; white-space: normal; }
 .home-dashboard.home-dashboard-secondary .dashboard-card,
 .home-dashboard.home-dashboard-secondary .dashboard-card:hover {
   background: transparent; border: 0; border-top: 1px solid var(--editorial-rule);
-  border-radius: 0; box-shadow: none; padding: 20px 16px; transform: none;
+  border-radius: 0; box-shadow: none; padding: 20px 0; transform: none;
 }
-.home-dashboard.home-dashboard-secondary .dashboard-card .card-heading { gap: 12px; align-items: start; }
-.home-dashboard.home-dashboard-secondary .dashboard-card .card-heading h2 { font: normal 1.5rem/1.2 var(--font-display); letter-spacing: -.02em; }
+/* The card already opens with a hairline: the heading adds no second one. */
+.home-dashboard.home-dashboard-secondary .dashboard-card .card-heading { gap: 12px; align-items: start; min-height: 0; padding-bottom: 0; border-bottom: 0; }
+.home-dashboard.home-dashboard-secondary .dashboard-card .card-heading h2 { font: 500 var(--title-sm)/1.2 var(--font-display); letter-spacing: -.01em; }
 .home-dashboard.home-dashboard-secondary .dashboard-card .card-heading > div > span { font-size: var(--text-xs); font-weight: 500; letter-spacing: .1em; }
 .home-dashboard.home-dashboard-secondary .dashboard-card .card-heading > strong {
   background: transparent; border: 0; border-radius: 0; box-shadow: none;
-  padding: 0; font: normal 1.4rem/1.2 var(--font-display);
+  min-width: 0; padding: 0; font: 500 var(--title-sm)/1.2 var(--font-display);
 }
 .home-dashboard.home-dashboard-secondary :is(.daily-picks-card, .balance-overview-card, .portfolio-value-explorer) { background: var(--editorial-paper); }
 .home-dashboard.home-dashboard-secondary .dashboard-card-intro { font-weight: 400; font-size: var(--text-sm); line-height: 1.6; }
 .home-dashboard.home-dashboard-secondary .action-row { border-radius: 0; box-shadow: none; background: transparent; border-bottom: 1px solid var(--editorial-rule); }
 .home-dashboard.home-dashboard-secondary .bar-track { border: 0; border-radius: 0; height: 6px; box-shadow: none; }
-.home-dashboard.home-dashboard-secondary .bar-track > span { border-radius: 0; box-shadow: none; }
+.home-dashboard.home-dashboard-secondary .bar-track > span { border-radius: 0; box-shadow: none; background: var(--accent); }
 .home-dashboard.home-dashboard-secondary :is(.balance-indicator, .daily-summary-kpis > div, .portfolio-value-insights > div) {
   background: transparent; border: 0; border-top: 1px solid var(--editorial-rule);
-  border-radius: 0; box-shadow: none; padding: 14px 8px;
+  border-radius: 0; box-shadow: none; padding: 14px 0;
 }
-.home-dashboard.home-dashboard-secondary :is(.balance-indicator, .daily-summary-kpis > div, .portfolio-value-insights > div) > strong { font: normal 1.6rem/1.2 var(--font-display); }
-.home-dashboard.home-dashboard-secondary .balance-tone-grid > button { background: transparent; border: 0; border-bottom: 1px solid var(--editorial-rule); border-radius: 0; box-shadow: none; }
+.home-dashboard.home-dashboard-secondary :is(.balance-indicator, .daily-summary-kpis > div, .portfolio-value-insights > div) > strong { font: 500 var(--title-md)/1.2 var(--font-display); }
+.home-dashboard.home-dashboard-secondary .balance-tone-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; }
+.home-dashboard.home-dashboard-secondary .balance-tone-grid > button { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 44px; padding: 8px 0; background: transparent; border: 0; border-bottom: 1px solid var(--editorial-rule); border-radius: 0; box-shadow: none; font-weight: 400; }
+.home-dashboard.home-dashboard-secondary .balance-tone-grid > button strong { grid-column: auto; font: 500 var(--text-lg)/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .home-dashboard.home-dashboard-secondary :is(.daily-tone-group, .daily-premium-panel, .top-value-showcase-item) {
   border: 0; border-top: 1px solid var(--editorial-rule); border-radius: 0;
   background: transparent; box-shadow: none;
 }
 .home-dashboard.home-dashboard-secondary .daily-premium-panel { background: var(--editorial-paper); }
 .home-dashboard.home-dashboard-secondary .dashboard-bottle-tile { border-radius: 0; box-shadow: none; background: transparent; }
-.home-dashboard.home-dashboard-secondary :is(.daily-slide-copy, .dashboard-bottle-copy, .top-value-showcase-copy) > strong { font: normal 1.15rem/1.2 var(--font-display); }
-.home-dashboard.home-dashboard-secondary .top-value-showcase-value strong { font: normal 1.3rem/1.2 var(--font-display); }
+.home-dashboard.home-dashboard-secondary :is(.daily-slide-copy, .dashboard-bottle-copy, .top-value-showcase-copy) > strong { font: 500 1.125rem/1.2 var(--font-display); }
+.home-dashboard.home-dashboard-secondary .top-value-showcase-value strong { font: 500 var(--title-sm)/1.2 var(--font-display); }
+.home-dashboard.home-dashboard-secondary .top-value-showcase-grid { gap: 32px; }
+.home-dashboard.home-dashboard-secondary .top-value-showcase-item { padding: 14px 0; grid-template-rows: auto auto 1fr auto; }
 .home-dashboard.home-dashboard-secondary .top-value-showcase-photo { display: block; height: 165px; margin: 0 0 8px; }
-.home-dashboard.home-dashboard-secondary .top-value-showcase-copy strong { white-space: normal; }
-.home-dashboard.home-dashboard-secondary .top-value-showcase-photo .key-position-bottle-visual { position: static; inset: auto; transform: none; display: block; height: 100%; width: 100%; }
+.home-dashboard.home-dashboard-secondary .top-value-showcase-copy :is(strong, em) { white-space: normal; }
+.home-dashboard.home-dashboard-secondary .top-value-showcase-photo .key-position-bottle-visual { position: relative; inset: auto; transform: none; display: block; height: 100%; width: 100%; }
+.home-dashboard.home-dashboard-secondary .dashboard-section-icon { color: var(--accent-text); }
+/* The floor shadow hugs a bottle that is about 28px wide. */
+.home-dashboard.home-dashboard-secondary .top-value-showcase-photo .key-position-bottle-visual::after { width: 64px; bottom: 2px; }
 .home-dashboard.home-dashboard-secondary .top-value-showcase-photo img { height: 100%; max-height: 100%; width: 100%; object-fit: contain; }
 .home-dashboard.home-dashboard-secondary :is(.portfolio-value-explorer-summary > div, .portfolio-value-insights > button) { border: 0; border-top: 1px solid var(--editorial-rule); border-radius: 0; box-shadow: none; background: transparent; }
 .home-dashboard.home-dashboard-secondary .portfolio-value-insights > button strong { font: normal 1.3rem/1.2 var(--font-display); }
@@ -70,13 +80,13 @@
 .home-dashboard.home-dashboard-secondary :is(.timeline-kpis > div, .maturity-panorama-kpi, .taste-profile-hero-metrics > div) {
   background: transparent; border: 0; border-top: 1px solid var(--editorial-rule); border-radius: 0; box-shadow: none;
 }
-.home-dashboard.home-dashboard-secondary :is(.timeline-kpis > div, .maturity-panorama-kpi) > strong { font: normal 1.5rem/1.2 var(--font-display); }
+.home-dashboard.home-dashboard-secondary :is(.timeline-kpis > div, .maturity-panorama-kpi) > strong { font: 500 var(--title-md)/1.2 var(--font-display); }
+.home-dashboard.home-dashboard-secondary .maturity-panorama-kpi { padding: 12px 0; }
 .home-dashboard.home-dashboard-secondary .timeline-kpis > div > span { font-size: var(--text-xs); font-weight: 500; letter-spacing: .04em; }
 .home-dashboard.home-dashboard-secondary .maturity-stream-card { border: 0; border-top: 1px solid var(--editorial-rule); border-radius: 0; box-shadow: none; background: transparent; }
 @media (max-width: 900px) {
   .authenticated-app-shell .home-dashboard.home-dashboard-secondary .hero-panel { padding: 0 0 8px; gap: 10px; }
-  .authenticated-app-shell .home-dashboard.home-dashboard-secondary .hero-copy .eyebrow { display: none; }
-  .authenticated-app-shell .home-dashboard.home-dashboard-secondary .hero-copy h2 { font-size: 1.4rem; margin: 0; }
+  .authenticated-app-shell .home-dashboard.home-dashboard-secondary .hero-copy h2 { font-size: var(--title-md); }
   .authenticated-app-shell .home-dashboard.home-dashboard-secondary .hero-kpis { gap: 0; }
   .authenticated-app-shell .home-dashboard.home-dashboard-secondary .hero-kpi {
     grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 2px 12px;
@@ -86,9 +96,9 @@
   .authenticated-app-shell .home-dashboard.home-dashboard-secondary .hero-kpi > strong { grid-column: 2; grid-row: 1 / 3; align-self: center; font-size: var(--title-sm); text-align: right; overflow-wrap: anywhere; }
   .authenticated-app-shell .home-dashboard.home-dashboard-secondary .hero-kpi > p { grid-column: 1; grid-row: 2; align-self: start; justify-self: start; margin: 0; max-width: 100%; white-space: normal; font-size: var(--text-xs); font-weight: 400; line-height: 1.25; text-align: left; }
   .authenticated-app-shell .home-dashboard.home-dashboard-secondary .dashboard-card { padding: 18px 12px; border-radius: 0; box-shadow: none; }
-  .authenticated-app-shell .home-dashboard.home-dashboard-secondary .dashboard-card .card-heading h2 { font-size: 1.35rem; }
   .authenticated-app-shell .home-dashboard.home-dashboard-secondary .dashboard-card { gap: 12px; padding-block: 12px; }
   .authenticated-app-shell .home-dashboard.home-dashboard-secondary .dashboard-card-intro { margin-block: 0; font-size: var(--text-xs); line-height: 1.45; }
+  .authenticated-app-shell .home-dashboard.home-dashboard-secondary .balance-tone-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .authenticated-app-shell .home-dashboard.home-dashboard-secondary .daily-style-heading { gap: 4px; }
   .authenticated-app-shell .home-dashboard.home-dashboard-secondary .timeline-kpis { gap: 0; }
   .authenticated-app-shell .home-dashboard.home-dashboard-secondary .timeline-kpis > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }

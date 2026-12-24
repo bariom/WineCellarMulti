@@ -23,17 +23,11 @@ output {
 }
 
 /* Eyebrows / kickers: small, spaced, gold. */
-.eyebrow,
-.cellar-home-kicker {
+.eyebrow {
   font-size: var(--text-xs);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--accent-text);
-}
-
-/* The Home kicker sits on the photo hero, where the bright gold reads. */
-.cellar-home-kicker {
-  color: var(--accent);
 }
 
 /* Display headings use the serif's optical sizing. */

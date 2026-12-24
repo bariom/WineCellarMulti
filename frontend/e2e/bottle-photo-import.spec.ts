@@ -48,7 +48,7 @@ async function openChooser(page: Page) {
   await page.goto("/");
   if ((page.viewportSize()?.width || 0) >= 1000) {
     await page.getByRole("button", { name: /^Cantina \(/ }).click();
-    await page.getByRole("button", { name: "Aggiungi vino", exact: true }).click();
+    await page.getByRole("button", { name: "Aggiungi", exact: true }).click();
   } else {
     await page.getByRole("button", { name: "Aggiungi", exact: true }).first().click();
   }

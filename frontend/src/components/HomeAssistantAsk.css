@@ -21,7 +21,8 @@
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
-.home-assistant-ask > .app-icon { flex: none; width: 1.35rem; height: 1.35rem; color: var(--cellar-header-accent); }
+.home-assistant-ask :is(.app-icon, .app-icon-spark) { color: var(--cellar-header-accent); }
+.home-assistant-ask > .app-icon { flex: none; width: 1.35rem; height: 1.35rem; }
 .home-assistant-ask input {
   flex: 1 1 auto;
   min-width: 0;
@@ -60,6 +61,12 @@
   border: 1px solid color-mix(in srgb, var(--cellar-header-accent) 70%, transparent);
   color: #f6efe2;
   font-size: var(--text-lg);
+}
+
+/* Phones: the topbar grid gap already separates the figures, the bar and "Will I like it?". */
+@media (max-width: 900px) {
+  .home-assistant-ask { margin-top: 4px; }
+  .home-assistant-ask + .home-quick-look { margin-top: 0; }
 }
 
 /* Desktop: under the search field, as wide as it; the title and figures keep the left column. */

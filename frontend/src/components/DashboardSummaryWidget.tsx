@@ -5,6 +5,7 @@ import { normalizeWineType } from "../domain/wineTypes";
 import { currentUserSharePct, isWinePhysicallyInCellar, isToCollectWine, isFutureDeliveryWine, isWineReadyToPrioritize } from "../domain/cellar";
 import { formatMoney, wineTone } from "./panelSupport";
 import { KeyPositionBottleVisual } from "./KeyPositionCardParts";
+import { ProducerVintage } from "./ProducerVintage";
 import { featuredCaption, type FeaturedWine } from "./FeaturedWineDetails";
 import { personalDashboardCatalogue } from "./personalDashboardCatalogue";
 import { groupSummary, historyChange, recordedValue, sumBottles, topSummary, useDashboardResource, validWindow, type SummarySlice } from "./dashboardSummaryData";
@@ -70,14 +71,13 @@ export default function DashboardSummaryWidget({ widget, locale, wines, session 
     return <div className="summary-empty" role="alert"><p>{message}</p>{code && <small>{it ? "Codice risposta" : "Response code"}: {code}</small>}<button type="button" className="secondary" onClick={resource.retry}>{it ? "Riprova" : "Retry"}</button></div>;
   };
   const currencyPicker = currencies.length > 1 ? <label className="summary-control">{it ? "Valuta" : "Currency"}<select aria-label={it ? "Valuta" : "Currency"} value={currency} onChange={event => setCurrency(event.target.value)}>{currencies.map(value => <option key={value}>{value}</option>)}</select></label> : null;
-  const wineLabel = (wine: Wine) => [wine.producer, wine.vintage].filter(Boolean).join(" · ");
   const date = (value?: string | null) => value && Number.isFinite(Date.parse(value)) ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(new Date(value)) : unknown;
   function gallery(items: Wine[], caption: (wine: Wine) => ReactNode, one = false) {
     const single = one || items.length === 1;
     return items.length ? <div className={`summary-bottles${single ? " summary-bottles-single" : ""}`} style={single ? undefined : { gridTemplateColumns: `repeat(${Math.min(3, items.length)}, minmax(0, 1fr))` }}>
       {items.slice(0, 3).map(wine => <button type="button" className="summary-bottle" key={wine.id} onClick={() => onOpen(wine)}>
         <KeyPositionBottleVisual photoUrl={canShowPhotos ? wine.photo_thumbnail_url || wine.photo_detail_url : ""} tone={wineTone(wine.type)} />
-        <span className="summary-bottle-copy"><strong>{wine.name}</strong><small>{wineLabel(wine)}</small><span>{caption(wine)}</span></span>
+        <span className="summary-bottle-copy"><strong>{wine.name}</strong><small><ProducerVintage wine={wine} /></small><span>{caption(wine)}</span></span>
       </button>)}
     </div> : empty();
   }

@@ -11,6 +11,7 @@ import { ChartDonut } from "@phosphor-icons/react/dist/csr/ChartDonut";
 import { ChartLineUp } from "@phosphor-icons/react/dist/csr/ChartLineUp";
 import { CheckCircle } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { DownloadSimple } from "@phosphor-icons/react/dist/csr/DownloadSimple";
+import { ForkKnife } from "@phosphor-icons/react/dist/csr/ForkKnife";
 import { Funnel } from "@phosphor-icons/react/dist/csr/Funnel";
 import { GearSix } from "@phosphor-icons/react/dist/csr/GearSix";
 import { Headphones } from "@phosphor-icons/react/dist/csr/Headphones";
@@ -20,20 +21,18 @@ import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass"
 import { MapPin } from "@phosphor-icons/react/dist/csr/MapPin";
 import { Microphone } from "@phosphor-icons/react/dist/csr/Microphone";
 import { NewspaperClipping } from "@phosphor-icons/react/dist/csr/NewspaperClipping";
-import { Martini } from "@phosphor-icons/react/dist/csr/Martini";
 import { List } from "@phosphor-icons/react/dist/csr/List";
 import { Package } from "@phosphor-icons/react/dist/csr/Package";
 import { PencilSimple } from "@phosphor-icons/react/dist/csr/PencilSimple";
 import { Pulse } from "@phosphor-icons/react/dist/csr/Pulse";
 import { Robot } from "@phosphor-icons/react/dist/csr/Robot";
-import { Scan } from "@phosphor-icons/react/dist/csr/Scan";
 import { ShoppingBag } from "@phosphor-icons/react/dist/csr/ShoppingBag";
+import { Question } from "@phosphor-icons/react/dist/csr/Question";
 import { Receipt } from "@phosphor-icons/react/dist/csr/Receipt";
 import { SignOut } from "@phosphor-icons/react/dist/csr/SignOut";
 import { Smiley } from "@phosphor-icons/react/dist/csr/Smiley";
 import { SmileySad } from "@phosphor-icons/react/dist/csr/SmileySad";
 import { SpeakerHigh } from "@phosphor-icons/react/dist/csr/SpeakerHigh";
-import { Sparkle } from "@phosphor-icons/react/dist/csr/Sparkle";
 import { StarFour } from "@phosphor-icons/react/dist/csr/StarFour";
 import { Stop } from "@phosphor-icons/react/dist/csr/Stop";
 import { ThumbsDown } from "@phosphor-icons/react/dist/csr/ThumbsDown";
@@ -52,7 +51,7 @@ export type AppIconName =
   | "edit" | "delete" | "import" | "export" | "compare" | "camera" | "chevron-left" | "chevron-right"
   | "sentiment-positive" | "sentiment-negative" | "status-delivered" | "status-pickup" | "status-shipped" | "status-ordered"
   | "glass-sparkle" | "tasting" | "assistant" | "buying" | "calendar" | "chart" | "star" | "users" | "settings" | "logout" | "bell" | "location" | "grapes" | "menu" | "newspaper" | "pulse" | "archive" | "sales"
-  | "thumbs-up" | "thumbs-down" | "speaker" | "stop" | "microphone" | "headphones" | "idea" | "account";
+  | "thumbs-up" | "thumbs-down" | "speaker" | "stop" | "microphone" | "headphones" | "idea" | "account" | "restaurant" | "help";
 
 type IconVariant = "action" | "navigation" | "feature" | "premium" | "ai" | "status";
 type IconTone = "default" | "muted" | "accent" | "success" | "warning" | "danger" | "ai";
@@ -73,10 +72,10 @@ const icons: Record<AppIconName, typeof Wine> = {
   import: DownloadSimple, export: UploadSimple, compare: ChartLineUp, camera: Camera,
   "chevron-left": CaretLeft, "chevron-right": CaretRight, "sentiment-positive": Smiley,
   "sentiment-negative": SmileySad, "status-delivered": CheckCircle, "status-pickup": Package,
-  "status-shipped": Truck, "status-ordered": CalendarBlank, "glass-sparkle": Martini, assistant: Robot, buying: ShoppingBag,
+  "status-shipped": Truck, "status-ordered": CalendarBlank, "glass-sparkle": Wine, assistant: Robot, buying: ShoppingBag,
   tasting: Wine, calendar: CalendarBlank, chart: ChartLineUp, star: StarFour, users: UsersThree, settings: GearSix,
   logout: SignOut, bell: BellRinging, location: MapPin, grapes: Wine, menu: List, newspaper: NewspaperClipping, pulse: Pulse, archive: Archive, sales: Receipt,
-  "thumbs-up": ThumbsUp, "thumbs-down": ThumbsDown, speaker: SpeakerHigh, stop: Stop, microphone: Microphone, headphones: Headphones, idea: Lightbulb, account: UserCircle,
+  "thumbs-up": ThumbsUp, "thumbs-down": ThumbsDown, speaker: SpeakerHigh, stop: Stop, microphone: Microphone, headphones: Headphones, idea: Lightbulb, account: UserCircle, restaurant: ForkKnife, help: Question,
 };
 
 /** Vinaris adapter over Phosphor: duotone section icons and precise operational controls. */
@@ -89,9 +88,8 @@ export function AppIcon({
   return (
     <span className={`app-icon app-icon--${variant} app-icon--${tone}${background ? " has-background" : ""}${active ? " is-active" : ""} ${className}`.trim()}>
       <Icon size={size} weight={weight} aria-hidden={decorative ? true : undefined} focusable="false" {...props} />
-      {variant === "ai" || (variant === "premium" && detailLevel === "rich") ? <StarFour className="app-icon-spark" size="0.38em" weight="fill" aria-hidden="true" /> : null}
-      {name === "glass-sparkle" ? <Sparkle className="app-icon-spark" size="0.38em" weight="fill" aria-hidden="true" /> : null}
-      {name === "camera" && variant !== "action" ? <Scan className="app-icon-scan" size="0.64em" weight="bold" aria-hidden="true" /> : null}
+      {/* The star marks AI. */}
+      {variant === "ai" || name === "glass-sparkle" || (variant === "premium" && detailLevel === "rich") ? <StarFour className="app-icon-spark" size="0.38em" weight="fill" aria-hidden="true" /> : null}
     </span>
   );
 }

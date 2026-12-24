@@ -33,9 +33,12 @@
 }
 
 /* Stats toggle: same quiet link on phones as on desktop (the icon bubble was empty). */
-:root .cellar-workspace .wine-list > .stats-panel-wrapper:not([open]) > .cellar-stats-summary {
+:root .cellar-workspace .wine-list > .stats-panel-wrapper > .cellar-stats-summary {
   justify-content: flex-start;
   gap: 8px;
+}
+
+:root .cellar-workspace .wine-list > .stats-panel-wrapper:not([open]) > .cellar-stats-summary {
   min-height: 40px;
   padding: 4px 2px;
   border: 0;
@@ -58,16 +61,117 @@
   --icon-accent: currentColor;
 }
 
+/* The statistics open full width; closed, they are a quiet link on the title row. */
+@media (min-width: 1100px) {
+  :root .authenticated-app-shell .cellar-workspace .wine-list > .stats-panel-wrapper:has(.cellar-stats-dashboard):not([open]) {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+    width: auto;
+    margin: 0;
+    gap: 0;
+    border: 0;
+    container-type: normal;
+  }
+
+  :root .authenticated-app-shell .cellar-workspace .wine-list > .stats-panel-wrapper:not([open]) > .cellar-stats-summary {
+    margin: 0;
+    padding: 0 18px 0 0;
+  }
+}
+
+/* ---------- Grouping: one quiet line, switch then groups ---------- */
+:root .cellar-workspace .wine-tone-groups {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+:root .cellar-workspace .wine-tone-groups > .wine-category-results {
+  grid-column: 1 / -1;
+}
+
+:root .cellar-workspace .wine-tone-groups > .cellar-wine-grouping-header {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* The rail clips what overflows it: its focus ring is drawn inside the pill. */
+:root .wine-category-rail > button:focus-visible { outline-offset: -2px; }
+
+/* The fade tells there is more to scroll; the end padding keeps the last group clear of it. */
+.wine-category-rail {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 28px 2px 2px;
+  overflow-x: auto;
+  cursor: grab;
+  scrollbar-width: none;
+  user-select: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+}
+
+.wine-category-rail.is-dragging { cursor: grabbing; }
+.wine-category-rail::-webkit-scrollbar { display: none; }
+
+:root .wine-category-rail > button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font: 600 var(--text-sm)/1 var(--font-ui);
+  white-space: nowrap;
+}
+
+.wine-category-rail > button:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--text); }
+
+:root .wine-category-rail > button.active {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--hairline-gold);
+  color: var(--text);
+}
+
+.wine-category-rail small {
+  color: var(--text-muted);
+  font: 500 var(--text-xs)/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.wine-category-rail .wine-dot { flex: none; width: 8px; height: 8px; margin: 0; border: 0; }
+
+/* The open group spells out its count; the others show the number and keep the words for screen readers. */
+.wine-category-rail > button.active > small:has(+ .wine-category-words) { display: none; }
+.wine-category-rail > button:not(.active) > .wine-category-words {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 1099px) {
+  :root .wine-category-rail > button,
+  :root .cellar-workspace .wine-grouping-switch button { min-height: 44px; }
+}
+
 /* ---------- Rows: one surface, hairline separators ---------- */
 :root .cellar-workspace .wine-category-results {
+  gap: 0;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface);
-}
-
-:root .cellar-workspace .wine-category-results > .wine-tone-group-toggle {
-  display: none;
 }
 
 :root .cellar-workspace .wine-category-results .list-item-block {
@@ -108,13 +212,13 @@
 }
 
 :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row):hover {
-  background-color: var(--surface-muted);
+  background-color: color-mix(in srgb, var(--accent) 5%, var(--surface));
   box-shadow: none;
   transform: none;
 }
 
 :root .cellar-workspace .wine-list .wine-row.selected:not(.wishlist-row) {
-  background-color: color-mix(in srgb, var(--primary) 7%, var(--surface));
+  background-color: color-mix(in srgb, var(--accent) 10%, var(--surface));
 }
 
 :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .wine-row-bottle-photo {
@@ -146,7 +250,7 @@
   padding-left: 0 !important;
 }
 
-/* Name and vintage: serif name, vintage as plain text. */
+/* Name and vintage. */
 :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .wine-row-main > h3 {
   display: flex;
   align-items: baseline;
@@ -157,12 +261,8 @@
   color: var(--text);
 }
 
-:root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .wine-row-main > h3 > .wine-dot {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  align-self: center;
-}
+/* The coloured edge and the bottle carry the type; a dot would push the name off the text edge. */
+:root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .wine-row-main > h3 > .wine-dot { display: none; }
 
 :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .wine-title-row {
   display: inline;
@@ -213,6 +313,7 @@
 :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .row-primary > :is(.wine-producer, .wine-quantity) {
   display: inline;
   width: auto;
+  min-height: 0;
   padding: 0;
   border: 0;
   background: none;
@@ -284,6 +385,41 @@
   font-size: var(--text-xs);
 }
 
+/* Tags as words with a small swatch of the user's colour: no pill, the line exists only when there are tags. */
+:root :is(.cellar-workspace, .history-workspace) .wine-list .wine-row:not(.wishlist-row) .row-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  margin: 3px 0 1px;
+}
+
+:root :is(.cellar-workspace, .history-workspace) .wine-list .wine-row:not(.wishlist-row) .row-tags > .row-chip:is(.row-tag-chip, .row-tag-more) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font: 600 var(--text-xs)/1.4 var(--font-ui);
+}
+
+:root :is(.cellar-workspace, .history-workspace) .wine-list .wine-row:not(.wishlist-row) .row-tags > .row-tag-more { color: var(--text-muted); }
+
+:root :is(.cellar-workspace, .history-workspace) .wine-list .wine-row:not(.wishlist-row) .row-tag-chip::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--tag-color, var(--border-strong));
+}
+
 /* Maturity: a clear bar plus one phrase that says what to do, coloured by phase. */
 :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .mini-drink-window {
   grid-area: window;
@@ -291,17 +427,18 @@
   width: auto;
   max-width: none;
   display: grid;
-  grid-template-columns: minmax(120px, 190px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    "years phrase"
-    "track phrase";
+    "phrase years"
+    "track track";
   align-items: center;
-  gap: 3px 12px;
+  gap: 5px 10px;
   min-width: 0;
   margin: 6px 0 0;
   padding: 0;
   border: 0;
   background: none;
+  box-shadow: none;
   --phase-color: var(--drink-ideal);
 }
 
@@ -309,12 +446,12 @@
 :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .mini-drink-window[data-phase="soon"] { --phase-color: color-mix(in srgb, var(--drink-soon) 80%, var(--text)); }
 :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .mini-drink-window[data-phase="past"] { --phase-color: var(--drink-past); }
 
-/* Years above the bar: start, ideal period, end. */
+/* Start and end only: the phrase already names the ideal years. The wide list has room for all three. */
 :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .mini-window-labels {
   grid-area: years;
   display: flex;
-  justify-content: space-between;
-  gap: 6px;
+  justify-content: flex-end;
+  gap: 0;
   margin: 0;
   padding: 0;
   color: var(--text-muted);
@@ -325,15 +462,21 @@
 }
 
 :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .mini-window-labels > span:nth-child(2) {
+  display: none;
   color: var(--drink-ideal);
   font-weight: 600;
+}
+
+:root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .mini-window-labels > span:last-child::before {
+  content: "\2013";
+  margin: 0 4px;
 }
 
 :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .mini-window-track {
   position: relative;
   grid-area: track;
   width: 100%;
-  height: 8px;
+  height: 6px;
   margin: 0;
   border: 0;
   border-radius: var(--radius-pill);
@@ -351,8 +494,8 @@
 
 :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .mini-window-current {
   top: 50%;
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   border: 3px solid var(--text);
   border-radius: 50%;
   background: var(--surface);
@@ -374,8 +517,9 @@
   display: grid;
   grid-template-columns: none;
   justify-items: end;
-  align-self: center;
-  gap: 2px;
+  align-self: start;
+  justify-self: end;
+  gap: 3px;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -395,101 +539,167 @@
   display: none;
 }
 
-:root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-price-block > div:first-child strong {
+:root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-price-block > div:not(.row-price-total) strong {
   color: var(--financial-text);
   font: 500 1.125rem/1.1 var(--font-display);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-:root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-price-block > div:last-child strong {
+:root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-price-block > .row-price-total strong {
   color: var(--text-muted);
   font: 500 var(--text-xs)/1.2 var(--font-ui);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-:root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-price-block > div:last-child strong::after {
+:root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-price-block > .row-price-total strong::after {
   content: " tot.";
 }
 
 /* Phones: actions live in the detail sheet (Confronta, Modifica, Abbinamento). */
 @media (max-width: 820px) {
-  /* Years, bar and phrase stack so the phrase gets the full row width. */
-  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .mini-drink-window {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "years"
-      "track"
-      "phrase";
-    gap: 4px;
-  }
-
-  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .mini-window-phase {
-    margin-top: 2px;
-  }
-
   :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-actions {
     display: none;
   }
 }
 
-/* Wider screens: actions stay in the row as quiet icon buttons. */
+/* Wider screens: the price heads a right-hand column with three quiet icon actions under it. */
 @media (min-width: 821px) {
   :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) {
-    grid-template-columns: 64px minmax(0, 1fr) auto auto;
+    grid-template-columns: 60px minmax(0, 1fr) 116px;
     grid-template-areas:
-      "art main price actions"
-      "art window price actions";
-    padding: 12px 16px;
+      "art main price"
+      "art window actions";
+    gap: 6px 18px;
+    padding: 12px 16px 12px 20px;
   }
 
   :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .wine-row-bottle-photo {
-    width: 64px;
-    height: 100px;
+    width: 60px;
+    height: 96px;
   }
+
+  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .mini-drink-window { margin: 0; }
+
+  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .row-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+  }
+
+  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .row-footer > * { margin: 0; }
 
   :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-actions {
     grid-area: actions;
     display: flex;
-    gap: 2px;
-    margin: 0;
+    justify-content: flex-end;
+    align-self: end;
+    width: auto;
+    min-width: 0;
+    margin: 0 -8px 0 0;
     padding: 0;
     border: 0;
     background: none;
+    opacity: 0.8;
+    transition: opacity var(--dur-fast) var(--ease-out);
   }
 
+  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row):is(:hover, :focus-within, .selected) > .row-actions { opacity: 1; }
+
   :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-actions > button {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 40px;
-    padding: 0 10px;
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    min-width: 0;
+    height: 36px;
+    min-height: 0;
+    padding: 0;
     border: 0;
+    border-radius: var(--radius-pill);
     background: none;
     box-shadow: none;
     color: var(--text-muted);
-    font: 500 var(--text-sm)/1 var(--font-ui);
   }
 
   :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-actions > button:hover:not(:disabled) {
-    background: var(--surface-muted);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
     color: var(--text);
   }
 
+  /* Chosen for comparison. */
   :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-actions > button:not(.secondary) {
-    color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 9%, transparent);
+    background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+    box-shadow: inset 0 0 0 1px var(--hairline-gold);
+    color: var(--accent-text);
+  }
+
+  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-actions .action-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
-@media (min-width: 821px) {
-  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-actions {
-    flex-direction: column;
-    align-items: flex-start;
-    width: auto;
-    min-width: 0;
+/* A finger needs the full target and has no hover to reveal the actions. */
+@media (min-width: 821px) and (hover: none) {
+  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) { grid-template-columns: 60px minmax(0, 1fr) 132px; }
+  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-actions { opacity: 1; }
+  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-actions > button { width: 44px; height: 44px; }
+}
+
+/* Room for four calm columns: bottle, identity, drinking window, price. The list
+ * is narrow again at 1100-1279px, where the detail panel stands beside it. */
+@media (min-width: 821px) and (max-width: 1099px), (min-width: 1280px) {
+  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) {
+    grid-template-columns: 60px minmax(0, 1fr) clamp(160px, 13vw, 190px) 116px;
+    grid-template-areas:
+      "art main window price"
+      "art main window actions";
   }
+
+  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .mini-drink-window {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "phrase"
+      "track"
+      "years";
+    gap: 8px;
+  }
+
+  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .mini-window-labels { justify-content: space-between; }
+  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .mini-window-labels > span:nth-child(2) { display: inline; }
+  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .mini-window-labels > span:last-child::before { content: none; }
+}
+
+/* Tablet split view: the open wine takes half the screen, so the rows go back to the
+ * narrow layout and the actions live in the detail, as on phones. */
+@media (min-width: 821px) and (max-width: 1099px) {
+  :root .cellar-workspace:has(.mobile-inline-detail) .wine-list .wine-row:not(.wishlist-row) {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "art main price"
+      "art window window";
+    gap: 6px 14px;
+    padding: 12px 14px 12px 16px;
+  }
+
+  :root .cellar-workspace:has(.mobile-inline-detail) .wine-list .wine-row:not(.wishlist-row) > .row-actions { display: none; }
+
+  :root .cellar-workspace:has(.mobile-inline-detail) .wine-list .wine-row:not(.wishlist-row) > .mini-drink-window {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "phrase years"
+      "track track";
+    gap: 5px 10px;
+  }
+
+  :root .cellar-workspace:has(.mobile-inline-detail) .wine-list .wine-row:not(.wishlist-row) .mini-window-labels > span:nth-child(2) { display: none; }
+  :root .cellar-workspace:has(.mobile-inline-detail) .wine-list .wine-row:not(.wishlist-row) .mini-window-labels > span:last-child::before { content: "\2013"; }
 }
 
 /* Tags on their own line; rating, taste and place share a footer, drawn as one
@@ -518,14 +728,14 @@
       "art origin total"
       "art tags tags"
       "art window window"
-      "foot foot foot";
+      "art foot foot";
     align-items: start;
     gap: 0 12px;
     padding: 14px 14px 10px 16px;
   }
 
   :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .wine-row-bottle-photo {
-    grid-row: 1 / 6;
+    grid-row: 1 / 7;
     align-self: start;
     width: 44px;
     height: 96px;
@@ -561,74 +771,31 @@
   }
   /* Price beside the name, total beside the origin: the producer gets the full width. */
   :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-price-block { display: contents; }
-  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-price-block > div:first-child { grid-area: price; justify-self: end; }
-  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-price-block > div:last-child { grid-area: total; justify-self: end; align-self: center; }
+  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-price-block > div:not(.row-price-total) { grid-area: price; justify-self: end; }
+  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .row-price-block > .row-price-total { grid-area: total; justify-self: end; align-self: center; }
 
   :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .row-tags {
     grid-area: tags;
-    gap: 5px;
-    margin: 8px 0 0;
-  }
-
-  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .row-tags > .row-chip.row-tag-chip {
-    display: inline-flex;
-    align-items: center;
-    min-height: 24px;
-    padding: 0 9px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
-    background-color: var(--surface-muted);
-    color: var(--text);
-    font: 600 var(--text-xs)/1.2 var(--font-ui);
-    white-space: nowrap;
+    margin: 6px 0 0;
   }
 
   :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) > .mini-drink-window {
-    grid-area: window;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "phrase years"
-      "track track";
-    gap: 4px 10px;
-    margin: 10px 0 0;
+    margin-top: 10px;
   }
 
-  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .mini-window-phase {
-    margin: 0;
-    font-size: var(--text-xs);
-    white-space: normal;
-  }
-
-  /* The phrase already names the ideal years: the bar keeps only start and end. */
-  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .mini-window-labels {
-    justify-content: flex-end;
-    gap: 0;
-  }
-
-  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .mini-window-labels > span:nth-child(2) {
-    display: none;
-  }
-
-  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .mini-window-labels > span:last-child::before {
-    content: "\2013";
-    margin: 0 4px;
-  }
-
-  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .mini-window-track {
-    height: 6px;
-  }
+  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .mini-window-phase { font-size: var(--text-xs); }
 
   :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .row-footer {
     grid-area: foot;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 4px 12px;
     min-width: 0;
-    min-height: 40px;
-    margin-top: 10px;
-    padding-top: 6px;
-    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+    margin-top: 8px;
   }
+
+  :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .row-footer:not(:has(.row-chips, .star-rating, .taste-heart-rating)) { margin-top: 0; }
 
   :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .row-footer > .row-meta-stack {
     flex-wrap: nowrap;
@@ -652,14 +819,13 @@
     align-items: center;
     gap: 8px;
     min-width: 0;
-    margin: 0 0 0 auto;
+    margin: 0;
   }
 
   :root .cellar-workspace .wine-list .wine-row:not(.wishlist-row) .row-footer .wine-storage-chip {
+    display: inline-flex;
+    align-items: center;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   /* The sommelier notice becomes a round icon button; its words stay for screen readers. */
@@ -682,4 +848,110 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+}
+
+/* Phones and tablets: title, statistics and filters share one line, the count sits under the title. */
+@media (max-width: 1099px) {
+  /* With no wine open the panel holds nothing visible, only its own padding and gap. */
+  .cellar-workspace > .wine-side-panel:not(:has(> :not(.side-panel-actions, .wine-detail))) { display: none; }
+
+  :root .cellar-workspace .wine-list:has(> .cellar-list-header) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0 8px;
+  }
+
+  :root .cellar-workspace .wine-list:has(> .cellar-list-header) > * { grid-column: 1 / -1; }
+  :root .cellar-workspace .wine-list > .cellar-list-header { display: contents; }
+  :root .cellar-workspace .wine-list > .cellar-list-header > h2 { grid-column: 1; grid-row: 1; margin: 0; }
+  :root .cellar-workspace .wine-list > .cellar-list-header > span { grid-column: 1; grid-row: 2; }
+
+  :root .cellar-workspace .wine-list > .cellar-list-header > .mobile-cellar-filter-trigger {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: center;
+    min-height: 44px;
+    border-radius: var(--radius-pill);
+  }
+
+  :root .cellar-workspace .wine-list > .stats-panel-wrapper:has(.cellar-stats-dashboard):not([open]) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    container-type: normal;
+  }
+
+  :root .cellar-workspace .wine-list > .stats-panel-wrapper:not([open]) > .cellar-stats-summary { min-height: 44px; padding: 0 10px; }
+  /* Everything under the title line: the statistics or filters when open, notices, groups. */
+  :root .cellar-workspace .wine-list > .wine-tone-groups,
+  :root .cellar-workspace .wine-list > .stats-panel-wrapper[open],
+  :root .cellar-workspace .wine-list > .collection-filter-dock--cellar:has(> .cellar-filter-panel[open], > .active-cellar-filters, > .cellar-sensory-note),
+  :root .cellar-workspace .wine-list > :is(.compare-summary-bar, .active-maturity-filter, .empty-state, .loading-state) { margin-top: 12px; }
+}
+
+@media (max-width: 620px) {
+  :root .cellar-workspace .cellar-list-header > h2 { font-size: var(--title-md); }
+
+  /* Beside the title there is room for the icon only; its name stays for screen readers. */
+  :root .cellar-workspace .wine-list > .stats-panel-wrapper:not([open]) > .cellar-stats-summary {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+
+  :root .cellar-workspace .wine-list > .stats-panel-wrapper:not([open]) > .cellar-stats-summary > :is(strong, span:not(.app-icon)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  :root .cellar-workspace .wine-list > .stats-panel-wrapper:not([open]) > .cellar-stats-summary::after { display: none; }
+}
+
+/* Two wines side by side: a quiet notice, not another raised panel. */
+:root .cellar-workspace .compare-summary-bar {
+  margin-bottom: 0;
+  border-color: var(--hairline-gold);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  box-shadow: none;
+}
+
+/* ---------- No wine open: one photograph, one invitation, one line of figures ---------- */
+.authenticated-app-shell.collection-workspace-shell .wine-side-panel > .wine-detail.empty-detail { scrollbar-gutter: auto; }
+
+.empty-detail.empty-detail h2 {
+  color: var(--text);
+  font: 500 var(--title-sm)/1.2 var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.empty-detail-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 14px 8px;
+  border-top: 1px solid var(--border);
+}
+
+.empty-detail-kpis article {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 2px 8px;
+  text-align: center;
+}
+
+.empty-detail-kpis article + article { border-left: 1px solid var(--border); }
+.empty-detail-kpis .app-icon { display: none; }
+.empty-detail-kpis strong { color: var(--text); font: 500 1.125rem/1.2 var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.empty-detail-kpis span { color: var(--text-muted); font: 500 var(--text-xs)/1.3 var(--font-ui); }
+
+@media (max-width: 820px) {
+  .empty-detail-kpis { display: none; }
 }

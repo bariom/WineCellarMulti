@@ -198,7 +198,7 @@ export function CellarRack({ location, locale, onSelect, selected, refreshKey, o
     {moveError ? <p className="form-error" role="alert">{moveError}</p> : null}
     {front ? <p className="consume-help">{it ? "Le bottiglie davanti sono più grandi e coprono in parte quelle dietro." : "Front bottles are larger and partly cover the ones behind."}</p> : null}
     <ul className="cellar-rack-legend" aria-label={it ? "Legenda" : "Legend"}>
-      {(["red", "white", "rose", "sparkling"] as const).map((tone) => <li key={tone}><span className={`cellar-rack-dot is-${tone}`} />{({ red: it ? "Rosso" : "Red", white: it ? "Bianco" : "White", rose: "Rosé", sparkling: it ? "Bollicine" : "Sparkling" })[tone]}</li>)}
+      {(["red", "white", "rose", "sparkling", ...(slots.some((slot) => ["sweet", "other"].includes(wineTone(slot.wine_type))) ? ["sweet"] : [])] as const).map((tone) => <li key={tone}><span className={`cellar-rack-dot is-${tone}`} />{({ red: it ? "Rosso" : "Red", white: it ? "Bianco" : "White", rose: "Rosé", sparkling: it ? "Bollicine" : "Sparkling", sweet: it ? "Dolce e altri" : "Sweet and other" })[tone]}</li>)}
     </ul>
   </div>;
 }

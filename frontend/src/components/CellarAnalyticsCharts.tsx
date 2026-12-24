@@ -174,7 +174,6 @@ export function WineValueConstellation({
     <div className="wine-value-constellation">
       <div className="wine-value-constellation-plot" role="group" aria-label={locale === "it" ? "Composizione del valore per tipologia" : "Value composition by wine type"}>
         <svg viewBox="0 0 200 200" aria-hidden="true">
-          <circle className="wine-value-constellation-track" cx="100" cy="100" r="76" />
           {segments.map((segment) => (
             <circle
               key={segment.label}

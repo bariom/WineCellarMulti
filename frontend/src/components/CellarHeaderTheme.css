@@ -5,6 +5,10 @@
   --cellar-header-tint: 16, 44, 36;
   --cellar-header-accent: #e5b698;
   --cellar-header-border: #74887b;
+  --cellar-header-text: #faf7ef;
+  --cellar-header-muted: color-mix(in srgb, var(--cellar-header-text) 84%, var(--cellar-header-bg));
+  /* The masthead without its photo, for dialog headers. */
+  --cellar-header-banner: radial-gradient(circle at 92% 0%, color-mix(in srgb, var(--cellar-header-accent) 22%, transparent), transparent 55%), var(--cellar-header-bg);
 }
 :root[data-theme="dark"] {
   --cellar-header-bg: #172a24; --cellar-header-tint: 12, 28, 23;
@@ -38,6 +42,27 @@
   background: linear-gradient(180deg, rgba(var(--cellar-header-tint), .4509803922), transparent 58%),
     linear-gradient(90deg, rgba(var(--cellar-header-tint), .9215686275) 0%, rgba(var(--cellar-header-tint), .7019607843) 36%, rgba(var(--cellar-header-tint), .2) 68%, rgba(var(--cellar-header-tint), .1490196078) 100%);
 }
+/* Page banners: the session's photo under the theme's veil, like the masthead. */
+:is(.sommelier-hub-header, .market-offers-hero, .wine-pulse-view .wine-pulse-hero) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--cellar-header-bg);
+  color: var(--cellar-header-text);
+}
+:is(.sommelier-hub-header, .market-offers-hero, .wine-pulse-hero) > .cellar-home-backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+:is(.sommelier-hub-header, .market-offers-hero, .wine-pulse-hero) > .cellar-home-backdrop img { object-position: center 55%; }
+:is(.sommelier-hub-header, .market-offers-hero, .wine-pulse-hero) > .cellar-home-backdrop::after {
+  background: linear-gradient(90deg, rgba(var(--cellar-header-tint), .98) 0%, rgba(var(--cellar-header-tint), .88) 55%, rgba(var(--cellar-header-tint), .44));
+}
+/* On phones the text runs the full width, so the veil stays dense to the edge. */
+@media (max-width: 620px) {
+  :is(.sommelier-hub-header, .market-offers-hero, .wine-pulse-hero) > .cellar-home-backdrop::after {
+    background: linear-gradient(90deg, rgba(var(--cellar-header-tint), .96), rgba(var(--cellar-header-tint), .76));
+  }
+}
 /* The amphorae cellar's sunlit gravel sits under the desktop search and icons: shade that corner only. */
 @media (min-width: 901px) {
   .cellar-home-backdrop[data-scene="amphorae"]::before {
@@ -52,6 +77,7 @@
   background: color-mix(in srgb, var(--cellar-header-bg) 50%, transparent);
   border-color: var(--cellar-header-border);
 }
+:root .authenticated-app-shell .desktop-topbar-search .app-icon { color: var(--cellar-header-muted); }
 :root .authenticated-app-shell :is(.cellar-compact-header, .topbar:has(.cellar-home-backdrop)) .tier-badge {
   color: var(--cellar-header-accent);
   border-color: color-mix(in srgb, var(--cellar-header-accent) 75%, var(--cellar-header-bg));

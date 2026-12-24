@@ -1,5 +1,5 @@
 import { DashboardCountUp } from "../../components/DashboardCountUp";
-import { PortfolioValueSparkline, dashboardStatSvgIcon } from "../../components/dashboardGraphics";
+import { PortfolioValueSparkline } from "../../components/dashboardGraphics";
 import { formatDisplayDate, formatMoney } from "../../components/panelSupport";
 import { formatBottleCount } from "../../domain/cellar";
 import { translate, type TranslationKey } from "../../i18n";
@@ -50,24 +50,23 @@ export default function DashboardHero({
     <>
       <section className="hero-panel">
         <div className="hero-copy">
-          <p className="eyebrow">{t("dashboard")}</p>
           <h2>{dashboardFocusLabels[dashboardFocus]}</h2>
         </div>
         <div className="hero-kpis" key={dashboardFocus} role="region" tabIndex={0} aria-label={t("cellarSnapshot")}>
           {dashboardFocus === "daily" ? (
             <>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("drink_now")}</i>{t("readyToDrink")}</span>
+                <span>{t("readyToDrink")}</span>
                 <strong><DashboardCountUp value={readyInCellarWineCount} format={(value) => formatBottleCount(value, locale)} /></strong>
                 <p>{t("wines")}</p>
               </div>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("past_window")}</i>{t("nearestWindowEnd")}</span>
+                <span>{t("nearestWindowEnd")}</span>
                 <strong>{nearestDrinkNowEnd || "—"}</strong>
                 <p>{t("priority")}</p>
               </div>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("total")}</i>{t("bottles")}</span>
+                <span>{t("bottles")}</span>
                 <strong><DashboardCountUp value={cellarStats.bottles} format={(value) => formatBottleCount(value, locale)} delay={70} /></strong>
                 <p>{t("dailyRotation")}</p>
               </div>
@@ -75,17 +74,17 @@ export default function DashboardHero({
           ) : dashboardFocus === "balanced" ? (
             <>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("total")}</i>{t("bottles")}</span>
+                <span>{t("bottles")}</span>
                 <strong><DashboardCountUp value={cellarStats.bottles} format={(value) => formatBottleCount(value, locale)} /></strong>
                 <p>{t("cellar")}</p>
               </div>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("drink_now")}</i>{t("readyToDrink")}</span>
+                <span>{t("readyToDrink")}</span>
                 <strong><DashboardCountUp value={readyInCellarWineCount} format={(value) => formatBottleCount(value, locale)} delay={70} /></strong>
                 <p>{t("wines")}</p>
               </div>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("missing_data")}</i>{t("dataQuality")}</span>
+                <span>{t("dataQuality")}</span>
                 <strong><DashboardCountUp value={cellarDataCompleteness} format={(value) => `${Math.round(value)}%`} delay={140} /></strong>
                 <p>{t("balancedFocus")}</p>
               </div>
@@ -93,7 +92,7 @@ export default function DashboardHero({
           ) : dashboardFocus === "value" ? (
             <>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("total")}</i>{t("totalValue")}</span>
+                <span>{t("totalValue")}</span>
                 <strong><DashboardCountUp value={cellarStats.totalValue} format={(value) => formatMoney(value, "CHF", locale)} /></strong>
                 <p>
                   {formatBottleCount(cellarStats.myBottles, locale)} {t("bottles").toLowerCase()}
@@ -101,14 +100,14 @@ export default function DashboardHero({
                 </p>
               </div>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("mine")}</i>{locale === "it" ? "Rendimento vs acquisto" : "Return vs purchase"}</span>
+                <span>{locale === "it" ? "Rendimento vs acquisto" : "Return vs purchase"}</span>
                 <strong>
                   {purchaseValueDelta === null ? "—" : <DashboardCountUp value={purchaseValueDelta} format={(value) => `${value >= 0 ? "+" : ""}${formatMoney(value, "CHF", locale)}`} delay={70} />}
                 </strong>
                 <p>{purchaseValueDeltaPct === null ? (locale === "it" ? "Prezzi d'acquisto mancanti" : "Purchase prices missing") : `${purchaseValueDeltaPct >= 0 ? "+" : ""}${purchaseValueDeltaPct.toFixed(1)}%`}</p>
               </div>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("shared")}</i>{t("averageBottleValue")}</span>
+                <span>{t("averageBottleValue")}</span>
                 <strong><DashboardCountUp value={cellarStats.myBottles ? cellarStats.totalValue / cellarStats.myBottles : 0} format={(value) => formatMoney(value, "CHF", locale)} delay={140} /></strong>
                 <p>{cellarStats.missingValue ? `${cellarStats.missingValue} ${t("missingValue").toLowerCase()}` : (locale === "it" ? "Tutti i vini hanno un valore" : "Every wine has a value")}</p>
               </div>
@@ -116,17 +115,17 @@ export default function DashboardHero({
           ) : dashboardFocus === "readiness" ? (
             <>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("drink_now")}</i>{t("readyToDrink")}</span>
+                <span>{t("readyToDrink")}</span>
                 <strong><DashboardCountUp value={readyInCellarWineCount} format={(value) => formatBottleCount(value, locale)} /></strong>
                 <p>{t("wines")}</p>
               </div>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("drink_soon")}</i>{t("drinkIn2Years")}</span>
+                <span>{t("drinkIn2Years")}</span>
                 <strong><DashboardCountUp value={cellarStats.drinkSoon} format={(value) => formatBottleCount(value, locale)} delay={70} /></strong>
                 <p>{t("drinkingWindow")}</p>
               </div>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("past_window")}</i>{monitoringLabel}</span>
+                <span>{monitoringLabel}</span>
                 <strong><DashboardCountUp value={monitoringWines.length} format={(value) => formatBottleCount(value, locale)} delay={140} /></strong>
                 <p>{monitoringCaption}</p>
               </div>
@@ -134,17 +133,17 @@ export default function DashboardHero({
           ) : dashboardFocus === "timeline" ? (
             <>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("future_deliveries")}</i>{t("futureDeliveries")}</span>
+                <span>{t("futureDeliveries")}</span>
                 <strong><DashboardCountUp value={deliveryHorizonStats.total} format={(value) => formatBottleCount(value, locale)} /></strong>
                 <p>{t("upcomingDeliveries")}</p>
               </div>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("future_deliveries")}</i>{t("next30Days")}</span>
+                <span>{t("next30Days")}</span>
                 <strong><DashboardCountUp value={deliveryHorizonStats.next30} format={(value) => formatBottleCount(value, locale)} delay={70} /></strong>
                 <p>{t("deliveryTimeline")}</p>
               </div>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("to_collect")}</i>{locale === "it" ? "Prossima consegna" : "Next delivery"}</span>
+                <span>{locale === "it" ? "Prossima consegna" : "Next delivery"}</span>
                 <strong>{firstDeliveryTimelineItem ? formatDisplayDate(firstDeliveryTimelineItem.wine.expected_delivery) : "—"}</strong>
                 <p>{firstDeliveryTimelineItem?.wine.name || t("noActionItems")}</p>
               </div>
@@ -152,17 +151,17 @@ export default function DashboardHero({
           ) : dashboardFocus === "data" ? (
             <>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("missing_data")}</i>{t("dataCompleteness")}</span>
+                <span>{t("dataCompleteness")}</span>
                 <strong><DashboardCountUp value={cellarDataCompleteness} format={(value) => `${Math.round(value)}%`} /></strong>
                 <p>{locale === "it" ? "Copertura dati essenziali" : "Essential data coverage"}</p>
               </div>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("total")}</i>{t("incompleteData")}</span>
+                <span>{t("incompleteData")}</span>
                 <strong><DashboardCountUp value={incompleteWineCount} format={(value) => formatBottleCount(value, locale)} delay={70} /></strong>
                 <p>{t("wines")}</p>
               </div>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("missing_data")}</i>{locale === "it" ? "Campi da completare" : "Fields to complete"}</span>
+                <span>{locale === "it" ? "Campi da completare" : "Fields to complete"}</span>
                 <strong><DashboardCountUp value={cellarMissingDataCount} format={(value) => formatBottleCount(value, locale)} delay={140} /></strong>
                 <p>{t("dataQuality")}</p>
               </div>
@@ -170,17 +169,17 @@ export default function DashboardHero({
           ) : (
             <>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("mine")}</i>{t("myBottles")}</span>
+                <span>{t("myBottles")}</span>
                 <strong><DashboardCountUp value={cellarStats.myBottles} format={(value) => formatBottleCount(value, locale)} /></strong>
                 <p><DashboardCountUp value={cellarStats.myValue} format={(value) => formatMoney(value, "CHF", locale)} delay={120} /></p>
               </div>
               <div className="hero-kpi">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("shared")}</i>{t("sharedBottles")}</span>
+                <span>{t("sharedBottles")}</span>
                 <strong><DashboardCountUp value={cellarStats.sharedBottles} format={(value) => formatBottleCount(value, locale)} delay={70} /></strong>
                 <p><DashboardCountUp value={cellarStats.sharedValue} format={(value) => formatMoney(value, "CHF", locale)} delay={190} /></p>
               </div>
               <div className="hero-kpi hero-kpi--value">
-                <span><i className="stat-icon" aria-hidden="true">{dashboardStatSvgIcon("total")}</i>{t("totalValue")}</span>
+                <span>{t("totalValue")}</span>
                 <strong><DashboardCountUp value={cellarStats.totalValue} format={(value) => formatMoney(value, "CHF", locale)} delay={140} /></strong>
                 <div className="hero-kpi-value-trend">
                   <PortfolioValueSparkline points={portfolioValueHistory} label={t("valueEvolution")} />

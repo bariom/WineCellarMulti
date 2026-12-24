@@ -92,6 +92,9 @@ export default function ValueDashboard({
   const primeurDelta = parts.primeurCost > 0 ? parts.primeurPricedValue - parts.primeurCost : null;
   const primeurDeltaPct = primeurDelta !== null ? (primeurDelta / parts.primeurCost) * 100 : null;
 
+  // Everything in the cellar and nothing else to say: the total is already in the headline figures.
+  const showWhere = valueSplit.shared || valueSplit.total.incomingBottles > 0 || losses.bottles > 0;
+
   // The trend over the chosen window; the recorded range becomes the chart's caption.
   const monthsBack = (months: number) => {
     const date = new Date();
@@ -154,7 +157,7 @@ export default function ValueDashboard({
 
   return (
     <div className="value-dashboard">
-      <section className="dashboard-card value-where" aria-label={it ? "Dove si trova il valore" : "Where the value sits"}>
+      {showWhere ? <section className="dashboard-card value-where" aria-label={it ? "Dove si trova il valore" : "Where the value sits"}>
         <div className="value-section-head">
           <h2>{it ? "Dove si trova il valore" : "Where the value sits"}</h2>
           {valueSplit.shared ? (
@@ -216,7 +219,7 @@ export default function ValueDashboard({
             {it ? "Vedi i vini in comproprietà" : "See co-owned wines"} <span aria-hidden="true">→</span>
           </button>
         ) : null}
-      </section>
+      </section> : null}
 
       <section className="dashboard-card value-trend" aria-label={t("valueEvolution")}>
         <div className="value-section-head">
@@ -345,22 +348,20 @@ export default function ValueDashboard({
             ))}
           </div>
         </section>
-        <section className="dashboard-card value-missing" aria-label={it ? "Valori da completare" : "Values to complete"}>
+        {missingValueWines.length ? <section className="dashboard-card value-missing" aria-label={it ? "Valori da completare" : "Values to complete"}>
           <div className="value-section-head">
             <h2>{it ? "Valori da completare" : "Values to complete"}</h2>
             {cellarStats.missingValue ? <strong>{cellarStats.missingValue}</strong> : null}
           </div>
-          {missingValueWines.length ? (
-            <div className="action-list">
-              {missingValueWines.map((wine) => (
-                <button type="button" className="action-row" key={wine.id} onClick={() => openWineFromDashboard(wine)}>
-                  <span><i className={`wine-dot tone-${wineTone(wine.type)}`} />{wine.name}</span>
-                  <strong>{t("value")}</strong>
-                </button>
-              ))}
-            </div>
-          ) : <p className="empty-state">{it ? "Tutti i vini hanno un valore." : "Every wine has a value."}</p>}
-        </section>
+          <div className="action-list">
+            {missingValueWines.map((wine) => (
+              <button type="button" className="action-row" key={wine.id} onClick={() => openWineFromDashboard(wine)}>
+                <span><i className={`wine-dot tone-${wineTone(wine.type)}`} />{wine.name}</span>
+                <strong>{t("value")}</strong>
+              </button>
+            ))}
+          </div>
+        </section> : null}
       </div>
     </div>
   );

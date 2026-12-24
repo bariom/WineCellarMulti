@@ -21,13 +21,13 @@
   gap: 12px;
   padding: 18px 20px 14px;
   border-bottom: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
-  background:
-    radial-gradient(circle at 8% 0%, color-mix(in srgb, #e6c27a 22%, transparent), transparent 55%),
-    linear-gradient(135deg, #0f1c17, #1d2c24);
-  color: #f6efe2;
+  background: var(--cellar-header-banner);
+  color: var(--cellar-header-text);
 }
-.bottle-photo-header p { margin: 0 0 4px; color: #e6c27a; font-size: var(--text-xs); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-.bottle-photo-header h2 { margin: 0; font-family: var(--font-display); font-size: var(--title-md); }
+.bottle-photo-header p { margin: 0 0 4px; color: var(--cellar-header-accent); font-size: var(--text-xs); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.bottle-photo-header h2 { margin: 0; font: 500 var(--title-md)/1.1 var(--font-display); }
+/* Quiet on the masthead colour: the choices below are what matters. */
+.bottle-photo-header > button.secondary { min-height: 44px; border-color: var(--cellar-header-border); background: transparent; color: var(--cellar-header-text); }
 
 .bottle-photo-pick,
 .bottle-photo-review,
@@ -48,7 +48,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, #e6c27a 35%, transparent) 50%, transparent 70%);
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--accent) 35%, transparent) 50%, transparent 70%);
   background-size: 250% 100%;
   animation: bottle-photo-scan 1.6s linear infinite;
 }
@@ -132,10 +132,10 @@
 .add-wine-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 10px 20px 20px; }
 .add-wine-more-item { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: start; gap: 10px; width: 100%; min-height: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); box-shadow: none; color: var(--text); text-align: left; white-space: normal; }
 .add-wine-more-item:hover, .add-wine-more-item:focus-visible { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
-.add-wine-more-item .app-icon { margin-top: 2px; color: var(--accent); font-size: 1.15rem; }
+.add-wine-more-item .app-icon { margin-top: 2px; color: var(--accent-text); font-size: 1.15rem; }
 .add-wine-more-item span { display: grid; gap: 2px; min-width: 0; }
 .add-wine-more-item strong { font-size: var(--text-md); }
-.add-wine-more-item small { color: var(--text-muted); font-size: var(--text-xs); line-height: 1.35; }
+.add-wine-more-item small { color: var(--text-muted); font-size: var(--text-xs); font-weight: 500; line-height: 1.35; }
 .add-wine-path {
   display: grid;
   grid-template-columns: 52px minmax(0, 1fr);
@@ -153,16 +153,13 @@
 }
 .add-wine-path:hover, .add-wine-path:focus-visible { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
 .add-wine-path.is-quick {
-  border-color: color-mix(in srgb, #e6c27a 55%, var(--border));
-  background:
-    radial-gradient(circle at 0% 0%, color-mix(in srgb, #e6c27a 18%, transparent), transparent 60%),
-    var(--surface);
+  border-color: var(--hairline-gold);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
 }
-.add-wine-path-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: var(--radius-card); background: linear-gradient(135deg, #0f1c17, #2a3b30); color: #e6c27a; font-size: var(--title-md); }
-.add-wine-path-icon .app-icon { color: #e6c27a; }
-.add-wine-path.is-receipt { background: color-mix(in srgb, var(--accent) 5%, var(--surface)); border-style: dashed; border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.add-wine-path-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: var(--radius-card); background: var(--icon-surface); box-shadow: inset 0 0 0 1px var(--hairline-gold); font-size: var(--title-md); }
+.add-wine-path-icon .app-icon { color: var(--accent-text); }
 .add-wine-path-text { display: grid; gap: 4px; min-width: 0; }
-.add-wine-path-text strong { font-family: var(--font-display); font-size: 1.15rem; }
+.add-wine-path-text strong { font: 500 var(--title-sm)/1.2 var(--font-display); }
 .add-wine-path-text > span { color: var(--text-muted); font-size: var(--text-sm); font-weight: 500; line-height: 1.4; }
 .add-wine-path-text em { color: var(--accent-text); font-size: var(--text-xs); font-style: normal; font-weight: 750; }
 @media (max-width: 620px) {

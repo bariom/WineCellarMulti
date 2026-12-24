@@ -9,7 +9,7 @@
   --cq-rule: color-mix(in srgb, var(--text-muted) 28%, transparent);
   display: grid; gap: 40px; min-width: 0; color: var(--text);
 }
-.cq h2 { margin: 0; font: normal 1.65rem/1.15 var(--font-display); letter-spacing: -.02em; color: var(--cq-strong); }
+.cq h2 { margin: 0; font: 500 var(--title-md)/1.15 var(--font-display); letter-spacing: -.01em; color: var(--cq-strong); }
 .cq > * { min-width: 0; }
 .cq-note { margin: 6px 0 0; color: var(--cq-muted); font-size: var(--text-sm); }
 .cq-empty { margin: 12px 0 0; color: var(--cq-muted); }
@@ -18,17 +18,20 @@
 /* Light theme: stronger edges, deeper gold, soft elevation so the panels read as premium surfaces. */
 :root[data-theme-tone="light"] .cq {
   --cq-gold-fill: #b8923a; --cq-track: color-mix(in srgb, var(--text) 14%, transparent);
-  --cq-rule: color-mix(in srgb, var(--text-muted) 40%, transparent);
   --cq-gold: color-mix(in srgb, var(--accent) 30%, var(--text));
-  --cq-card-shadow: 0 1px 2px rgba(60, 45, 20, .06), 0 14px 28px -18px rgba(60, 45, 20, .28);
 }
 
 /* Layout */
 .cq-side { display: grid; gap: 32px; min-width: 0; align-content: start; }
 .cq-board { display: grid; gap: 40px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 901px) {
-  .cq-board { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 40px; align-items: start; }
-  }
+  .cq-board { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 40px; }
+  /* The timeline takes the height left beside the bottle. */
+  .cq-side, .cq-timeline { display: flex; flex-direction: column; }
+  .cq-timeline, .cq-lanes { flex: 1; }
+  .cq-lanes { display: flex; flex-direction: column; }
+  .cq-lanes > .cq-lane { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+}
 
 /* Bottle of the day */
 .cq-today > header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
@@ -37,21 +40,20 @@
 .cq-rail::-webkit-scrollbar { display: none; }
 .cq-rail:focus-visible { outline: 2px solid var(--cq-gold); outline-offset: 2px; }
 .cq-slide { display: flex; flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
-.cq-stage { box-shadow: var(--cq-card-shadow); position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent); border-radius: var(--radius-card); background: radial-gradient(120% 90% at 20% 30%, color-mix(in srgb, var(--primary) 16%, var(--surface)) 0%, var(--cq-panel) 62%); }
-.cq-year { position: absolute; right: 8px; top: -14px; font: normal 8.5rem/1 var(--font-display); color: color-mix(in srgb, var(--accent) 12%, transparent); pointer-events: none; }
+.cq-stage { box-shadow: var(--cq-card-shadow); position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent); border-radius: var(--radius-card); background: radial-gradient(120% 90% at 20% 30%, color-mix(in srgb, var(--accent) 14%, var(--surface)) 0%, var(--cq-panel) 62%); }
 .cq-stage-top { flex: 1 1 auto; align-content: start; position: relative; display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 16px; padding: 22px 18px 8px; }
 .cq .cq-bottle { position: relative; align-self: start; }
 .cq-bottle::before { content: ""; position: absolute; inset: auto -10px 0; height: 85%; background: radial-gradient(closest-side, rgba(243, 217, 164, .35), transparent); }
 .cq .cq-bottle .key-position-bottle-visual { position: relative; display: block; width: 100%; height: 230px; min-height: 230px; margin: 0; background: none; border: 0; box-shadow: none; transform: none; filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .55)); }
 .cq .cq-bottle .key-position-bottle-visual img, .cq .cq-bottle .key-position-wine-illustration, .cq .cq-bottle .key-position-wine-illustration svg { display: block; width: 100%; height: 230px; max-height: 230px; object-fit: contain; }
 .cq-stage-copy p { margin: 0; overflow-wrap: anywhere; }
-.cq-kicker { font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--cq-gold); }
-.cq-stage-copy h3 { margin: 6px 0 4px; font: normal 1.9rem/1.05 var(--font-display); color: var(--cq-strong); overflow-wrap: anywhere; }
+.cq-kicker { font-size: var(--text-xs); letter-spacing: .12em; line-height: 1.5; text-transform: uppercase; font-weight: 500; color: var(--cq-gold); }
+.cq-stage-copy h3 { margin: 6px 0 8px; font: italic 500 1.9rem/1.05 var(--font-display); color: var(--cq-strong); overflow-wrap: anywhere; }
 .cq-producer { color: var(--cq-muted); }
 .cq-why { margin-top: 12px !important; line-height: 1.45; color: var(--cq-text); }
 .cq-meta { margin-top: 10px !important; font-size: var(--text-sm); color: var(--cq-muted); }
 .cq-context { min-height: 300px; margin: auto 18px 0; padding: 12px 0 16px; border-top: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); }
-.cq-context figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: var(--cq-muted); }
+.cq-context figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: var(--text-xs); letter-spacing: .12em; text-transform: uppercase; color: var(--cq-muted); }
 .cq-context figcaption strong { font: normal 1.9rem/1 var(--font-display); letter-spacing: 0; text-transform: none; color: var(--cq-gold); }
 .cq-context p { margin: 8px 0 0; font-size: var(--text-xs); color: var(--cq-muted); }
 .cq-trend svg { display: block; width: 100%; height: 130px; margin-top: 8px; overflow: visible; }
@@ -76,7 +78,7 @@
 .cq-today-actions { margin-top: 14px; display: flex; gap: 8px; }
 .cq-today-actions button { min-height: 48px; min-width: 48px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: var(--radius-control); background: transparent; color: var(--cq-text); font: inherit; font-size: 1.3rem; cursor: pointer; }
 .cq-today-actions button:disabled { opacity: .35; cursor: default; }
-.cq-today-actions .cq-primary { flex: 1; border: 0; background: linear-gradient(180deg, #e8cc8a, #c9ae72); color: #1a1308; font-size: var(--text-md); font-weight: 700; letter-spacing: .02em; }
+.cq-today-actions .cq-primary { flex: 1; border: 0; background: var(--primary); color: var(--primary-contrast); font-size: var(--text-md); font-weight: 650; }
 /* Phones: a narrower bottle gives the copy room, so the whole card fits one screen. */
 @media (max-width: 620px) {
   .cq-stage-top { grid-template-columns: 104px minmax(0, 1fr); gap: 14px; padding: 18px 16px 6px; }
@@ -99,7 +101,6 @@
   .cq-stage-top { grid-template-columns: 170px minmax(0, 1fr); gap: 26px; padding: 32px 32px 12px; }
   .cq .cq-bottle .key-position-bottle-visual, .cq .cq-bottle .key-position-bottle-visual img, .cq .cq-bottle .key-position-wine-illustration, .cq .cq-bottle .key-position-wine-illustration svg { height: 320px; max-height: 320px; min-height: 320px; }
   .cq-stage-copy h3 { font-size: 2.6rem; }
-  .cq-year { font-size: 12rem; top: -26px; right: 14px; }
 }
 
 /* Timeline */
@@ -189,7 +190,7 @@
 .cq-arrivals .collector-photo-rail button { display: flex; flex-direction: column; gap: 4px; width: 100%; min-width: 0; padding: 0 0 12px; border: 1px solid var(--cq-rule); border-radius: var(--radius-card); background: var(--cq-panel); color: var(--cq-text); font: inherit; text-align: left; cursor: pointer; overflow: hidden; }
 .cq-arrivals .collector-photo-rail .key-position-bottle-visual { position: relative; display: block; width: 100%; height: 150px; min-height: 150px; margin: 0 0 8px; background: radial-gradient(closest-side at 50% 62%, rgba(232, 204, 138, .22), var(--cq-panel)); border: 0; transform: none; }
 .cq-arrivals .collector-photo-rail .key-position-bottle-visual img, .cq-arrivals .collector-photo-rail .key-position-wine-illustration, .cq-arrivals .collector-photo-rail .key-position-wine-illustration svg { display: block; width: 100%; height: 150px; max-height: 150px; object-fit: contain; }
-.cq-arrivals .collector-photo-rail strong { padding: 0 12px; font-size: var(--text-md); line-height: 1.2; color: var(--cq-strong); }
+.cq-arrivals .collector-photo-rail strong { padding: 0 12px; font: 500 1.125rem/1.2 var(--font-display); color: var(--cq-strong); }
 .cq-arrivals .collector-photo-rail button > span:not(.key-position-bottle-visual) { padding: 0 12px; font-size: var(--text-xs); color: var(--cq-muted); }
 .cq-arrivals .collector-photo-rail small { padding: 0 12px; font-size: var(--text-xs); color: var(--cq-gold); }
 @media (min-width: 901px) {
@@ -198,9 +199,9 @@
 }
 
 /* Evolution and atlas */
-.cq-evolution { border-top: 1px solid var(--cq-rule); padding-top: 12px; }
+.cq-evolution { border-top: 1px solid var(--cq-rule); padding-top: 28px; }
 .cq-evolution > summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font: normal 1.65rem/1.15 var(--font-display); color: var(--cq-strong); }
-.cq .collector-atlas, .cq .collector-explore { border-top: 1px solid var(--cq-rule); padding-top: 12px; }
+.cq .collector-atlas, .cq .collector-explore { border-top: 1px solid var(--cq-rule); padding-top: 28px; }
 .cq .collector-explore > summary { color: var(--cq-strong); }
 
 /* Drinking window of a maturity pick: window bar, peak band and today's needle. */
@@ -215,7 +216,7 @@
 .cq-taste .cq-origin-bar { margin-top: 0; height: 8px; }
 
 /* Ranking of the most valuable positions */
-.cq-rank ol { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.cq-rank ol { margin: 10px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .cq-rank li p { margin: 0 0 4px; display: flex; justify-content: space-between; gap: 12px; font-size: var(--text-sm); color: var(--cq-muted); }
 .cq-rank li p span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cq-rank li p b { font-weight: 500; white-space: nowrap; color: var(--cq-text); }
@@ -229,7 +230,7 @@
 .cq .collector-evolution > h2 { margin-bottom: 16px; }
 .cq .collector-evolution-grid { gap: 16px; }
 .cq .collector-evolution-grid > article { padding: 18px; border: 1px solid var(--cq-rule); border-radius: var(--radius-card); background: var(--cq-panel); box-shadow: var(--cq-card-shadow); }
-.cq .collector-evolution-grid h3 { font: normal 1.15rem var(--font-display); color: var(--cq-strong); }
+.cq .collector-evolution-grid h3 { font: 500 var(--title-sm)/1.2 var(--font-display); color: var(--cq-strong); }
 .cq .evolution-metric { color: var(--cq-gold); }
 .cq .evolution-track { background: var(--cq-track); border-radius: var(--radius-pill); }
 .cq .evolution-track i { border-radius: var(--radius-pill); }
@@ -256,7 +257,8 @@
   .cq-styles li span { white-space: nowrap; }
 }
 
-/* Evolution panels with nothing to chart shrink to a single quiet line. */
+/* Evolution panels with nothing to chart shrink to a single quiet line, and the other takes the row. */
+.cq .collector-evolution-grid:has(> article[data-empty]) { grid-template-columns: minmax(0, 1fr); }
 .cq .collector-evolution-grid > article[data-empty] { align-self: start; padding: 14px 18px; }
 .cq .collector-evolution-grid > article[data-empty] header { margin-bottom: 6px; }
 .cq .collector-evolution-grid > article[data-empty] > small { display: none; }

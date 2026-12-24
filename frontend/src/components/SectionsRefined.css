@@ -1,0 +1,297 @@
+/*
+ * One voice for the working sections: Wishlist, Diario, Impostazioni,
+ * Assistente, Abbinamento, Piano cantina, Sommelier acquisti. Loaded last, and
+ * specific enough to win over the lazy view styles.
+ */
+
+/* ---- Titles: section, then card -------------------------------------- */
+
+:root .authenticated-app-shell :is(
+  .list-header > h2,
+  .wishlist-overview h2,
+  .settings-heading h2,
+  .intelligence-heading h1,
+  .pairing-page-title h2,
+  .cellar-assistant-hero h1,
+  .buying-advice-heading h2
+) {
+  margin: 0;
+  color: var(--text);
+  font: 500 var(--title-lg)/1.1 var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+:root .authenticated-app-shell :is(
+  .settings-card-heading h3,
+  .gift-vinaris-card > summary > strong,
+  .intelligence-preferences h2,
+  .intelligence-selection h2,
+  .intelligence-ai-plan h2,
+  .intelligence-ai-opportunity h2,
+  .intelligence-list h2,
+  .plan-recommendations-heading h3,
+  .pairing-step-title,
+  .pairing-sidekick-heading strong,
+  .cellar-assistant-sidekick-heading strong,
+  .empty-detail-copy h2,
+  .wishlist-overview ~ .list-header > h2
+) {
+  color: var(--text);
+  font: 500 var(--title-sm)/1.2 var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 620px) {
+  :root .authenticated-app-shell :is(
+    .list-header > h2,
+    .wishlist-overview h2,
+    .settings-heading h2,
+    .intelligence-heading h1,
+    .pairing-page-title h2,
+    .cellar-assistant-hero h1,
+    .buying-advice-heading h2
+  ) {
+    font-size: var(--title-md);
+  }
+
+  :root .authenticated-app-shell .wishlist-overview ~ .list-header > h2 {
+    font-size: var(--title-sm);
+  }
+}
+
+/* ---- Tabs: the open one in the navigation's quiet gold --------------- */
+
+:root .authenticated-app-shell :is(.settings-tabs, .history-section-tabs) {
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 4px;
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  box-shadow: none;
+}
+
+:root .authenticated-app-shell :is(.settings-tabs, .history-section-tabs) button {
+  min-width: 0;
+  padding-inline: 16px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+:root .authenticated-app-shell :is(.settings-tabs, .history-section-tabs) button:hover {
+  color: var(--text);
+  transform: none;
+}
+
+:root .authenticated-app-shell :is(.settings-tabs, .history-section-tabs) button:not(.secondary) {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--hairline-gold);
+  color: var(--text);
+}
+
+:root .authenticated-app-shell .history-section-tabs button .app-icon {
+  color: var(--accent-text);
+}
+
+@media (min-width: 901px) and (max-width: 1239px) {
+  :root .authenticated-app-shell .history-section-tabs button {
+    padding-inline: 9px;
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 900px) {
+  :root .authenticated-app-shell .settings-tabs button {
+    min-height: 44px;
+  }
+
+  :root .authenticated-app-shell .history-section-tabs {
+    width: 100%;
+  }
+
+  :root .authenticated-app-shell .history-section-tabs button {
+    padding-inline: 2px;
+  }
+}
+
+/* ---- Closed panels: one chevron, a quarter turn when open ------------ */
+
+/* The grid gap still applies below the summary of a closed panel. */
+:root .authenticated-app-shell .operational-workspace:not(.cellar-workspace) .filter-panel:not([open]) {
+  gap: 0;
+}
+
+:root .authenticated-app-shell .operational-workspace:not(.cellar-workspace) .filter-panel > summary::after {
+  content: "›";
+  right: 4px;
+  font-size: 1.4rem;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+:root .authenticated-app-shell .operational-workspace:not(.cellar-workspace) .filter-panel[open] > summary::after {
+  transform: translateY(-50%) rotate(90deg);
+}
+
+:is(.intelligence-preferences, .intelligence-selection) > summary > span:not(.app-icon) {
+  margin-left: auto;
+}
+
+:is(.intelligence-preferences, .intelligence-selection) > summary .app-icon {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 1rem;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+:is(.intelligence-preferences, .intelligence-selection)[open] > summary .app-icon {
+  transform: rotate(90deg);
+}
+
+@media (max-width: 900px) {
+  :root .intelligence-preferences > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    align-items: center;
+  }
+
+  .intelligence-preferences > summary > span:not(.app-icon) {
+    grid-area: 2 / 1;
+    margin-left: 0;
+  }
+
+  .intelligence-preferences > summary > .app-icon {
+    grid-area: 1 / 2 / span 2;
+  }
+}
+
+/* ---- Strategy lists: the wine name leads, each column its own height --- */
+
+:root .intelligence-columns {
+  align-items: start;
+}
+
+:root .intelligence-wine-row .wine-main > strong {
+  font: 500 1.125rem/1.2 var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+:root .plan-recommendation-buttons > button {
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---- Side panel: a single child fills it; without a wine, the photograph
+        takes the height and the text keeps its row ---------------------- */
+
+:root .authenticated-app-shell .wine-side-panel:has(> :only-child) {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+:root .authenticated-app-shell .wine-side-panel > .wine-detail.empty-detail {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+@media (min-width: 1100px) {
+  /* At the top of the page the panel starts below the masthead: it must end on screen. */
+  :root .authenticated-app-shell .wine-side-panel:has(> .empty-detail:only-child):not(:has(.empty-detail-kpis)) {
+    height: calc(100dvh - 180px) !important;
+  }
+
+  :root .authenticated-app-shell .wine-side-panel > .empty-detail:not(:has(.empty-detail-kpis)) {
+    grid-template-rows: minmax(0, 1fr) auto;
+    height: 100%;
+    min-height: 0;
+  }
+
+  :root .authenticated-app-shell .wine-side-panel > .empty-detail:not(:has(.empty-detail-kpis)) .empty-detail-image {
+    aspect-ratio: auto;
+  }
+
+  :root .authenticated-app-shell .wine-side-panel > .empty-detail:not(:has(.empty-detail-kpis)) .empty-detail-copy {
+    justify-items: center;
+    padding: 18px 22px;
+    text-align: center;
+  }
+}
+
+/* Without the side column the empty panel is only a gap above the list. */
+@media (max-width: 1099px) {
+  :root .authenticated-app-shell .wine-side-panel > .empty-detail { display: none; }
+
+  :root .authenticated-app-shell .wine-side-panel:has(> .empty-detail):not(:has(button:not(.mobile-redundant-add-wine))) {
+    display: none;
+  }
+}
+
+/* ---- Settings -------------------------------------------------------- */
+
+/* A status line in a card is text; the dashed box is for empty lists. */
+:root .authenticated-app-shell :is(.settings-card, .coownership-summary) > .empty-state {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+:root .authenticated-app-shell .settings-card > .settings-status-active {
+  justify-self: start;
+  margin: 0;
+  padding: 4px 12px;
+  border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--success) 8%, var(--surface));
+  color: color-mix(in srgb, var(--success) 60%, var(--text));
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* Deleting a place is rare: quiet text, filled only in the confirmation. */
+:root .authenticated-app-shell .storage-manager button.danger {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--danger-text, var(--danger));
+}
+
+/* ---- Pairing --------------------------------------------------------- */
+
+:root .authenticated-app-shell .pairing-budget-context-grid:not(:has(> :nth-child(2))) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A slider longer than a hand's width gains no precision. */
+:root .authenticated-app-shell .pairing-budget-control {
+  align-content: start;
+}
+
+:root .authenticated-app-shell .pairing-budget-control > * {
+  max-width: 560px;
+}
+
+/* ---- Rack: legend and hint centred under the cabinet ----------------- */
+
+.cellar-rack ~ .cellar-rack-legend {
+  justify-content: center;
+}
+
+.cellar-rack ~ .cellar-rack-caption {
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.intelligence-preferences, .intelligence-selection) > summary .app-icon {
+    transition: none;
+  }
+}
+
+/* On a filled button the AI gold is the button's own colour in the dark themes: use its text colour. */
+:is(.cellar-assistant-composer-footer, .bottle-photo-done, .dq-check-actions, .wine-quick-look-explain) button:not(.secondary) :is(.app-icon--ai, .app-icon-spark),
+.demo-event-return :is(.app-icon--ai, .app-icon-spark) { color: currentColor; }

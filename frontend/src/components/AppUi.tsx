@@ -369,12 +369,14 @@ export function RatingInput({
   value,
   disabled,
   label,
+  clearLabel,
   hint,
   onChange,
 }: {
   value: string;
   disabled: boolean;
   label: string;
+  clearLabel: string;
   hint?: string;
   onChange: (value: string) => void;
 }) {
@@ -441,8 +443,8 @@ export function RatingInput({
           <span aria-hidden="true">★</span>
         </button>
       ))}
-      <button type="button" className="secondary compact clear-rating" disabled={disabled || rating === 0} onClick={() => onChange("0")}>
-        0
+      <button type="button" className="secondary compact clear-rating" aria-label={clearLabel} title={clearLabel} disabled={disabled || rating === 0} onClick={() => onChange("0")}>
+        <span aria-hidden="true">×</span>
       </button>
     </div>
     {/* Touch screens have no tooltip: show the hold gesture in text there. */}
