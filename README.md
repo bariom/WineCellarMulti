@@ -275,7 +275,9 @@ every cellar, and it cannot be undone. Quantities, notes and history are untouch
 cellar that held both spellings keeps two positions. Shared facts, sensory profiles,
 offers, bottle photos and label aging rules follow the kept wine. A wine saved or
 imported later with the deleted spelling takes the kept name, so it finds the same data
-and a repeated import does not double the position.
+and a repeated import does not double the position. *Non è un doppione / Not a duplicate*
+hides a pair of different wines from every later search; *Annulla / Undo* brings it back
+right after the choice.
 
 ## Run Locally
 

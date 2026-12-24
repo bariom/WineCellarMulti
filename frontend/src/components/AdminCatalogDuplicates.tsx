@@ -22,6 +22,7 @@ export default function AdminCatalogDuplicates({ locale, disabled, entries, onMe
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [distinct, setDistinct] = useState<CatalogDuplicateEntry[] | null>(null);
   const [pending, results] = entries;
 
   useEffect(() => {
@@ -45,6 +46,7 @@ export default function AdminCatalogDuplicates({ locale, disabled, entries, onMe
     if (!await confirmDialog(question, { tone: "danger", confirm: it ? "Fondi" : "Merge" })) return;
     await run(async () => {
       const result = await api<CatalogMergeResult>(`/api/v1/wines/catalog/${keep.id}/merge`, { method: "POST", body: JSON.stringify({ duplicate_id: duplicate.id }) });
+      setDistinct(null);
       setMessage(it
         ? `Schede fuse in «${label(result.entry)}». Aggiornati: ${number(result.wines)} posizioni in cantina, ${number(result.wishlist)} vini in wishlist, ${number(result.tastings)} degustazioni fuori cantina.`
         : `Entries merged into “${label(result.entry)}”. Updated: ${number(result.wines)} cellar wines, ${number(result.wishlist)} wishlist wines, ${number(result.tastings)} tastings outside the cellar.`);
@@ -56,6 +58,13 @@ export default function AdminCatalogDuplicates({ locale, disabled, entries, onMe
       await Promise.all([search(), onMerged()]);
     });
   }
+
+  /** Two different wines: the pair is not proposed again, unless the admin undoes it. */
+  const markDistinct = (pair: CatalogDuplicateEntry[], marked: boolean) => run(async () => {
+    await api(`/api/v1/wines/catalog/${pair[0].id}/distinct/${pair[1].id}`, { method: marked ? "PUT" : "DELETE" });
+    setDistinct(marked ? pair : null);
+    await search();
+  });
 
   return <>
     {summary ? <p className="admin-catalog-total">
@@ -71,6 +80,12 @@ export default function AdminCatalogDuplicates({ locale, disabled, entries, onMe
           : "Compares every entry, for example “Vino 1” by Cadenazzi and “Vino 1” by Azienda Cadenazzi. Choose the one to keep: the other is deleted and its cellar wines, wishlists and tastings move to the kept entry."}</p>
         <button type="button" className="secondary" disabled={disabled || busy} onClick={() => void run(search)}>{busy ? (it ? "Attendere…" : "Please wait…") : (it ? "Cerca schede doppie" : "Find duplicates")}</button>
         {message ? <p role="status">{message}</p> : null}
+        {distinct ? <div className="admin-catalog-duplicates-distinct">
+          <p role="status">{it
+            ? `«${label(distinct[0])}» e «${label(distinct[1])}» non saranno più proposte come doppie.`
+            : `“${label(distinct[0])}” and “${label(distinct[1])}” will not be proposed as duplicates again.`}</p>
+          <button type="button" className="secondary compact" disabled={disabled || busy} onClick={() => void markDistinct(distinct, false)}>{it ? "Annulla" : "Undo"}</button>
+        </div> : null}
         {error ? <p role="alert">{error}</p> : null}
         {found ? <p className="admin-catalog-duplicates-count">{found.total
           ? <><strong>{number(found.total)}</strong> {it ? (found.total === 1 ? "possibile doppione" : "possibili doppioni") : (found.total === 1 ? "possible duplicate" : "possible duplicates")}{found.total > found.pairs.length ? (it ? ` · mostrati i primi ${found.pairs.length}` : ` · first ${found.pairs.length} shown`) : null}</>
@@ -87,6 +102,7 @@ export default function AdminCatalogDuplicates({ locale, disabled, entries, onMe
                 <button type="button" className="secondary compact" aria-label={`${it ? "Tieni questa" : "Keep this one"}: ${label(entry)}`} disabled={disabled || busy} onClick={() => void merge(entry, pair[1 - index])}>{it ? "Tieni questa" : "Keep this one"}</button>
               </div>)}
             </div>
+            <button type="button" className="secondary compact" aria-label={`${it ? "Non è un doppione" : "Not a duplicate"}: ${pair.map(label).join(" / ")}`} disabled={disabled || busy} onClick={() => void markDistinct(pair, true)}>{it ? "Non è un doppione" : "Not a duplicate"}</button>
           </li>)}
         </ul> : null}
       </section>

@@ -3,6 +3,8 @@
 .admin-catalog-total small { color: var(--text-muted); }
 .admin-catalog-duplicates ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; min-width: 0; }
 .admin-catalog-duplicates li { display: grid; gap: 8px; min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.admin-catalog-duplicates li > button { justify-self: center; }
+.admin-catalog-duplicates-distinct { display: grid; justify-items: start; gap: 8px; overflow-wrap: anywhere; }
 .admin-catalog-duplicates-similar { color: var(--text-muted); }
 .admin-catalog-duplicates-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .admin-catalog-duplicates-pair > div { display: grid; grid-template-rows: auto auto auto 1fr auto; gap: 4px; min-width: 0; overflow-wrap: anywhere; }

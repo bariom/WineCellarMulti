@@ -60,6 +60,7 @@ from app.models.wine import (
 )
 from app.models.wine_catalog import (
     WineCatalogAlias,
+    WineCatalogDistinctPair,
     WineCatalogEntry,
     WinePhotoLibraryEntry,
     WineRecognitionLog,
@@ -135,6 +136,7 @@ __all__ = [
     "WineStorageMovement",
     "WineTastingEntry",
     "WineCatalogAlias",
+    "WineCatalogDistinctPair",
     "WineCatalogEntry",
     "WinePhotoLibraryEntry",
     "WineRecognitionLog",

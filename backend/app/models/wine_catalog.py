@@ -72,6 +72,24 @@ class WineCatalogAlias(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
 
+class WineCatalogDistinctPair(Base):
+    """Two entries an app admin said are different wines; the lower id comes first."""
+
+    __tablename__ = "wine_catalog_distinct_pairs"
+
+    first_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("wine_catalog_entries.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    second_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("wine_catalog_entries.id", ondelete="CASCADE"),
+        primary_key=True,
+        index=True,
+    )
+
+
 class WinePhotoLibraryEntry(Base):
     __tablename__ = "wine_photo_library_entries"
     __table_args__ = (

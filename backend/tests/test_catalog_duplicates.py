@@ -16,6 +16,7 @@ from app.models import (
     SharedWineOffer,
     Wine,
     WineCatalogAlias,
+    WineCatalogDistinctPair,
     WineCatalogEntry,
     WinePhotoLibraryEntry,
     WineRecognitionLog,
@@ -321,6 +322,40 @@ def test_merge_is_refused_when_it_cannot_be_safe(api):
     assert merge(client, keep, nameless).status_code == 403
     assert client.get(DUPLICATES).status_code == 403
     assert client.get("/wines/catalog/summary").status_code == 403
+
+
+def test_a_pair_marked_as_two_wines_is_not_proposed_until_undone(api):
+    client, db, context, _ = api
+    one, other = add_entry(db, "Cadenazzi"), add_entry(db, "Azienda Cadenazzi")
+    # Either order is the same pair, and repeating the choice is harmless.
+    for left, right in ((one, other), (other, one)):
+        assert client.put(f"/wines/catalog/{left.id}/distinct/{right.id}").status_code == 204
+        assert client.get(DUPLICATES).json() == {"total": 0, "pairs": []}
+    for _ in range(2):
+        assert client.delete(f"/wines/catalog/{other.id}/distinct/{one.id}").status_code == 204
+        assert client.get(DUPLICATES).json()["total"] == 1
+    assert client.put(f"/wines/catalog/{one.id}/distinct/{one.id}").status_code == 404
+    assert client.put(f"/wines/catalog/{one.id}/distinct/{context.user.id}").status_code == 404
+    context.user.is_app_admin = False
+    db.commit()
+    assert client.put(f"/wines/catalog/{one.id}/distinct/{other.id}").status_code == 403
+    assert client.delete(f"/wines/catalog/{one.id}/distinct/{other.id}").status_code == 403
+
+
+def test_the_kept_entry_inherits_the_pairs_marked_as_two_wines(api):
+    client, db, *_ = api
+    keep = add_entry(db, "Cadenazzi")
+    duplicate = add_entry(db, "Azienda Cadenazzi")
+    other = add_entry(db, "Marco Cadenazzi")
+    for entry in (keep, other):
+        assert client.put(f"/wines/catalog/{duplicate.id}/distinct/{entry.id}").status_code == 204
+    assert client.get(DUPLICATES).json()["total"] == 1
+    assert merge(client, keep, duplicate).status_code == 200
+    assert client.get(DUPLICATES).json()["total"] == 0
+    pairs = db.execute(
+        select(WineCatalogDistinctPair.first_id, WineCatalogDistinctPair.second_id)
+    ).tuples()
+    assert [set(pair) for pair in pairs] == [{keep.id, other.id}]
 
 
 def test_a_failed_merge_changes_nothing(api, monkeypatch):

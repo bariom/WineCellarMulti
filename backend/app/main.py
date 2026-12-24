@@ -125,6 +125,8 @@ def user_activity_action(method: str, path: str) -> str | None:
             return "wine_catalog_approved"
         if path.endswith("/merge") and "/catalog/" in path:
             return "wine_catalog_merged"
+        if "/distinct/" in path and "/catalog/" in path:
+            return None
         if path.endswith("/consume"):
             return "wine_consumed"
         if "/tastings/" in path:

@@ -15,10 +15,16 @@ for (const locale of ["it", "en"] as const) {
       ];
       let total = 1234;
       let merges = 0;
+      const allPairs = pairs;
       window.fetch = async (input, init) => {
         const path = new URL(String(input), location.href).pathname;
         if (path.endsWith("/wines/catalog/summary")) return Response.json({ total, approved: total - 34, pending: 34 });
         if (path.endsWith("/wines/catalog/duplicates")) return Response.json({ total: pairs.length, pairs });
+        if (path.includes("/distinct/")) {
+          if (!path.endsWith("/wines/catalog/c/distinct/d")) return Response.json({ detail: "Wrong pair" }, { status: 404 });
+          pairs = init?.method === "PUT" ? pairs.slice(0, 1) : allPairs;
+          return new Response(null, { status: 204 });
+        }
         if (path.endsWith("/merge") && init?.method === "POST") {
           merges++;
           if (merges === 1) return Response.json({ detail: "Temporary merge failure" }, { status: 503 });
@@ -62,6 +68,13 @@ for (const locale of ["it", "en"] as const) {
       await total.screenshot({ path: testInfo.outputPath(`catalog-total-${locale}-${width}.png`) });
     }
     await page.setViewportSize({ width: 390, height: 844 });
+    await panel.getByRole("button", { name: it ? /^Non è un doppione: Bibi Graetz - Testamatta/ : /^Not a duplicate: Bibi Graetz - Testamatta/ }).click();
+    await expect(panel.getByRole("status")).toContainText(it ? "non saranno più proposte" : "will not be proposed");
+    await expect(panel.getByRole("listitem")).toHaveCount(1);
+    await panel.screenshot({ path: testInfo.outputPath(`catalog-duplicates-${locale}-distinct.png`) });
+    await panel.getByRole("button", { name: it ? "Annulla" : "Undo", exact: true }).click();
+    await expect(panel.getByRole("listitem")).toHaveCount(2);
+    await expect(panel.getByRole("status")).toHaveCount(0);
     const keep = panel.getByRole("button", { name: `${it ? "Tieni questa" : "Keep this one"}: Cadenazzi - Vino 1`, exact: true });
     await keep.click();
     const question = await answerAppDialog(page, false);

@@ -422,6 +422,37 @@ def merge_catalog_duplicate(
     return result
 
 
+def _set_distinct(
+    db: Session, context: CurrentContext, one: uuid.UUID, other: uuid.UUID, distinct: bool
+) -> None:
+    ensure_app_admin(context)
+    from app.services.catalog_duplicates import set_distinct
+
+    set_distinct(db, one, other, distinct)
+    db.commit()
+
+
+@router.put("/catalog/{entry_id}/distinct/{other_id}", status_code=status.HTTP_204_NO_CONTENT)
+def mark_catalog_entries_distinct(
+    entry_id: uuid.UUID,
+    other_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    context: CurrentContext = Depends(require_write_context),
+) -> None:
+    """Two different wines: never propose them as duplicates again."""
+    _set_distinct(db, context, entry_id, other_id, True)
+
+
+@router.delete("/catalog/{entry_id}/distinct/{other_id}", status_code=status.HTTP_204_NO_CONTENT)
+def unmark_catalog_entries_distinct(
+    entry_id: uuid.UUID,
+    other_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    context: CurrentContext = Depends(require_write_context),
+) -> None:
+    _set_distinct(db, context, entry_id, other_id, False)
+
+
 @router.post("/catalog/recover", response_model=CatalogRecoveryResult)
 def recover_global_catalog_entries(
     db: Session = Depends(get_db),

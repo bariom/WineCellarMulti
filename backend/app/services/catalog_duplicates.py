@@ -16,7 +16,7 @@ from difflib import get_close_matches
 from typing import Any, cast
 
 from fastapi import HTTPException, status
-from sqlalchemy import CursorResult, func, select, update
+from sqlalchemy import CursorResult, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.wine_types import normalize_wine_type
@@ -29,6 +29,7 @@ from app.models import (
     SharedWineOffer,
     Wine,
     WineCatalogAlias,
+    WineCatalogDistinctPair,
     WineCatalogEntry,
     WinePhotoLibraryEntry,
     WineRecognitionLog,
@@ -136,7 +137,8 @@ def find_duplicates(db: Session) -> CatalogDuplicates:
     """Pairs of entries that look like one wine; nothing is changed.
 
     Pairs, not groups: "Conterno" resembles both Giacomo and Aldo Conterno, who are two.
-    Entries without a producer, or of two different types, are never proposed.
+    Entries without a producer, of two different types, or that an admin said are two
+    wines are never proposed.
     """
     from app.api.routes.catalog import catalog_response
 
@@ -158,6 +160,12 @@ def find_duplicates(db: Session) -> CatalogDuplicates:
         for word in core.split():
             by_word.setdefault(word, set()).add(core)
 
+    distinct = {
+        frozenset(pair)
+        for pair in db.execute(
+            select(WineCatalogDistinctPair.first_id, WineCatalogDistinctPair.second_id)
+        ).tuples()
+    }
     found: dict[frozenset[uuid.UUID], tuple[bool, WineCatalogEntry, WineCatalogEntry]] = {}
     for core, entries in producers.items():
         # The producers written with all the words of this one, itself included.
@@ -171,7 +179,9 @@ def find_duplicates(db: Session) -> CatalogDuplicates:
                 for candidate, candidate_names in candidates:
                     pair = frozenset((entry.id, candidate.id))
                     types = {normalize_wine_type(entry.type), normalize_wine_type(candidate.type)}
-                    if len(pair) == 1 or pair in found or len(types - {""}) == 2:
+                    if len(pair) == 1 or pair in found or pair in distinct:
+                        continue
+                    if len(types - {""}) == 2:
                         continue
                     same = not names.isdisjoint(candidate_names)
                     if same or any(_similar(name, candidate_names) for name in names):
@@ -210,6 +220,38 @@ def find_duplicates(db: Session) -> CatalogDuplicates:
         )
     )
     return CatalogDuplicates(total=len(pairs), pairs=pairs[:MAX_PAIRS])
+
+
+def _distinct_pair(one: uuid.UUID, other: uuid.UUID) -> WineCatalogDistinctPair:
+    first, second = sorted((one, other))
+    return WineCatalogDistinctPair(first_id=first, second_id=second)
+
+
+def set_distinct(db: Session, one: uuid.UUID, other: uuid.UUID, distinct: bool) -> None:
+    """Stop proposing these two as duplicates, or propose them again; the caller commits."""
+    ids = select(func.count()).where(WineCatalogEntry.id.in_((one, other)))
+    if db.scalar(ids) != 2:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Catalog entry not found")
+    pair = db.merge(_distinct_pair(one, other))
+    if not distinct:
+        db.flush()
+        db.delete(pair)
+
+
+def _move_distinct_pairs(db: Session, old: uuid.UUID, kept: uuid.UUID) -> None:
+    """What was not the removed wine is not the kept one either."""
+    pair = WineCatalogDistinctPair
+    others = {
+        first if second == old else second
+        for first, second in db.execute(
+            select(pair.first_id, pair.second_id).where(
+                or_(pair.first_id == old, pair.second_id == old)
+            )
+        ).tuples()
+    }
+    db.execute(delete(pair).where(or_(pair.first_id == old, pair.second_id == old)))
+    for other in others - {kept}:
+        db.merge(_distinct_pair(kept, other))
 
 
 def _rename(db: Session, model: Any, old: WineKey, name: str, producer: str) -> int:
@@ -414,6 +456,7 @@ def merge_entries(
         .where(WineRecognitionLog.matched_catalog_entry_id == duplicate.id)
         .values(matched_catalog_entry_id=keep.id)
     )
+    _move_distinct_pairs(db, duplicate.id, keep.id)
     newly_approved = keep.is_active != duplicate.is_active
     keep.is_active = keep.is_active or duplicate.is_active
     db.delete(duplicate)
