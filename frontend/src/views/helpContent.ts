@@ -80,7 +80,7 @@ export const helpGuideContentV2: Record<Locale, HelpGuide> = {
         body: "Vinaris is not only a cellar ledger. It also helps you decide what to open, what to buy, and how two bottles differ.",
         bullets: [
           "[AI] Pairing lets you enter a dish and ask the AI sommelier for the best matches from your cellar or from the market.",
-          "You can save personal pairing preferences and optionally ignore them for a single request when you want a neutral recommendation.",
+          "Write a wish for a single pairing, such as \"only red wine\": it is respected without saving it. Save your tastes to use them every time, or ignore them for one request.",
           "Set a max pairing budget when you want a good match under a price ceiling, not necessarily the best bottle in the cellar.",
           "Wine comparison helps you place two wines side by side before opening or buying.",
           "[AI] AI comparison works best on two wines and returns style, readiness, occasion, and cellar-value judgment.",
@@ -190,7 +190,7 @@ export const helpGuideContentV2: Record<Locale, HelpGuide> = {
         body: "Vinaris non è solo un registro di cantina. Ti aiuta anche a decidere cosa aprire, cosa comprare e come due bottiglie si differenziano.",
         bullets: [
           "[AI] Abbinamento ti permette di inserire un piatto e chiedere al sommelier AI i match migliori dalla tua cantina o dal mercato.",
-          "Puoi salvare i tuoi gusti personali per gli abbinamenti e ignorarli su una singola richiesta quando vuoi un responso più neutro.",
+          "Scrivi un desiderio per un solo abbinamento, per esempio «solo vino rosso»: viene rispettato anche senza salvarlo. Salva i tuoi gusti per usarli sempre, oppure ignorali per una singola richiesta.",
           "Puoi fissare un budget massimo per ottenere un abbinamento buono entro una certa soglia di prezzo, non per forza la bottiglia migliore in assoluto.",
           "Confronto vini ti aiuta a mettere due fino a quattro bottiglie fianco a fianco prima di aprirle o comprarle.",
           "[AI] Il confronto AI funziona al meglio su due vini e restituisce stile, prontezza, occasione ideale e giudizio cantina/valore.",

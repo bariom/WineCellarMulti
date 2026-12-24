@@ -263,6 +263,8 @@ class PairingRequest(AiGenerationRequest):
     target_wine_id: UUID | None = None
     dietary_preferences: str = Field(default="", max_length=600)
     allergies: str = Field(default="", max_length=600)
+    # Written for this request only, never stored; None uses the saved preferences.
+    pairing_preferences: str | None = Field(default=None, max_length=2000)
     max_price_chf: Decimal | None = Field(default=None, gt=0, le=100000)
     include_market: bool = False
     market_only: bool = False

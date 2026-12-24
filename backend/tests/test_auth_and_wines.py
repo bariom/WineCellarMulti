@@ -6758,6 +6758,28 @@ def test_cellar_assistant_pairing_keeps_the_cellar_within_the_budget(monkeypatch
     assert "Barolo" not in prompts[-1] and "Masseto" not in prompts[-1]
 
 
+def test_cellar_assistant_pairing_keeps_the_wine_colour_the_question_asks_for(monkeypatch):
+    from app.api.routes import ai as ai_routes
+
+    client = TestClient(app)
+    assert register(client).status_code == 201
+    barolo = pairing_cellar(client)
+    prompts: list[str] = []
+
+    def fake_create_response(*args, **kwargs):
+        prompts.append(args[2])
+        return sommelier_pairing(barolo, [])(*args, **kwargs)
+
+    monkeypatch.setattr(ai_routes, "create_response", fake_create_response)
+    response = client.post(
+        "/api/v1/ai/cellar-assistant/ask",
+        json={"question": "Quale vino rosso apro con una fondue chinoise?", "locale": "it", "history": []},
+    )
+    assert response.status_code == 200, response.text
+    assert "Dish: Quale vino rosso apro con una fondue chinoise?" in prompts[-1]
+    assert response.json()["pairing_dish"] == "una fondue chinoise"
+
+
 def test_cellar_assistant_asks_the_sommelier_for_a_food_pairing(monkeypatch):
     from app.api.routes import ai as ai_routes
 
@@ -10068,6 +10090,58 @@ def test_pairing_ai_uses_delivered_cellar_wines_and_market(monkeypatch):
     audit = client.get("/api/v1/ai/audit")
     assert audit.status_code == 200
     assert audit.json()[0]["model"] == "gpt-5.5"
+
+
+def test_pairing_follows_the_preference_written_for_one_request_without_saving_it(monkeypatch):
+    from app.api.routes import ai as ai_routes
+
+    client = TestClient(app)
+    assert register(client).status_code == 201
+    client.patch("/api/v1/ai/settings", json={"openai_api_key": "sk-test", "pairing_preferences": "poco legno"})
+    wines = {
+        kind: client.post(
+            "/api/v1/wines",
+            json={"name": f"Vino {kind}", "quantity": 1, "price": 30, "status": "Delivered", "type": kind},
+        ).json()["id"]
+        for kind in ("White", "Rose", "Red")
+    }
+    prompts: list[str] = []
+
+    def fake_create_response(*args, **kwargs):
+        prompts.append(args[2])
+        return OpenAIResponse(
+            text=json.dumps({
+                "required_wine_types": ["Red"] if "Proponi vino rosso" in args[2] else [],
+                "summary": "Ecco.",
+                "cellar_matches": [{"wine_id": wine_id, "wine_name": kind} for kind, wine_id in wines.items()],
+                "market_recommendations": {"low": [], "medium": [], "high": []},
+                "dish_recommendations": [],
+            }),
+            usage=TokenUsage(input_tokens=100, output_tokens=50, total_tokens=150),
+            model="gpt-5.5",
+        )
+
+    monkeypatch.setattr(ai_routes, "create_response", fake_create_response)
+
+    def pair(**extra):
+        response = client.post("/api/v1/ai/pairing", json={"dish": "Fondue chinoise", **extra})
+        assert response.status_code == 200, response.text
+        return [match["wine_name"] for match in response.json()["cellar_matches"]]
+
+    # Ignoring the saved profile does not silence what was written for this pairing.
+    for extra in ({}, {"ignore_preferences": True}):
+        assert pair(pairing_preferences="Proponi vino rosso", **extra) == ["Red"]
+        assert "poco legno" not in prompts[-1]
+        assert "ignore_preferences: false" in prompts[-1]
+    assert client.get("/api/v1/ai/settings").json()["pairing_preferences"] == "poco legno"
+
+    assert pair() == ["White", "Rose", "Red"]
+    assert "poco legno" in prompts[-1]
+    pair(ignore_preferences=True)
+    assert "poco legno" not in prompts[-1]
+    # Clearing the field also clears the saved text for this request.
+    pair(pairing_preferences="")
+    assert "poco legno" not in prompts[-1]
 
 
 def test_restaurant_wine_list_scan_extracts_and_ranks_only_visible_entries(monkeypatch):

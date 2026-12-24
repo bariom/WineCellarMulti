@@ -191,7 +191,11 @@ def assistant_tools() -> list[dict[str, Any]]:
             "with the reason and serving notes. Use it whenever the user asks what to open, drink "
             "or serve with a food.",
             {
-                "dish": {"type": "string", "description": "The dish or food, as the user said it"},
+                "dish": {
+                    "type": "string",
+                    "description": "The dish or food, as the user said it, plus any wine colour, "
+                    "region, grape or style the user asked for",
+                },
                 "max_price_chf": _nullable(
                     "number", description="Budget per bottle when the user states one"
                 ),

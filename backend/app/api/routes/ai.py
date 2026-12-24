@@ -46,7 +46,7 @@ from app.api.routes.wishlist import (
 from app.core.config import settings
 from app.core.crypto import decrypt_secret, encrypt_secret
 from app.core.regions import region_key
-from app.core.wine_types import normalize_wine_type
+from app.core.wine_types import CANONICAL_WINE_TYPES, normalize_wine_type
 from app.db.session import get_db
 from app.models import (
     AiAuditLog,
@@ -2745,12 +2745,15 @@ def ask_cellar_assistant(
             [visible[match.wine_id] for match in pairing.cellar_matches if match.wine_id in visible]
         )
 
-    def quick_pairing(dish: str, budget: Decimal | None) -> PairingResponse:
-        """The Sommelier AI on a short, in-budget candidate list, without reasoning."""
+    def quick_pairing(dish: str, budget: Decimal | None, request: str = "") -> PairingResponse:
+        """The Sommelier AI on a short, in-budget candidate list, without reasoning.
+
+        `request` is the whole question: it may also name the wanted wine ("un rosso con...").
+        """
         max_price = budget or payload.pairing_max_price_chf
         pairing = pairing_for_request(
             PairingRequest(
-                dish=dish,
+                dish=(request or dish)[:240],
                 locale=payload.locale,
                 model=settings.openai_economy_model if settings.openai_enable_gpt56 else None,
                 max_price_chf=max_price,
@@ -2809,7 +2812,7 @@ def ask_cellar_assistant(
     # "Cosa apro con una raclette?" goes straight to the Sommelier: one quick call.
     direct = pairing_question(payload.question)
     if direct is not None:
-        pairing = quick_pairing(*direct)
+        pairing = quick_pairing(*direct, request=payload.question.strip())
         return CellarAssistantAnswer(
             answer=composed_pairing_answer()[:6000],
             wines=pairing_wine_links(pairing),
@@ -4232,9 +4235,13 @@ def pairing_for_request(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Dish is required"
         )
     user_settings = get_or_create_user_ai_settings(db, context)
-    pairing_preferences = (
-        "" if payload.ignore_preferences else (user_settings.pairing_preferences or "").strip()
-    )
+    # "Ignore my profile" concerns what is saved, not what was written for this pairing.
+    if payload.pairing_preferences is not None:
+        pairing_preferences = payload.pairing_preferences.strip()
+    elif payload.ignore_preferences:
+        pairing_preferences = ""
+    else:
+        pairing_preferences = (user_settings.pairing_preferences or "").strip()
     max_price_chf = (
         Decimal(str(payload.max_price_chf)) if payload.max_price_chf is not None else None
     )
@@ -4252,8 +4259,7 @@ def pairing_for_request(
                 .where(Wine.household_id == context.household.id)
                 .where(Wine.status == "Delivered")
                 .where(Wine.quantity > 0)
-                .order_by(Wine.name)
-                .limit(120),
+                .order_by(Wine.name),
             ),
         )
     )
@@ -4291,6 +4297,11 @@ def pairing_for_request(
             "type": "object",
             "additionalProperties": False,
             "properties": {
+                # First, so the choices that follow respect it; the server then enforces it.
+                "required_wine_types": {
+                    "type": "array",
+                    "items": {"type": "string", "enum": list(CANONICAL_WINE_TYPES)},
+                },
                 "summary": {"type": "string"},
                 "cellar_matches": {
                     "type": "array",
@@ -4319,6 +4330,10 @@ def pairing_for_request(
                                 "properties": {
                                     "name": {"type": "string"},
                                     "producer": {"type": "string"},
+                                    "wine_type": {
+                                        "type": "string",
+                                        "enum": list(CANONICAL_WINE_TYPES),
+                                    },
                                     "price_hint": {"type": "string"},
                                     "reason": {"type": "string"},
                                     "taste_affinity": {
@@ -4330,6 +4345,7 @@ def pairing_for_request(
                                 "required": [
                                     "name",
                                     "producer",
+                                    "wine_type",
                                     "price_hint",
                                     "reason",
                                     "taste_affinity",
@@ -4356,6 +4372,7 @@ def pairing_for_request(
                 },
             },
             "required": [
+                "required_wine_types",
                 "summary",
                 "cellar_matches",
                 "market_recommendations",
@@ -4375,7 +4392,7 @@ def pairing_for_request(
         market_only=payload.market_only,
         pairing_preferences=pairing_preferences,
         taste_context=taste_context,
-        ignore_preferences=payload.ignore_preferences,
+        ignore_preferences=payload.ignore_preferences and not pairing_preferences,
         prefer_local_wines=prefer_local_wines,
         local_origin=local_origin,
         dietary_preferences=payload.dietary_preferences.strip(),
@@ -4394,7 +4411,7 @@ def pairing_for_request(
     )
     cleaned = clean_pairing_response(
         parse_json_response(response.text),
-        {str(wine.id) for wine in cellar_wines},
+        {str(wine.id): wine.type for wine in cellar_wines},
         payload.include_market,
         target_wine=target_wine,
         taste_profile_applied=bool(taste_context),

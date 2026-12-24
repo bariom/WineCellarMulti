@@ -180,3 +180,45 @@ test("restaurant picks with glass and bottle prices stay readable inside their c
     if (width === 390 || width === 1440) await picks.screenshot({ path: testInfo.outputPath(`restaurant-picks-${width}.png`) });
   }
 });
+
+test("a wish written for one pairing is sent without being saved", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page, [], true, memberships, [wine], session);
+  await page.addInitScript(() => {
+    const previous = window.fetch;
+    window.fetch = async (input, init) => {
+      const path = new URL(String(input), location.href).pathname;
+      if (path === "/api/v1/ai/settings") {
+        if (init?.method === "PATCH") sessionStorage.setItem("settings-saved", "1");
+        const response = await previous(input, init);
+        return Response.json({ ...await response.json(), pairing_model: "test-model", pairing_preferences: "Poco legno" });
+      }
+      if (path === "/api/v1/ai/pairing" && init?.method === "POST") {
+        const sent = JSON.parse(sessionStorage.getItem("pairing-sent") || "[]");
+        sessionStorage.setItem("pairing-sent", JSON.stringify([...sent, JSON.parse(String(init.body)).pairing_preferences]));
+        return Response.json({ summary: "Nessun rosso disponibile.", model: "test-model", reasoning_effort: "low", cellar_matches: [], market_recommendations: {}, dish_recommendations: [], estimated_cost_usd: "0" });
+      }
+      return previous(input, init);
+    };
+  });
+  await page.goto("/");
+  await openSommelierFeature(page, /^Abbinamento a casa/);
+  const pairing = page.locator(".pairing-card");
+  const wish = pairing.locator(".pairing-preferences-panel textarea");
+  const submit = pairing.getByRole("button", { name: "Trova abbinamento", exact: true });
+  const sent = () => page.evaluate(() => JSON.parse(sessionStorage.getItem("pairing-sent") || "[]"));
+  await expect(wish).toHaveValue("Poco legno");
+  await expect(pairing.getByText("Valgono per questo abbinamento anche senza salvarle.", { exact: false })).toBeVisible();
+  await pairing.getByRole("textbox", { name: /Piatto o pietanza/ }).fill("Fondue chinoise");
+  // Untouched: the server uses the saved preferences, or none when the profile is ignored.
+  await submit.click();
+  await expect.poll(sent).toEqual([null]);
+  await wish.fill("Proponi vino rosso");
+  await expect(submit).toBeEnabled();
+  await submit.click();
+  await expect.poll(sent).toEqual([null, "Proponi vino rosso"]);
+  expect(await page.evaluate(() => sessionStorage.getItem("settings-saved"))).toBeNull();
+  // A new visit starts from the saved tastes again.
+  await openSommelierFeature(page, /^Abbinamento a casa/);
+  await expect(wish).toHaveValue("Poco legno");
+});

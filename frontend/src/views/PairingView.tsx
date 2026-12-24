@@ -36,13 +36,9 @@ function TasteAffinityHearts({ affinity, locale }: { affinity: number; locale: "
   return <span className="pairing-taste-affinity" aria-label={label}>{Array.from({ length: 6 }, (_, heart) => <i key={heart} className={heart < affinity ? "filled" : ""} aria-hidden="true">♥</i>)}</span>;
 }
 
-type AiSettingsDraft = {
-  pairing_preferences: string;
-};
-
 type PairingViewProps = {
   activePairingBudget: number;
-  aiSettingsDraft: AiSettingsDraft;
+  pairingPreferences: string;
   canGenerateAi: boolean;
   canWriteWine: boolean;
   generatingAi: string;
@@ -82,7 +78,7 @@ type PairingViewProps = {
   onScanRestaurantWineList: (formData: FormData) => Promise<RestaurantWineListScanResult>;
   onAskRestaurantWineList: (payload: RestaurantWineListQuestionPayload) => Promise<RestaurantWineListQuestionResult>;
   onSavePairingPreferences: () => void;
-  setAiSettingsDraft: (value: any) => void;
+  setPairingPreferences: (value: string) => void;
   setPairingDish: (value: string) => void;
   setPairingTargetWine: (value: string | null) => void;
   setPairingIgnorePreferences: (value: boolean) => void;
@@ -111,7 +107,7 @@ const restaurantListMaxPages = 4;
 
 export default function PairingView({
   activePairingBudget,
-  aiSettingsDraft,
+  pairingPreferences,
   canGenerateAi,
   canWriteWine,
   formatAiBudget,
@@ -145,7 +141,7 @@ export default function PairingView({
   initialRestaurantFlow = "choose",
   saving,
   savedPairingPreferences,
-  setAiSettingsDraft,
+  setPairingPreferences,
   setPairingDish,
   setPairingTargetWine,
   setPairingIgnorePreferences,
@@ -397,16 +393,16 @@ export default function PairingView({
                 <label>
                   <span>{t("pairingPreferences")}</span>
                   <textarea
-                    value={aiSettingsDraft.pairing_preferences}
-                    onChange={(event) => setAiSettingsDraft({ ...aiSettingsDraft, pairing_preferences: event.target.value })}
+                    value={pairingPreferences}
+                    onChange={(event) => setPairingPreferences(event.target.value)}
                     placeholder={t("pairingPreferencesPlaceholder")}
                     rows={4}
                     disabled={!canWriteWine || saving}
                   />
-                  <small>{t("pairingPreferencesHelp")}</small>
+                  <small>{t("pairingRequestPreferencesHelp")}</small>
                 </label>
                 <div className="pairing-preferences-actions">
-                  <button type="button" className="secondary compact" disabled={!canWriteWine || saving || savedPairingPreferences === aiSettingsDraft.pairing_preferences} onClick={onSavePairingPreferences}>
+                  <button type="button" className="secondary compact" disabled={!canWriteWine || saving || savedPairingPreferences === pairingPreferences} onClick={onSavePairingPreferences}>
                     {t("savePairingPreferences")}
                   </button>
                 </div>
@@ -471,21 +467,21 @@ export default function PairingView({
               <div className="pairing-textarea-shell">
                 <textarea
                   maxLength={200}
-                  value={aiSettingsDraft.pairing_preferences}
-                  onChange={(event) => setAiSettingsDraft({ ...aiSettingsDraft, pairing_preferences: event.target.value })}
+                  value={pairingPreferences}
+                  onChange={(event) => setPairingPreferences(event.target.value)}
                   placeholder={t("pairingPreferencesPlaceholder")}
                   rows={4}
                   disabled={!canWriteWine || saving}
                 />
-                <small>{aiSettingsDraft.pairing_preferences.length}/200</small>
+                <small>{pairingPreferences.length}/200</small>
               </div>
-              <small>{t("pairingPreferencesHelp")}</small>
+              <small>{t("pairingRequestPreferencesHelp")}</small>
             </label> : null}
             {!isWineFirstPairing ? <div className="pairing-preferences-actions">
               <button
                 type="button"
                 className="secondary compact"
-                disabled={!canWriteWine || saving || savedPairingPreferences === aiSettingsDraft.pairing_preferences}
+                disabled={!canWriteWine || saving || savedPairingPreferences === pairingPreferences}
                 onClick={onSavePairingPreferences}
               >
                 {t("savePairingPreferences")}
@@ -649,7 +645,7 @@ export default function PairingView({
           <div className="pairing-sidekick-card">
             <div className="pairing-sidekick-heading">
               <span>{locale === "it" ? "Proposte consigliate" : "Suggested matches"}</span>
-              <strong>{isWineFirstPairing && pairingDishSummary ? pairingDishSummary : (pairingResultCount ? `${pairingResultCount}` : (locale === "it" ? "In attesa di una richiesta" : "Waiting for a request"))}</strong>
+              <strong>{isWineFirstPairing && pairingDishSummary ? pairingDishSummary : (pairingResultCount ? `${pairingResultCount}` : (pairingResult && !isWineFirstPairing ? (locale === "it" ? "Nessuna proposta" : "No matches") : (locale === "it" ? "In attesa di una richiesta" : "Waiting for a request")))}</strong>
             </div>
             {!isWineFirstPairing && pairingPreviewItems.length ? (
               <div className="pairing-sidekick-list">
@@ -664,6 +660,7 @@ export default function PairingView({
               <p className="pairing-sidekick-empty">
                 {isWineFirstPairing
                   ? (locale === "it" ? "Indica preferenze o allergie e ricevi piatti studiati per questa bottiglia." : "Add preferences or allergies to receive dishes tailored to this bottle.")
+                  : pairingResult ? (locale === "it" ? "Nessun vino rispetta la richiesta. Prova a modificare preferenze, budget o finestra ideale." : "No wine fits the request. Try changing the preferences, budget or ideal window.")
                   : (locale === "it" ? "Inserisci un piatto e un eventuale budget per ricevere suggerimenti contestualizzati dalla tua cantina." : "Enter a dish and an optional budget to receive contextual suggestions from your cellar.")}
               </p>
             )}

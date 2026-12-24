@@ -123,7 +123,8 @@ def test_pairing_prompt_requests_affinity_only_for_a_structured_taste_profile():
         allergies="",
     )
 
-    assert (prompt.id, prompt.version) == ("sommelier.pairing", "1")
+    assert (prompt.id, prompt.version) == ("sommelier.pairing", "2")
+    assert "is binding" in prompt.system
     assert (
         "taste_affinity from 1 to 6 only when a structured personal taste profile is supplied"
         in prompt.system

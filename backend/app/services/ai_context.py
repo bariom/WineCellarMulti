@@ -8,12 +8,14 @@ run no queries of their own.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any, cast
 from urllib.parse import urlsplit
 from uuid import UUID
 
+from app.core.wine_types import CANONICAL_WINE_TYPES, normalize_wine_type
 from app.models import Wine, WishlistItem
 from app.schemas.ai import (
     BuyingRecommendation,
@@ -546,22 +548,41 @@ def taste_affinity_from_score(score: float | None) -> int:
 
 def clean_pairing_response(
     payload: dict,
-    available_wine_ids: set[str],
+    available_wine_types: Mapping[str, str | None],
     include_market: bool,
     *,
     target_wine: Wine | None = None,
     taste_profile_applied: bool = False,
 ) -> PairingResponse:
+    """Keep only cellar wines that were offered and, when a wine type was asked for, only that type."""
+    raw_types = payload.get("required_wine_types", [])
+    required_types = {str(item) for item in raw_types} if isinstance(raw_types, list) else set()
+
+    def is_requested_type(value: object) -> bool:
+        wine_type = normalize_wine_type(str(value or ""))
+        # A wine without a recognised type cannot be checked: the sommelier read its name.
+        return (
+            not required_types
+            or wine_type not in CANONICAL_WINE_TYPES
+            or wine_type in required_types
+        )
+
+    rejected = False
     matches = payload.get("cellar_matches", [])
     if not isinstance(matches, list):
         matches = []
     cleaned_matches: list[PairingCellarMatch] = []
     seen_ids: set[str] = set()
-    for match in matches[:3]:
+    for match in matches:
+        if len(cleaned_matches) == 3:
+            break
         if not isinstance(match, dict):
             continue
         wine_id = str(match.get("wine_id") or "").strip()
-        if wine_id not in available_wine_ids or wine_id in seen_ids:
+        if wine_id not in available_wine_types or wine_id in seen_ids:
+            continue
+        if not is_requested_type(available_wine_types[wine_id]):
+            rejected = True
             continue
         seen_ids.add(wine_id)
         cleaned_matches.append(
@@ -582,6 +603,13 @@ def clean_pairing_response(
                 items = raw_market.get(tier, [])
                 if not isinstance(items, list):
                     items = []
+                named = [
+                    item
+                    for item in items
+                    if isinstance(item, dict) and str(item.get("name") or "").strip()
+                ]
+                items = [item for item in named if is_requested_type(item.get("wine_type"))]
+                rejected = rejected or len(items) < len(named)
                 market[tier] = [
                     PairingMarketWine(
                         name=str(item.get("name") or "").strip(),
@@ -597,7 +625,6 @@ def clean_pairing_response(
                         ),
                     )
                     for item in items[:2]
-                    if isinstance(item, dict) and str(item.get("name") or "").strip()
                 ]
     raw_dishes = payload.get("dish_recommendations", [])
     if not isinstance(raw_dishes, list):
@@ -617,7 +644,8 @@ def clean_pairing_response(
         else []
     )
     return PairingResponse(
-        summary=str(payload.get("summary") or "").strip(),
+        # The text would still recommend the wines just removed.
+        summary="" if rejected else str(payload.get("summary") or "").strip(),
         model="",
         taste_profile_applied=taste_profile_applied,
         cellar_matches=cleaned_matches,

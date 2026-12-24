@@ -359,11 +359,37 @@ def test_pairing_market_affinity_is_exposed_only_with_a_taste_profile():
         }
     }
 
-    with_profile = clean_pairing_response(payload, set(), True, taste_profile_applied=True)
-    without_profile = clean_pairing_response(payload, set(), True, taste_profile_applied=False)
+    with_profile = clean_pairing_response(payload, {}, True, taste_profile_applied=True)
+    without_profile = clean_pairing_response(payload, {}, True, taste_profile_applied=False)
 
     assert with_profile.market_recommendations["low"][0].taste_affinity == 5
     assert without_profile.market_recommendations["low"][0].taste_affinity == 0
+
+
+def test_pairing_drops_wines_of_a_type_the_user_did_not_ask_for():
+    ids = {name: str(uuid4()) for name in ("white", "rose", "rosso", "untyped", "unknown", "red")}
+    types = {ids["white"]: "White", ids["rose"]: "Rose", ids["rosso"]: "Rosso", ids["untyped"]: "", ids["unknown"]: "Red wine", ids["red"]: "Red"}
+    payload = {
+        "required_wine_types": ["Red"],
+        "summary": "Apri il bianco.",
+        "cellar_matches": [{"wine_id": wine_id, "wine_name": name} for name, wine_id in ids.items()],
+        "market_recommendations": {
+            "low": [{"name": "Fendant", "wine_type": "White"}, {"name": "Gamay", "wine_type": "Red"}],
+            "medium": [], "high": [],
+        },
+    }
+
+    # The unwanted ones listed first do not use up the three places.
+    asked = clean_pairing_response(payload, types, True)
+    assert [match.wine_name for match in asked.cellar_matches] == ["rosso", "untyped", "unknown"]
+    # The summary spoke of the wines just removed.
+    assert asked.summary == ""
+    assert [item.name for item in asked.market_recommendations["low"]] == ["Gamay"]
+
+    free = clean_pairing_response({**payload, "required_wine_types": []}, types, True)
+    assert [match.wine_name for match in free.cellar_matches] == ["white", "rose", "rosso"]
+    assert len(free.market_recommendations["low"]) == 2
+    assert free.summary == "Apri il bianco."
 
 
 def test_task_contexts_exclude_unrelated_cellar_and_generated_data():

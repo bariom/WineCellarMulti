@@ -1086,6 +1086,11 @@ export function App() {
   const [pairingMarketOnly, setPairingMarketOnly] = useState(false);
   const [pairingOnlyIdealDrinkWindow, setPairingOnlyIdealDrinkWindow] = useState(true);
   const [pairingIgnorePreferences, setPairingIgnorePreferences] = useState(false);
+  // Kept apart from the AI settings draft, or saving other settings would store it as the default.
+  const [pairingPreferencesDraft, setPairingPreferencesDraft] = useState<string | null>(null);
+  const pairingPreferences = pairingPreferencesDraft ?? (aiSettings?.pairing_preferences || "");
+  // The next account on this device must not inherit it.
+  useEffect(() => setPairingPreferencesDraft(null), [session?.user_email]);
   const [pairingPreferLocal, setPairingPreferLocal] = useState(false);
   const [pairingLocalOrigin, setPairingLocalOrigin] = useState("");
   const [pairingResult, setPairingResult] = useState<PairingResult | null>(null);
@@ -4199,9 +4204,11 @@ export function App() {
     try {
       const nextSettings = await api<AiSettings>("/api/v1/ai/settings", {
         method: "PATCH",
-        body: JSON.stringify({ pairing_preferences: aiSettingsDraft.pairing_preferences }),
+        body: JSON.stringify({ pairing_preferences: pairingPreferences }),
       });
       setAiSettings(nextSettings);
+      // With the saved profile ignored, the text just written still counts for this pairing.
+      setPairingPreferencesDraft(pairingIgnorePreferences ? nextSettings.pairing_preferences || "" : null);
       setAiSettingsDraft((current) => ({
         ...current,
         pairing_preferences: nextSettings.pairing_preferences || "",
@@ -5101,6 +5108,8 @@ export function App() {
           target_wine_id: pairingContext?.[0] || null,
           dietary_preferences: pairingContext?.[1]?.trim() || "",
           allergies: pairingContext?.[2]?.trim() || "",
+          // Written for this pairing only; null uses the saved preferences.
+          pairing_preferences: pairingPreferencesDraft?.trim() ?? null,
           max_price_chf: pairingMaxPrice.trim() ? Number(pairingMaxPrice.trim()) : null,
           include_market: pairingIncludeMarket,
           market_only: pairingMarketOnly,
@@ -7780,6 +7789,7 @@ export function App() {
   /** The event welcome page leads to each offered feature, on its only path. */
   function openEventFeature(feature: EventFeature) {
     if (feature === "restaurant_wine_list" || feature === "dish_pairing") {
+      setPairingPreferencesDraft(null);
       setPairingTargetWineId(null);
       setPairingStartPlace("restaurant");
       setPairingRestaurantFlow(feature === "restaurant_wine_list" ? "scan" : "without-list");
@@ -7803,6 +7813,7 @@ export function App() {
       setBuyingStartPlace(destination === "shelf" ? "shelf" : "advice");
       openView("buying");
     } else {
+      setPairingPreferencesDraft(null);
       setPairingTargetWineId(null);
       setPairingStartPlace(destination === "pairing-restaurant" ? "restaurant" : "home");
       setPairingRestaurantFlow("choose");
@@ -8585,6 +8596,7 @@ export function App() {
 
   function openDishPairingForWine(wine?: Wine) {
     if (!wine) return;
+    setPairingPreferencesDraft(null);
     setPairingTargetWineId(wine.id);
     setPairingMarketOnly(false);
     setPairingPreferLocal(false);
@@ -10661,6 +10673,7 @@ export function App() {
                     onOpenWine={openWineFromDashboard}
                     onPairWine={(wine) => openDishPairingForWine(wine)}
                     onOpenPairing={() => {
+                      setPairingPreferencesDraft(null);
                       setActiveView("pairing");
                       setWineFormOpen(false);
                       setWishlistFormOpen(false);
@@ -11133,6 +11146,7 @@ export function App() {
               }}
               pairingMaxPrice={pairingMaxPrice}
               onOpenPairing={(dish, result) => {
+                setPairingPreferencesDraft(null);
                 setPairingTargetWineId(null);
                 setPairingMarketOnly(false);
                 setPairingDish(dish);
@@ -11180,7 +11194,6 @@ export function App() {
                   lockedFlows={eventGuest ? { scan: eventGuest.features.includes("restaurant_wine_list"), withoutList: eventGuest.features.includes("dish_pairing") } : undefined}
                   initialRestaurantFlow={pairingRestaurantFlow}
                   activePairingBudget={activePairingBudget}
-                  aiSettingsDraft={aiSettingsDraft}
                   canGenerateAi={canGenerateAi}
                   canWriteWine={canWriteWine}
                   formatAiBudget={formatAiBudget}
@@ -11210,7 +11223,8 @@ export function App() {
                   startAtHome={pairingFromAssistant}
                   saving={saving}
                   savedPairingPreferences={aiSettings?.pairing_preferences || ""}
-                  setAiSettingsDraft={setAiSettingsDraft}
+                  pairingPreferences={pairingPreferences}
+                  setPairingPreferences={setPairingPreferencesDraft}
                   setPairingDish={setPairingDish}
                   setPairingTargetWine={setPairingTargetWineId}
                   setPairingIgnorePreferences={setPairingIgnorePreferences}
